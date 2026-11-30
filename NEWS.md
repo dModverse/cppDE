@@ -1,3 +1,17 @@
+# cppDE 0.13.17
+
+* A batch with more than one thread sets the BLAS thread count to one before the team starts and
+  restores it after the join, in `solveBatch()`, `solveODEBatch()` and the `evaluateBatch` entry of
+  `cppFUN()`. Models compiled with an earlier cppDE keep the previous behavior until they are
+  compiled again.
+* A single solve runs BLAS with the thread count of the caller, on one thread where the BLAS loads
+  an OpenMP runtime other than the libgomp of the models.
+* `configure` finds SUNDIALS and KLU where `TMPDIR` names a directory that does not exist.
+* `blasThreads()` reads and sets the BLAS thread count. `forkGuard()`, the `fork()` handler installed
+  when the DLL loads and the startup message are removed.
+* `?solveODE` and the methods articles write the derivatives of a reparameterization in Leibniz
+  notation.
+
 # cppDE 0.13.16
 
 * A product with a constant and a quotient by a constant have finite first and second derivatives

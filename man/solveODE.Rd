@@ -212,8 +212,8 @@ outputs going in and on the inputs coming out.
 
 \subsection{Shapes of \code{tangent} and \code{hessian}}{
 
-\code{tangent} is the Jacobian \eqn{\Phi'(\theta)} and \code{hessian} the second
-derivative \eqn{\Phi''(\theta)} of a reparameterization
+\code{tangent} is the Jacobian \eqn{\partial\Phi/\partial\theta} and \code{hessian} the second
+derivative \eqn{\partial^2\Phi/\partial\theta^2} of a reparameterization
 \eqn{p = \Phi(\theta)} of the initial states and parameters; the results are
 then derivatives in \eqn{\theta}. \code{tangent} takes one of three shapes, told
 apart by the row count and row names. \code{hessian} has the rows of \code{tangent} and
@@ -223,7 +223,7 @@ two dimensions of length \code{n_s}.
 parameter rows are the identity on the active sensitivities, the model's
 sensitivity names minus \code{fixed}. \code{result$tangent[t, , ]} has this shape and
 can seed a following solve.
-\item Full, \verb{[n_x + n_p, n_s]}, states first: \eqn{\Phi'(\theta)} itself. \code{n_s}
+\item Full, \verb{[n_x + n_p, n_s]}, states first: \eqn{\partial\Phi/\partial\theta} itself. \code{n_s}
 may change from call to call.
 \item Partial, \verb{[k, n_s]} with \code{k < n_x + n_p}. The row names, a subset of
 \code{c(variables, parameters)}, place the rows; missing rows are zero, so

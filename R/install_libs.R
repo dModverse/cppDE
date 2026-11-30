@@ -87,8 +87,7 @@
 #' SUNDIALS is built against R's BLAS and LAPACK; there is no option to choose
 #' another. When R reports a BLAS, the build enables `SUNLinSol_LapackDense`,
 #' which [cvode()] then uses for dense Jacobians; otherwise `cvode()` uses
-#' `SUNLinSol_Dense`. During a solve and across `fork()` cppDE runs BLAS on one
-#' thread, see [forkGuard()].
+#' `SUNLinSol_Dense`.
 #'
 #' @param which Which libraries to build. Default `"sundials"`, which
 #'   installs SUNDIALS and SuiteSparse; `"suitesparse"` installs

@@ -54,7 +54,7 @@ $$
   \qquad
   \Lambda(0) \;=\; 1,
   \qquad
-  \Lambda'(u) \;\propto\; \prod_{j=1}^{q-1} \bigl(1 + u/\xi_j\bigr),
+  \frac{\mathrm{d}\Lambda}{\mathrm{d}u}(u) \;\propto\; \prod_{j=1}^{q-1} \bigl(1 + u/\xi_j\bigr),
 $$
 and the weight of the implicit term is $\beta_0 = 1/\ell_1$. At constant
 step size the corrector weights $\beta_0, \dots, \beta_q$ are the

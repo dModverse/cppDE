@@ -175,8 +175,7 @@ struct solve_result {
   //  libgomp's thread pool does not survive fork(): a child reusing it with more
   //  than one thread deadlocks. dMod forks in mstrust, so the child is marked at
   //  fork time and runs serially. The flag is per DSO, so every generated model
-  //  installs the handler at DSO load. The BLAS half of the same hazard is
-  //  handled once for the process, see cppde_blas_threads.hpp.
+  //  installs the handler at DSO load.
   // ---------------------------------------------------------------------------
 namespace detail {
 
@@ -252,11 +251,10 @@ inline void set_threads_attr(SEXP out, int K, int requested) {
 // Run fn(k) for k in [0, K). fn must be noexcept and must not touch the R API.
 template <class Fn>
 inline void run_batch(int K, int nthreads, Fn&& fn) {
-  // One scope for the whole region: the BLAS thread count is process-global,
-  // so the workers' own guards stand down and this serial-phase one restores
-  // the caller's setting once, after the join.
-  cppde::detail::single_thread_blas_scope blas_guard;
   const int nt = batch_threads(K, nthreads);
+  // BLAS on one thread while the team runs, set and restored in the serial
+  // phase; the scopes of the solves inside the region stand down.
+  cppde::detail::serial_blas_scope blas_guard(nt > 1);
   char sync_in = 0, sync_out = 0;
   CPPDE_TSAN_HB(&sync_in);    // phase A is visible to every worker
 #ifdef _OPENMP

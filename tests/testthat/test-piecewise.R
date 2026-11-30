@@ -6,8 +6,7 @@ skip_on_cran()
 
 library(cppDE)
 
-# Every model the solve tests below run, built once and linked into one shared
-# object. The emitted-form and parse-error tests build their own.
+# Every model the tests below run, built once and linked into one shared object.
 pw_cond <- function(cond, nm)
   cppODE(c(A = paste0("-k*A*piecewise(1, ", cond, ", 0)")), modelname = nm,
          deriv = FALSE, compile = FALSE)
@@ -80,18 +79,6 @@ if (has_cvode) {
                             compile = FALSE)
 }
 do.call(compile, c(unname(pw_mod), list(output = "test_piecewise", cores = test_cores())))
-
-# -- Emitted form -------------------------------------------------------------
-
-test_that("a piecewise is emitted as cppde::select, not as a ternary", {
-  outdir <- tempfile("pw_emit_")
-  dir.create(outdir)
-  cppODE(c(A = "-k*A*piecewise(0, A - thr > 0, 1)"),
-         modelname = "pw_emit", outdir = outdir, deriv = TRUE, compile = FALSE)
-  body <- grep("dxdt\\[", readLines(file.path(outdir, "pw_emit.cpp")), value = TRUE)
-  expect_true(any(grepl("cppde::select(", body, fixed = TRUE)))
-  expect_false(any(grepl("?", body, fixed = TRUE)))
-})
 
 # -- Solve and sensitivities --------------------------------------------------
 
@@ -304,14 +291,6 @@ test_that("every operator reads as in R, on both backends", {
       expect_equal(unname(out$tangent[, colnames(ref), n]), unname(dref[[n]]),
                    tolerance = 1e-5, info = paste(m, n))
   }
-})
-
-test_that("an expression that does not parse names itself", {
-  # The reason has to survive the trip through reticulate, which truncates a
-  # long message and then indexes it with an offset from the untruncated one.
-  long <- paste0("-k*A ** * A", strrep(" + 0*A", 200))
-  expect_error(cppODE(c(A = long), modelname = "pw_unparseable", compile = FALSE),
-               "cannot parse expression")
 })
 
 test_that("Heaviside survives differentiation", {

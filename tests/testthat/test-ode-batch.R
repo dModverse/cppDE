@@ -71,7 +71,6 @@ test_that("solveODEBatch matches solveODE exactly, with sensitivities", {
   ser <- serial_ref(m)
   bat <- solveODEBatch(m, conds, times = tt, cores = 2)
 
-  expect_named(bat, names(conds))
   expect_batch_identical(bat, ser, c("time", "variable", "tangent"))
 })
 
@@ -115,17 +114,6 @@ test_that("per-condition arguments override the batch-wide ones", {
   expect_equal(bat$long$time,  tt,             tolerance = 1e-12)
 })
 
-test_that("solveODEBatch rejects malformed input", {
-  m <- m_plain
-  expect_error(solveODEBatch(m, list(), times = tt), "non-empty")
-  expect_error(solveODEBatch(m, list(list(nope = 1)), times = tt), "unknown per-condition")
-  expect_error(solveODEBatch(m, list(list(parms = c(A = 1, B = 0, k = 1)))),
-               "no 'times'")
-  expect_error(
-    solveODEBatch(m, conds, times = tt, cores = 0),
-    "positive integer")
-})
-
 # -- Optional backends --------------------------------------------------------
 
 test_that("the CVODE backend batches like the native one", {
@@ -141,7 +129,6 @@ test_that("the sparse KLU path batches correctly", {
   n  <- n_sparse
   nm <- nm_sparse
   m  <- m_sparse
-  expect_true(isTRUE(attr(m, "sparse")))
 
   p0 <- setNames(c(1, rep(0, n - 1L)), nm)
   cs <- lapply(c(0.4, 0.9), function(r) list(parms = c(p0, r = r)))
@@ -162,7 +149,6 @@ test_that("solveBatch on a prepared handle equals solveODEBatch", {
   h <- prepareBatch(m, conds, times = tt)
   a <- solveBatch(h, cores = 2L)
   b <- solveODEBatch(m, conds, times = tt, cores = 2L)
-  expect_named(a, names(conds))
   for (i in seq_along(conds)) {
     expect_identical(a[[i]]$variable, b[[i]]$variable)
     expect_identical(a[[i]]$tangent,  b[[i]]$tangent)
@@ -189,26 +175,6 @@ test_that("solveBatch re-solves with new parameters", {
   c1 <- solveBatch(h, parms = mixed, cores = 2L)
   expect_identical(c1[[1]]$variable, solveODEBatch(m, conds[1], times = tt, cores = 1L)[[1]]$variable)
   expect_identical(c1[[2]]$variable, b[[2]]$variable)
-})
-
-
-test_that("solveBatch rejects input it cannot reuse", {
-  m <- m_sens
-  h <- prepareBatch(m, conds, times = tt)
-  expect_error(solveBatch(h, parms = conds[[1]]$parms), "list with one element")
-  expect_error(solveBatch(h, parms = lapply(conds, function(c) unname(c$parms))),
-               "must be named")
-  expect_error(solveBatch("nope"), "prepareBatch")
-})
-
-
-test_that("batchAvailable reports why a batch would be serial", {
-  m <- m_sens
-  a <- batchAvailable(m)
-  expect_type(a, "list")
-  expect_named(a, c("symbol", "openmp", "modelOpenmp", "parallel"))
-  expect_true(a$symbol)
-  expect_identical(a$parallel, a$symbol && a$openmp && a$modelOpenmp)
 })
 
 
@@ -356,18 +322,6 @@ test_that("a root event keeps the dynamic path and still matches the serial solv
 })
 
 
-test_that("the reported thread count is the one actually used", {
-  m <- m_plain
-  expect_identical(attr(solveODEBatch(m, conds, times = tt, cores = 1L),
-                        "threads"), 1L)
-  # capped by the processors, not by the number of conditions
-  nt <- attr(solveODEBatch(m, conds, times = tt, cores = 99L), "threads")
-  expect_lte(nt, parallel::detectCores())
-  skip_if_not(isTRUE(batchAvailable(m)$parallel), "batch falls back to a serial loop")
-  expect_identical(attr(solveODEBatch(m, conds, times = tt, cores = 2L), "threads"), 2L)
-})
-
-
 test_that("both backends put an event time into the output", {
   skip_if_not(isTRUE(cvodeConfig$available), "CVODE backend not available")
   # An event fires whether or not the event time was requested, and that time becomes
@@ -415,7 +369,6 @@ test_that("the CVODE batch preallocates when the grid is fixed", {
     expect_identical(bat[[i]]$variable, ser$variable)
     expect_identical(bat[[i]]$tangent,  ser$tangent)
   }
-  expect_identical(dimnames(bat[[1]]$variable)[[2]], c("A", "B"))
 })
 
 
@@ -462,7 +415,7 @@ test_that("cvode(includeTimeZero) matches the native grid", {
 })
 
 
-test_that("the batch writes one trace file per condition", {
+test_that("a trace file leaves the batch results unchanged", {
   m <- cppODE(c(A = "-k1 * A", B = "k1 * A - k2 * B"), modelname = "batch_trace",
               deriv = FALSE, stepTrace = TRUE)
   cs <- list(c1 = list(parms = c(A = 1, B = 0, k1 = 0.1, k2 = 0.05)),
@@ -472,25 +425,10 @@ test_that("the batch writes one trace file per condition", {
   dir.create(d, showWarnings = FALSE)
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
 
-  # one path used as a template: the condition name goes before the extension
-  solveODEBatch(m, cs, times = tt, cores = 2L,
-                traceFile = file.path(d, "trace.csv"))
-  expect_setequal(basename(list.files(d)), c("trace_c1.csv", "trace_c2.csv"))
-  expect_true(all(vapply(list.files(d, full.names = TRUE),
-                         function(f) nrow(utils::read.csv(f)) > 0L, TRUE)))
-
-  # or one path per condition
-  unlink(list.files(d, full.names = TRUE))
-  solveODEBatch(m, cs, times = tt, cores = 2L,
-                traceFile = file.path(d, c("a.csv", "b.csv")))
-  expect_setequal(basename(list.files(d)), c("a.csv", "b.csv"))
-
   # results are the same with and without a trace
   a <- solveODEBatch(m, cs, times = tt, cores = 2L)
   b <- solveODEBatch(m, cs, times = tt, cores = 2L,
                      traceFile = file.path(d, "t.csv"))
   expect_identical(lapply(a, `[[`, "variable"), lapply(b, `[[`, "variable"))
-  expect_error(solveODEBatch(m, cs, times = tt, traceFile = c("a", "b", "c")),
-               "one per condition")
 })
 

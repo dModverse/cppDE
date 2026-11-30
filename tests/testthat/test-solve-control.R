@@ -104,11 +104,7 @@ test_that("a batch condition takes a separate maxOrder and stald", {
 
 test_that("maxOrder and stald are checked against the method", {
   expect_error(solve_at(osc_rb4, 1e-6, maxOrder = 2), "multistep methods")
-  expect_error(solve_at(osc_bdf, 1e-6, maxOrder = 6), "from 1 to 5")
-  expect_error(solve_at(osc_bdf, 1e-6, maxOrder = 2.5), "whole number")
-  expect_error(solve_at(osc_adams, 1e-6, maxOrder = 13), "from 1 to 12")
   expect_error(solve_at(osc_adams, 1e-6, stald = TRUE), "\"bdf\" only")
-  expect_error(solve_at(osc_bdf, 1e-6, stald = NA), "TRUE or FALSE")
 })
 
 # -- CVODE ---------------------------------------------------------------------

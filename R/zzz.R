@@ -70,35 +70,6 @@ cvodeConfig <- new.env(parent = emptyenv())
   }
 }
 
-#' Package attach
-#'
-#' @keywords internal
-#' @noRd
-.onAttach <- function(libname, pkgname) {
-  .announceForkGuard()
-}
-
-# One-line report of the BLAS fork guard, or a warning when no entry point
-# resolved. Silent when there is nothing to pin. Called from .onAttach, not
-# .onLoad, since tooling loads namespaces without attaching them.
-.announceForkGuard <- function() {
-  if (isTRUE(getOption("cppDE.quiet"))) return(invisible(NULL))
-  g <- tryCatch(forkGuard(), error = function(e) NULL)
-  if (is.null(g) || !isTRUE(g$guard)) return(invisible(NULL))
-
-  if (is.na(g$api)) {
-    packageStartupMessage(
-      "cppDE: no BLAS thread-control entry point found. If this BLAS is ",
-      "threaded, a forked worker can deadlock; start R with OMP_NUM_THREADS=1. ",
-      "See ?forkGuard.")
-  } else if (!is.na(g$threads) && g$threads > 1L) {
-    packageStartupMessage(sprintf(
-      "cppDE: %s runs %d threads; each fork() pins it to 1 and restores it afterwards (?forkGuard).",
-      g$api, g$threads))
-  }
-  invisible(NULL)
-}
-
 #' Lazy import of internal Python modules
 #'
 #' @keywords internal

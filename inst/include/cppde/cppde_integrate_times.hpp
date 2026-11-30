@@ -50,10 +50,9 @@ size_t integrate_times(
    DtEstimator dt_est = DtEstimator(),
    undeduced_t<std::function<bool(const State&, const Time&)>> termination = nullptr)
 {
- // Pin BLAS to one thread for this solve, see cppde_blas_threads.hpp. The
- // guard sits here because every stepper reaches one of these two overloads,
- // while the dense LU is skipped by sparse and explicit models.
- cppde::detail::single_thread_blas_scope _cppde_blas_guard;
+ // A single solve keeps the caller's BLAS count unless a second OpenMP runtime
+ // is loaded, see cppde_blas_threads.hpp; every stepper reaches this overload.
+ cppde::detail::serial_blas_scope _cppde_blas_guard(cppde::detail::foreign_openmp_runtime());
  // Only the fixed events inside the grid's window fire, see
  // cppde_event_window.hpp; the others neither run nor add a row.
  std::vector<FixedEvent<State, typename State::value_type>> kept;
@@ -87,10 +86,9 @@ size_t integrate_times_dense(
    std::function<void()> step_obs = nullptr,
    undeduced_t<std::function<void(const event_note<State>&)>> event_obs = nullptr)
 {
- // Pin BLAS to one thread for this solve, see cppde_blas_threads.hpp. The
- // guard sits here because every stepper reaches one of these two overloads,
- // while the dense LU is skipped by sparse and explicit models.
- cppde::detail::single_thread_blas_scope _cppde_blas_guard;
+ // A single solve keeps the caller's BLAS count unless a second OpenMP runtime
+ // is loaded, see cppde_blas_threads.hpp; every stepper reaches this overload.
+ cppde::detail::serial_blas_scope _cppde_blas_guard(cppde::detail::foreign_openmp_runtime());
  // Only the fixed events inside the grid's window fire, see
  // cppde_event_window.hpp; the others neither run nor add a row.
  std::vector<FixedEvent<State, typename State::value_type>> kept;

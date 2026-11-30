@@ -143,6 +143,7 @@ def _generate_cpp_code(model, ad, deriv2, vjp, vjp_fr, modelname, version):
         buf.write("#ifdef _OPENMP\n#include <omp.h>\n#endif\n")
         buf.write("#include <cppde/cppde_dual_math.hpp>\n")
         buf.write("#include <cppde/cppde_dual_expr.hpp>\n")
+        buf.write("#include <cppde/cppde_blas_threads.hpp>\n")
     if emit_ad2:
         buf.write("#include <cppde/cppde_dual2nd.hpp>\n")
         buf.write("#include <cppde/cppde_dual2nd_math.hpp>\n")
@@ -792,6 +793,9 @@ def _write_eval_ad_batch(buf, modelname):
 #ifdef _OPENMP
   if (nt > omp_get_num_procs()) nt = omp_get_num_procs();
   if (omp_in_parallel()) nt = 1;
+#endif
+  cppde::detail::serial_blas_scope blas_guard(nt > 1);
+#ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
   for (int k = 0; k < K; ++k) {{
@@ -868,6 +872,9 @@ def _write_eval_ad2_batch(buf, modelname):
 #ifdef _OPENMP
   if (nt > omp_get_num_procs()) nt = omp_get_num_procs();
   if (omp_in_parallel()) nt = 1;
+#endif
+  cppde::detail::serial_blas_scope blas_guard(nt > 1);
+#ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
   for (int k = 0; k < K; ++k) {{

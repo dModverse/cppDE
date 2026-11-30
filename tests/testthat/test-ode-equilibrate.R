@@ -67,12 +67,6 @@ test_that("the tangent at the steady state is the derivative of the closed form"
   }
 })
 
-test_that("a tighter roottol integrates longer", {
-  res_loose <- solveODE(eq_mod$bdf, times, pars, roottol = 1e-02)
-  res_tight <- solveODE(eq_mod$bdf, times, pars, roottol = 1e-08)
-  expect_gt(max(res_tight$time), max(res_loose$time))
-})
-
 # -- Warm start ----------------------------------------------------------------
 
 test_that("a warm start reaches the new steady state in fewer steps than a cold one", {

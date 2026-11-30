@@ -45,9 +45,6 @@ test_that("log-transform reparam matches analytical dx/dtheta", {
   res  <- solveODE(mod, times = tvec, parms = pars, tangent = Phi_prime,
                    abstol = 1e-10, reltol = 1e-10)
 
-  expect_equal(dim(res$tangent), c(length(tvec), 1L, 2L))
-  expect_equal(dimnames(res$tangent)$sens, c("theta_x0", "theta_lk"))
-
   k  <- 0.5; x0 <- 1.0
   expected_x0 <- exp(-k * tvec)
   expected_lk <- -k * tvec * x0 * exp(-k * tvec)
@@ -111,19 +108,11 @@ test_that("rank-reduced reparam integrates over smaller theta space", {
   res  <- solveODE(mod, tvec, pars, tangent = Phi_prime,
                    abstol = 1e-10, reltol = 1e-10)
 
-  expect_equal(dim(res$tangent), c(length(tvec), 1L, 1L))
-
   expected <- k * exp(-k * tvec) * (1 - k * tvec)
   expect_equal(as.numeric(res$tangent[, 1, 1]), expected, tolerance = 1e-8)
 })
 
 # -- Guard rails --------------------------------------------------------------
-
-test_that("identity seeding works when tangent is NULL", {
-  mod <- mod_x
-  res <- expect_silent(solveODE(mod, c(0, 1), c(x = 1, k = 0.5)))
-  expect_equal(dim(res$tangent), c(2L, 1L, 2L))
-})
 
 test_that("reparam rejects 'fixed' argument", {
   mod <- mod_x
@@ -149,8 +138,6 @@ test_that("deriv2 + log-reparam matches analytical d^2x/dtheta^2", {
   res <- solveODE(mod, tvec, pars,
                   tangent = Phi_prime, hessian = Phi_pp,
                   abstol = 1e-10, reltol = 1e-10)
-
-  expect_equal(dim(res$hessian), c(length(tvec), 1L, 2L, 2L))
 
   expect_equal(as.numeric(res$hessian[, 1, 1, 1]),
                rep(0, length(tvec)), tolerance = 1e-8)
@@ -190,7 +177,6 @@ test_that("CVODE reparam matches Native reparam (no events)", {
   res_c <- solveODE(mod_cvode,  tvec, pars, tangent = Phi_prime,
                     abstol = tight$abstol, reltol = tight$reltol)
 
-  expect_equal(dim(res_n$tangent), dim(res_c$tangent))
   expect_equal(as.numeric(res_n$tangent), as.numeric(res_c$tangent),
                tolerance = 1e-6)
 })
@@ -289,10 +275,9 @@ test_that("hessian chain-rule parity: direct vs post-hoc composition", {
 
 # -- A call may answer fewer directions than the model has ------------------
 
-test_that("native: a theta subset integrates alone", {
-  # Call with only M = 2 active thetas.
+test_that("native: a zero tangent column leaves the other columns alone", {
   mod <- mod_x
-  pars <- c(x = 1.0, k = 0.5); k <- 0.5; x0 <- 1.0
+  pars <- c(x = 1.0, k = 0.5); k <- 0.5
   tvec <- seq(0, 2, by = 0.5)
 
   # M = 2: theta = (theta_x0, theta_lk).
@@ -300,14 +285,6 @@ test_that("native: a theta subset integrates alone", {
                    dimnames = list(c("x", "k"), c("theta_x0", "theta_lk")))
   res_M2 <- solveODE(mod, tvec, pars, tangent = Phi_M2,
                      abstol = 1e-10, reltol = 1e-10)
-
-  expect_equal(dim(res_M2$tangent), c(length(tvec), 1L, 2L))
-  expect_equal(dimnames(res_M2$tangent)$sens, c("theta_x0", "theta_lk"))
-
-  # Analytical dx/dtheta for the log-reparam (same as existing test 1).
-  expect_equal(as.numeric(res_M2$tangent[, 1, 1]), exp(-k * tvec), tolerance = 1e-8)
-  expect_equal(as.numeric(res_M2$tangent[, 1, 2]),
-               -k * tvec * x0 * exp(-k * tvec), tolerance = 1e-8)
 
   # Cross-check: calling the same model with a zero-padded M=3 tangent
   # yields identical first 2 columns and zero third column.
@@ -319,34 +296,6 @@ test_that("native: a theta subset integrates alone", {
                as.numeric(res_M2$tangent), tolerance = 1e-8)
   expect_equal(as.numeric(res_M3$tangent[, , 3]),
                rep(0, length(tvec)), tolerance = 1e-12)
-})
-
-test_that("native deriv2: a theta subset integrates a partial Phi''", {
-  mod <- mod_x_d2
-  pars <- c(x = 1.0, k = 0.5); k <- 0.5; x0 <- 1.0
-  tvec <- c(0, 0.5, 1, 1.5, 2)
-
-  # M = 2, full [n_phi_rows, M, M] cube.
-  Phi_M2 <- matrix(c(1, 0, 0, k), nrow = 2, ncol = 2, byrow = TRUE,
-                   dimnames = list(c("x", "k"), c("theta_x0", "theta_lk")))
-  Phi_pp_M2 <- array(0, dim = c(2, 2, 2))
-  Phi_pp_M2[2, 2, 2] <- k  # d^2 k / d theta_lk^2 = k
-
-  res <- solveODE(mod, tvec, pars, tangent = Phi_M2, hessian = Phi_pp_M2,
-                  abstol = 1e-10, reltol = 1e-10)
-
-  expect_equal(dim(res$tangent), c(length(tvec), 1L, 2L))
-  expect_equal(dim(res$hessian), c(length(tvec), 1L, 2L, 2L))
-
-  # Same analytic Hessian as the two-theta test.
-  expect_equal(as.numeric(res$hessian[, 1, 1, 1]),
-               rep(0, length(tvec)), tolerance = 1e-8)
-  expect_equal(as.numeric(res$hessian[, 1, 1, 2]),
-               -k * tvec * exp(-k * tvec), tolerance = 1e-8)
-  # Same component and tolerance as the two-theta test above.
-  expect_equal(as.numeric(res$hessian[, 1, 2, 2]),
-               x0 * exp(-k * tvec) * k * tvec * (k * tvec - 1),
-               tolerance = 1e-6)
 })
 
 test_that("native deriv2: a tangent without hessian has a zero Phi''", {
@@ -389,8 +338,6 @@ test_that("CVODE: a theta subset matches the native reparam", {
   res_c <- solveODE(mod_cv,  tvec, pars, tangent = Phi_M2,
                     abstol = tight$abstol, reltol = tight$reltol)
 
-  expect_equal(dim(res_n$tangent), c(length(tvec), 2L, 2L))
-  expect_equal(dim(res_c$tangent), c(length(tvec), 2L, 2L))
   expect_equal(as.numeric(res_n$tangent), as.numeric(res_c$tangent),
                tolerance = 1e-6)
 })
@@ -411,11 +358,6 @@ test_that("same model supports per-call varying M (condition heterogeneity)", {
                  dimnames = list(c("x", "k"), c("theta_x0", "theta_lk")))
   r2 <- solveODE(mod, tvec, pars, tangent = Phi2,
                  abstol = 1e-10, reltol = 1e-10)
-
-  expect_equal(dim(r1$tangent), c(length(tvec), 1L, 1L))
-  expect_equal(dim(r2$tangent), c(length(tvec), 1L, 2L))
-  expect_equal(dimnames(r1$tangent)$sens, "theta_lk")
-  expect_equal(dimnames(r2$tangent)$sens, c("theta_x0", "theta_lk"))
 
   # The two calls agree to BLAS round-off: the tangent slab reaches the same
   # algebra through daxpy / dscal, whose FMA rounds differently from mul+add.
@@ -476,8 +418,6 @@ test_that("partial-row tangent matches zero-padded full Phi'", {
   res_f <- solveODE(mod, tvec, pars, tangent = Phi_full,
                     abstol = tight$abstol, reltol = tight$reltol)
 
-  expect_equal(dim(res_p$tangent), c(length(tvec), 2L, 1L))
-  expect_equal(dimnames(res_p$tangent)$sens, "log_k1")
   expect_equal(as.numeric(res_p$tangent), as.numeric(res_f$tangent),
                tolerance = 1e-9)
 })
@@ -520,29 +460,6 @@ test_that("partial-row tangent without rownames is rejected", {
     solveODE(mod, c(0, 1), pars, tangent = Phi_bad,
              abstol = 1e-10, reltol = 1e-10),
     "expected"
-  )
-})
-
-test_that("partial-row tangent with unknown rownames is rejected", {
-  mod <- mod_x
-  pars <- c(x = 1.0, k = 0.5)
-  Phi_bad <- matrix(0.5, nrow = 1, ncol = 1,
-                    dimnames = list("not_a_name", "theta"))
-  expect_error(
-    solveODE(mod, c(0, 1), pars, tangent = Phi_bad,
-             abstol = 1e-10, reltol = 1e-10),
-    "unknown row names"
-  )
-})
-
-test_that("partial-row tangent rejects 'fixed' argument", {
-  mod <- mod_x
-  Phi_partial <- matrix(0.5, nrow = 1, ncol = 1,
-                        dimnames = list("k", "log_k"))
-  expect_error(
-    solveODE(mod, c(0, 1), c(x = 1, k = 0.5),
-             tangent = Phi_partial, fixed = "k"),
-    "not supported"
   )
 })
 

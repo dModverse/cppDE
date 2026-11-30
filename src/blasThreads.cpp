@@ -1,9 +1,5 @@
 /*
- R-visible half of the BLAS fork guard.
-
- The guard is installed from R_init_cppDE() because a pthread_atfork() handler
- cannot be registered from R and has to be in place before anything forks.  The
- handler and the vendor probe live in inst/include/cppde/cppde_blas_threads.hpp.
+ R entry of the BLAS thread count, and the registration of the native routines.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -14,28 +10,16 @@
 
 #include <cppde/cppde_blas_threads.hpp>
 
-namespace {
-bool guard_installed = false;
-}
-
-// list(api, threads, guard) for forkGuard().  NA where nothing resolved, so the
-// R side can tell "pinned" from "no lever found" and say so.
-extern "C" SEXP cppde_blas_info(void) {
+// The BLAS thread count before the call, NA without a getter; with `n` an
+// integer, every resolved BLAS is set to it. Attribute "api": the BLAS steered,
+// NA when no entry point resolved.
+extern "C" SEXP cppde_blas_threads(SEXP n) {
+  const int before = cppde::detail::blas_threads();
+  if (!Rf_isNull(n)) cppde::detail::set_blas_threads(Rf_asInteger(n));
+  SEXP out = PROTECT(Rf_ScalarInteger(before > 0 ? before : NA_INTEGER));
   const char* nm = cppde::detail::blas_name();
-  const int   nt = cppde::detail::blas_threads();
-
-  SEXP out = PROTECT(Rf_allocVector(VECSXP, 3));
-  SEXP nms = PROTECT(Rf_allocVector(STRSXP, 3));
-  SET_STRING_ELT(nms, 0, Rf_mkChar("api"));
-  SET_STRING_ELT(nms, 1, Rf_mkChar("threads"));
-  SET_STRING_ELT(nms, 2, Rf_mkChar("guard"));
-  Rf_setAttrib(out, R_NamesSymbol, nms);
-
-  SET_VECTOR_ELT(out, 0, Rf_mkString(nm != nullptr ? nm : "NA"));
-  if (nm == nullptr) SET_STRING_ELT(VECTOR_ELT(out, 0), 0, NA_STRING);
-  SET_VECTOR_ELT(out, 1, Rf_ScalarInteger(nt > 0 ? nt : NA_INTEGER));
-  SET_VECTOR_ELT(out, 2, Rf_ScalarLogical(guard_installed));
-
+  SEXP api = PROTECT(Rf_ScalarString(nm != nullptr ? Rf_mkChar(nm) : NA_STRING));
+  Rf_setAttrib(out, Rf_install("api"), api);
   UNPROTECT(2);
   return out;
 }
@@ -53,7 +37,7 @@ extern "C" SEXP cppde_eval_many(SEXP, SEXP, SEXP, SEXP);
 extern "C" SEXP cppde_release_store(SEXP);
 
 static const R_CallMethodDef callMethods[] = {
-  {"cppde_blas_info", (DL_FUNC) &cppde_blas_info, 0},
+  {"cppde_blas_threads", (DL_FUNC) &cppde_blas_threads, 1},
   {"cppde_ptc",       (DL_FUNC) &cppde_ptc,       9},
   {"cppde_ptc_entry", (DL_FUNC) &cppde_ptc_entry, 0},
   {"cppde_forcing_values", (DL_FUNC) &cppde_forcing_values, 3},
@@ -68,5 +52,4 @@ extern "C" void R_init_cppDE(DllInfo* dll) {
   R_registerRoutines(dll, NULL, callMethods, NULL, NULL);
   R_useDynamicSymbols(dll, FALSE);
   R_RegisterCCallable("cppDE", "cppde_ptc_v1", (DL_FUNC) &cppde_ptc_v1);
-  guard_installed = cppde::detail::install_blas_fork_guard();
 }

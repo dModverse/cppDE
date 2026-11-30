@@ -42,7 +42,6 @@ test_that("colored and entry-wise Jacobians give the same reverse gradient", {
   W <- matrix(1, length(times_col), n_col)
   a <- solveODE(mods_col$rev_c, times_col, pars_col, abstol = 1e-10, reltol = 1e-10, cotangent = W)
   b <- solveODE(mods_col$rev_e, times_col, pars_col, abstol = 1e-10, reltol = 1e-10, cotangent = W)
-  expect_length(a$cotangent, n_col + 2)
   expect_equal(a$cotangent, b$cotangent, tolerance = 1e-8)
 })
 

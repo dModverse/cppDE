@@ -1,14 +1,13 @@
 /*
- Keep BLAS single-threaded where a threaded BLAS would break the process.
+ BLAS thread count around the parallel layers of cppDE.
 
- Two hazards: MKL's default libiomp5 next to the models' libgomp puts two
- OpenMP runtimes in one process, which is undefined behavior; and a threaded
- BLAS pool does not survive fork(), so the child's first threaded call hangs.
+ A parallel layer of cppDE (the OpenMP team of a batch) runs BLAS on one
+ thread and restores the caller's count after the join; everywhere else BLAS
+ runs with the count the caller set. The count is process-global, so it is set
+ only in the serial phase, never from inside a parallel region.
 
- The environment cannot fix either, because a runtime reads OMP_NUM_THREADS
- when it loads. The runtime entry points probed below are the lever. Every pin
- is scoped: a solve restores the caller's count, and the fork guard restores it
- in the parent once fork() has returned.
+ The environment cannot steer a loaded runtime, which reads OMP_NUM_THREADS
+ when it loads. The runtime entry points probed below are the lever.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -24,7 +23,6 @@
 #undef FALSE
 #else
 #include <dlfcn.h>
-#include <pthread.h>
 #endif
 
 #ifdef _OPENMP
@@ -38,13 +36,11 @@ namespace detail {
 // entry is an alias onto one counter, which costs a few redundant writes.
 #define CPPDE_BLAS_MAX_VENDORS 4
 
-// One BLAS implementation's runtime thread-count entry points.  `saved` is
-// scratch for the fork guard, which has no stack frame to keep it on.
+// One BLAS implementation's runtime thread-count entry points.
 struct blas_vendor {
   const char* name = nullptr;
   void (*set)(int) = nullptr;
   int  (*get)()    = nullptr;
-  int  saved       = -1;
 };
 
 inline void* find_symbol(const char* symbol) {
@@ -98,26 +94,6 @@ inline blas_thread_api& blas_api() {
   return api;
 }
 
-// OpenMP's own thread count.  A BLAS that threads through OpenMP takes the team
-// width from here and not from the vendor counter, so pinning the vendor alone
-// leaves a forked child spinning.  Fork guard only: a solve must not touch this
-// lever, cppDE's batch parallelism is that same runtime.
-struct omp_thread_api {
-  void (*set)(int) = nullptr;
-  int  (*get)()    = nullptr;
-  int  saved       = -1;
-
-  omp_thread_api() {
-    set = reinterpret_cast<void (*)(int)>(find_symbol("omp_set_num_threads"));
-    get = reinterpret_cast<int (*)()>(find_symbol("omp_get_max_threads"));
-  }
-};
-
-inline omp_thread_api& omp_api() {
-  static omp_thread_api api;
-  return api;
-}
-
 // The BLAS whose thread count cppDE steers, or nullptr if nothing resolved.
 inline const char* blas_name() {
   const blas_thread_api& api = blas_api();
@@ -132,85 +108,51 @@ inline int blas_threads() {
   return -1;
 }
 
-// Set BLAS to one thread without recording the previous value.  Used where a
-// restore would be unsafe: the thread count is process-global, so workers
-// inside a parallel region must not race each other on putting it back.
-// Writing the same value from every worker is harmless.
-inline void ensure_single_thread_blas() {
+// Set the count of every resolved BLAS; false when none resolved. Serial phase only.
+inline bool set_blas_threads(int n) {
   blas_thread_api& api = blas_api();
-  for (int i = 0; i < api.n; ++i) api.vendor[i].set(1);
+  for (int i = 0; i < api.n; ++i) api.vendor[i].set(n);
+  return api.n > 0;
 }
 
-  // RAII: pin BLAS to one thread and restore the caller's setting on exit.
-  //
-  // A no-op inside an OpenMP region: the batch entry installs one scope around
-  // the whole region instead. In a region that is not ours there is no serial
-  // phase to hook, so the setting is applied without being restored.
-class single_thread_blas_scope {
+// An OpenMP runtime other than libgomp in the process, as MKL with the default
+// Intel threading layer loads one. A threaded BLAS would then run a second
+// runtime next to the libgomp of the models.
+inline bool foreign_openmp_runtime() {
+  static const bool found = find_symbol("__kmpc_fork_call") != nullptr;
+  return found;
+}
+
+// RAII: with `pin`, BLAS on one thread for the lifetime of the scope and the
+// caller's count restored after it. Inert inside a parallel region, where the
+// scope of the enclosing layer holds, and for a BLAS without a getter.
+class serial_blas_scope {
 public:
-  single_thread_blas_scope() {
+  explicit serial_blas_scope(bool pin) {
+    if (!pin) return;
 #ifdef _OPENMP
-    if (omp_in_parallel()) { ensure_single_thread_blas(); return; }
+    if (omp_in_parallel()) return;
 #endif
     blas_thread_api& api = blas_api();
-    m_n = api.n;
-    for (int i = 0; i < m_n; ++i) {
-      if (api.vendor[i].get != nullptr) m_saved[i] = api.vendor[i].get();
-      api.vendor[i].set(1);
+    for (int i = 0; i < api.n; ++i) {
+      if (api.vendor[i].get == nullptr) continue;
+      m_saved[i] = api.vendor[i].get();
+      if (m_saved[i] > 1) api.vendor[i].set(1);
     }
   }
 
-  ~single_thread_blas_scope() {
+  ~serial_blas_scope() {
     blas_thread_api& api = blas_api();
-    for (int i = 0; i < m_n; ++i)
+    for (int i = 0; i < api.n; ++i)
       if (m_saved[i] > 1) api.vendor[i].set(m_saved[i]);
   }
 
-  single_thread_blas_scope(const single_thread_blas_scope&)            = delete;
-  single_thread_blas_scope& operator=(const single_thread_blas_scope&) = delete;
+  serial_blas_scope(const serial_blas_scope&)            = delete;
+  serial_blas_scope& operator=(const serial_blas_scope&) = delete;
 
 private:
-  // -1 means nothing to restore: no runtime API, no getter, or the call came
-  // from inside a parallel region.
   int m_saved[CPPDE_BLAS_MAX_VENDORS] = {-1, -1, -1, -1};
-  int m_n = 0;
 };
-
-  // Pin BLAS to one thread for the width of a fork() and restore the caller's
-  // count in the parent, so a child never meets a pool whose workers did not
-  // come along.  Installed once per process, from R_init_cppDE().
-inline bool install_blas_fork_guard() {
-#ifndef _WIN32
-  blas_api();  // resolve here: dlsym() has no business running inside a handler
-  omp_api();
-  ::pthread_atfork(
-      +[]() {
-        blas_thread_api& api = blas_api();
-        for (int i = 0; i < api.n; ++i) {
-          api.vendor[i].saved = (api.vendor[i].get != nullptr) ? api.vendor[i].get() : -1;
-          api.vendor[i].set(1);
-        }
-        omp_thread_api& omp = omp_api();
-        if (omp.set == nullptr) return;
-        omp.saved = (omp.get != nullptr) ? omp.get() : -1;
-        omp.set(1);
-      },
-      +[]() {
-        blas_thread_api& api = blas_api();
-        for (int i = 0; i < api.n; ++i)
-          if (api.vendor[i].saved > 1) api.vendor[i].set(api.vendor[i].saved);
-        omp_thread_api& omp = omp_api();
-        if (omp.set != nullptr && omp.saved > 1) omp.set(omp.saved);
-      },
-      // No child handler: only async-signal-safe calls are allowed there and a
-      // vendor setter is not one, OpenBLAS's joins the threads that are gone.
-      // The child inherits the pin from the parent's memory image.
-      nullptr);
-  return true;
-#else
-  return false;  // no fork() on Windows
-#endif
-}
 
 }  // namespace detail
 }  // namespace cppde

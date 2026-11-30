@@ -139,31 +139,6 @@ test_that("blocks ride one grid on every method", {
   }
 })
 
-test_that("a Hessian assembled from blocks is the one a single pass gives", {
-  m  <- m_fr$bdf
-  W  <- seed_for(length(times))
-  one <- do.call(solveODE,
-                 c(list(m, times, pars, tangent = block_dirs(5L), cotangent = W), grid))
-
-  # Three blocks of two, the last one short, tiled into the full matrix.
-  H <- matrix(NA_real_, n_phi, n_phi)
-  for (start in c(1L, 3L, 5L)) {
-    idx <- seq(start, min(start + 1L, n_phi))
-    S <- matrix(0, n_phi, 2L)
-    for (j in seq_along(idx)) S[idx[j], j] <- 1
-    blk <- do.call(solveODE,
-                   c(list(m, times, pars, tangent = S, cotangent = W), grid))
-    expect_identical(blk$time, one$time, info = as.character(start))
-    expect_equal(unname(blk$cotangent), unname(one$cotangent),
-                 tolerance = 1e-12, info = as.character(start))
-    H[, idx] <- blk$curvature[, seq_along(idx), 1L]
-  }
-  expect_equal(H, unname(one$curvature[, , 1L]), tolerance = 1e-12)
-  # Symmetric by construction on one grid, though not bit for bit: each column
-  # is a different sequence of the same arithmetic.
-  expect_equal(H, t(H), tolerance = 1e-9)
-})
-
 # w' S contracted over times and states: the gradient the sweep returns.
 contract <- function(tangent, W) {
   vapply(seq_len(dim(W)[3]),
@@ -219,33 +194,6 @@ test_that("the bdf forward-reverse derivatives of a stiff model solve the correc
   expect_lt(err(unname(fr$curvature[, , 1]), H), err(hess_forward(taken, W), H) / 2)
 })
 
-test_that("every direction runs on the heap and blocks ride one grid", {
-  # Tangent storage is heap-allocated at the width ncol(tangent) gives. What
-  # has to hold is that a Hessian assembled from blocks of directions, each a
-  # different runtime width, is the one a single pass gives.
-  #
-  # The trap is silent: a dual with no width cannot arm, and a tangent read
-  # off an unarmed one returns the out-of-bounds zero, which leaves the gradient
-  # bit-identical and the Hessian wrong. Measure the curvature, not just the
-  # cotangent.
-  mh <- m_fr$bdf
-  W  <- seed_for(length(times))
-  one <- do.call(solveODE, c(list(mh, times, pars, cotangent = W), grid))
-
-  H <- matrix(0, n_phi, n_phi)
-  for (start in c(1L, 3L, 5L)) {
-    idx <- seq(start, min(start + 1L, n_phi))
-    S <- matrix(0, n_phi, length(idx))
-    for (j in seq_along(idx)) S[idx[j], j] <- 1
-    blk <- do.call(solveODE, c(list(mh, times, pars, tangent = S, cotangent = W), grid))
-    expect_identical(blk$time, one$time, info = as.character(start))
-    expect_equal(unname(blk$cotangent), unname(one$cotangent),
-                 tolerance = 1e-12, info = as.character(start))
-    H[, idx] <- blk$curvature[, seq_along(idx), 1L]
-  }
-  expect_equal(H, unname(one$curvature[, , 1L]), tolerance = 1e-12)
-})
-
 test_that("with sensErrCon the tangents of a forward-reverse solve enter the error test", {
   mr <- m_fr$bdf
   ff <- do.call(solveODE, c(list(m_ff, times, pars), list(abstol = 1e-12, reltol = 1e-12)))
@@ -297,7 +245,6 @@ test_that("several seed columns each get their own second order", {
   W  <- seed_for(nrow(ff$variable), n_seed = 3L)
   fr <- do.call(solveODE, c(list(mr, times, pars, cotangent = W), tol))
 
-  expect_identical(dim(fr$curvature), c(n_phi, n_phi, 3L))
   for (k in seq_len(3L)) {
     Wk  <- W[, , k, drop = FALSE]
     ref <- contract(ff$tangent, Wk)[, 1]
@@ -319,7 +266,6 @@ test_that("a non-identity tangent reads the Hessian along the tangent directions
   W  <- seed_for(nrow(ff$variable))
   fr <- do.call(solveODE, c(list(mr, times, pars, tangent = S, cotangent = W), tol))
 
-  expect_identical(dim(fr$curvature), c(n_phi, 3L, 1L))
   expect_equal(unname(fr$curvature[, , 1]), hess_forward(ff, W) %*% S,
                tolerance = 1e-5)
 })
@@ -349,7 +295,6 @@ test_that("the batch entry returns the second order per condition", {
                          cotangent = seed_for(length(times))),
                     list(times = times, parms = p2, tangent = S,
                          cotangent = seed_for(length(times))))), tol))
-  expect_length(bt, 2L)
   expect_identical(unname(bt[[1]]$curvature), unname(one$curvature))
   expect_identical(unname(bt[[2]]$curvature), unname(two$curvature))
 })

@@ -130,8 +130,7 @@ the defaults, for instance to select a compiler:
 SUNDIALS is built against R's BLAS and LAPACK; there is no option to choose
 another. When R reports a BLAS, the build enables \code{SUNLinSol_LapackDense},
 which \code{\link[=cvode]{cvode()}} then uses for dense Jacobians; otherwise \code{cvode()} uses
-\code{SUNLinSol_Dense}. During a solve and across \code{fork()} cppDE runs BLAS on one
-thread, see \code{\link[=forkGuard]{forkGuard()}}.
+\code{SUNLinSol_Dense}.
 }
 
 \examples{

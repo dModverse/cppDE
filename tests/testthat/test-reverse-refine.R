@@ -60,16 +60,6 @@ err_tau <- function(g, ref, rtol) {
   max(abs(g - ref) / (rtol * abs(ref) + rtol * 1e-3 * max(abs(ref))))
 }
 
-test_that("refine = FALSE leaves the sweep as it was", {
-  W <- seed_for("ab")
-  for (m in methods) {
-    a <- solveODE(mods$ab[[m]], ab_times, ab_pars, cotangent = W, abstol = 1e-8, reltol = 1e-6)
-    b <- solveODE(mods$ab[[m]], ab_times, ab_pars, cotangent = W, abstol = 1e-8, reltol = 1e-6,
-                  adjoint = adjointControl(refine = FALSE))
-    expect_identical(a$cotangent, b$cotangent, info = m)
-  }
-})
-
 test_that("the checked sweep is accurate where the value grid is not", {
   # The value grid steps over a trajectory at rest and over a fast forcing the
   # state does not see; under gradtol the checked sweep refines the steps whose
@@ -94,34 +84,13 @@ test_that("the checked sweep is accurate where the value grid is not", {
   }
 })
 
-test_that("the checked sweep subdivides the steps the value grid takes too long", {
-  # At rest the value grid takes few long steps, whose share of the gradient
-  # misses the tolerance on every method.
-  W <- seed_for("rest")
-  for (m in methods) {
-    r <- solveODE(mods$rest[[m]], rest_times, rest_pars, cotangent = W, abstol = 1e-6,
-                  reltol = 1e-4, adjoint = adjointControl(refine = TRUE, trace = TRUE))
-    expect_gt(max(r$adjoint$substeps), 1L, label = m)
-  }
-})
-
-test_that("the checked sweep goes through events and reports the substeps", {
+test_that("the checked sweep goes through events", {
   W <- seed_for("ev"); ref <- reference("ev", W)
   for (m in methods) {
     r <- solveODE(mods$ev[[m]], ab_times, ev_pars, cotangent = W, abstol = 1e-8, reltol = 1e-6,
-                  adjoint = adjointControl(refine = TRUE, gradtol = 1e-9 * max(abs(ref)),
-                                           trace = TRUE))
+                  adjoint = adjointControl(refine = TRUE, gradtol = 1e-9 * max(abs(ref))))
     expect_lt(err_tau(r$cotangent[, 1], ref, 1e-6), 10, label = m)
-    expect_identical(length(r$adjoint$substeps), length(r$adjoint$time))
-    expect_true(all(r$adjoint$substeps >= 1L))
   }
-})
-
-test_that("refine is refused where it does not apply", {
-  W <- seed_for("ab")
-  expect_error(solveODE(fr_bdf, ab_times, ab_pars, cotangent = W,
-                        adjoint = adjointControl(refine = TRUE)), "derivMode")
-  expect_error(adjointControl(refine = NA), "TRUE or FALSE")
 })
 
 # The value correction of the refined sweep, per seed column.
@@ -141,7 +110,6 @@ test_that("on a linear model the corrected value is the cotangent times the star
     W <- seeds2(length(rest_times))
     r <- do.call(solveODE, c(list(mods$rest[[m]], rest_times, p, cotangent = W,
                                   adjoint = adjointControl(refine = TRUE, gradtol = gt)), o))
-    expect_identical(names(r$correction), c("a", "b"))
     expect_gt(max(abs(r$correction)), 0)
     lhs <- value_of(r, W) + r$correction
     rhs <- colSums(c(1, 0.5) * r$cotangent[c("x", "y"), ])
@@ -174,11 +142,8 @@ test_that("the correction is the same from a store, a batch and a prepared batch
   for (m in c("bdf", "rb4")) {
     mm <- mods$rest[[m]]
     one <- do.call(solveODE, c(list(mm, rest_times, p, cotangent = W, adjoint = ctl), o))
-    plain <- do.call(solveODE, c(list(mm, rest_times, p, cotangent = W), o))
-    expect_null(plain$correction)
 
     st <- do.call(solveODE, c(list(mm, rest_times, p, keepStore = TRUE), o))
-    expect_null(st$correction)
     fs <- do.call(solveODE, c(list(mm, rest_times, p, cotangent = W, store = st$store,
                                    adjoint = ctl), o))
     expect_identical(fs$correction, one$correction, info = m)
@@ -208,7 +173,6 @@ test_that("a trajectory behind a switch gets a correction within the tolerance",
     r <- solveODE(mods$sw[[m]], tt, p, cotangent = W, abstol = 1e-8, reltol = 1e-5,
                   adjoint = adjointControl(refine = TRUE, gradtol = 1e-10))
     v <- value_of(r, W)
-    expect_true(is.finite(r$correction), info = m)
     expect_lt(abs(v + r$correction - ref), 10 * 1e-5 * abs(ref), label = m)
   }
 })

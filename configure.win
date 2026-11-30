@@ -78,7 +78,7 @@ probe_compile() {
   # caller can surface failures via append_probe_err / dump_probe_errs.
   [ -z "$CXX" ] && { PROBE_LAST_ERR="(no C++ compiler: R CMD config CXX returned empty)"; return 1; }
   snippet="$1"; extra_cflags="$2"; extra_libs="$3"
-  tmpdir=$(mktemp -d 2>/dev/null || mktemp -d -t conftest)
+  tmpdir=$(mktemp -d 2>/dev/null || mktemp -d /tmp/cppde_conftest.XXXXXX)
   printf '%s\n' "$snippet" > "$tmpdir/conftest.cpp"
   PROBE_LAST_CMD="$CXX $CPPFLAGS $CXXFLAGS $extra_cflags -o conftest.exe conftest.cpp $extra_libs"
   PROBE_LAST_ERR=$($CXX $CPPFLAGS $CXXFLAGS $extra_cflags -o "$tmpdir/conftest.exe" \

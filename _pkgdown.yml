@@ -179,6 +179,6 @@ reference:
   contents:
   - codegenAvailable
   - batchAvailable
-  - forkGuard
+  - blasThreads
   - installLibs
   - clearNativeSymbols

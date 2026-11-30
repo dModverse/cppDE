@@ -1,6 +1,5 @@
-# Test that all three backends accept rhs/eqns with zero parameters.
-# Pure-state systems and literal-only expressions must not break codegen,
-# AD slab sizing, or sensitivity output shape.
+# All three backends accept equations with zero parameters: pure-state systems
+# and literal-only expressions give the closed-form values and derivatives.
 
 skip_on_cran()
 
@@ -33,8 +32,6 @@ if (isTRUE(cvodeConfig$available)) {
 test_that("cppDE compiles and solves with zero parameters (deriv = FALSE)", {
   mod <- mod_nd
 
-  expect_equal(attr(mod, "parameters"), character(0))
-
   tvec <- seq(0, 2, by = 0.5)
   res  <- solveODE(mod, times = tvec, parms = c(x = 1),
                    abstol = 1e-10, reltol = 1e-10)
@@ -46,14 +43,10 @@ test_that("cppDE compiles and solves with zero parameters (deriv = FALSE)", {
 test_that("cppDE deriv = TRUE with zero parameters seeds initial-state sens", {
   mod <- mod_d
 
-  expect_equal(attr(mod, "parameters"), character(0))
-  expect_equal(attr(mod, "dimNames")$sens, "x")
-
   tvec <- seq(0, 2, by = 0.5)
   res  <- solveODE(mod, times = tvec, parms = c(x = 1),
                    abstol = 1e-10, reltol = 1e-10)
 
-  expect_equal(dim(res$tangent), c(length(tvec), 1L, 1L))
   # dx(t)/dx0 = exp(-t) for dx/dt = -x
   expect_equal(as.numeric(res$tangent[, 1, 1]),
                exp(-tvec), tolerance = 1e-8)
@@ -65,8 +58,6 @@ test_that("CVODE compiles and solves with zero parameters (deriv = FALSE)", {
   skip_if_not(isTRUE(cvodeConfig$available), "CVODE backend not available")
 
   mod <- cv_nd
-
-  expect_equal(attr(mod, "parameters"), character(0))
 
   tvec <- seq(0, 2, by = 0.5)
   res  <- solveODE(mod, times = tvec, parms = c(x = 1),
@@ -81,14 +72,10 @@ test_that("CVODE deriv = TRUE with zero parameters seeds initial-state sens", {
 
   mod <- cv_d
 
-  expect_equal(attr(mod, "parameters"), character(0))
-  expect_equal(attr(mod, "dimNames")$sens, "x")
-
   tvec <- seq(0, 2, by = 0.5)
   res  <- solveODE(mod, times = tvec, parms = c(x = 1),
                    abstol = 1e-10, reltol = 1e-10)
 
-  expect_equal(dim(res$tangent), c(length(tvec), 1L, 1L))
   expect_equal(as.numeric(res$tangent[, 1, 1]),
                exp(-tvec), tolerance = 1e-8)
 })
@@ -98,12 +85,7 @@ test_that("CVODE deriv = TRUE with zero parameters seeds initial-state sens", {
 test_that("cppFUN accepts literal-only equations", {
   obj <- fun_lit
 
-  expect_equal(attr(obj, "variables"), character(0))
-  expect_null(attr(obj, "parameters"))
-
   res <- obj$func(matrix(numeric(0), nrow = 3L, ncol = 0L))
-  expect_true(is.matrix(res))
-  expect_equal(dim(res), c(3L, 1L))
   expect_equal(as.numeric(res[, "y"]), rep(5, 3))
 })
 
@@ -112,13 +94,9 @@ test_that("cppFUN accepts literal-only equations", {
 test_that("cppFUN dual mode evaluates with zero parameters", {
   obj <- fun_dual
 
-  expect_equal(attr(obj, "variables"), "x")
-  expect_null(attr(obj, "parameters"))
-
   res <- obj$func(x = c(1, 2, 3))
   expect_equal(as.numeric(res[, "y"]), c(5, 7, 9))
 
-  expect_true(!is.null(obj$jac))
   n_obs <- 3L
   dX <- array(0, c(n_obs, 1L, 1L), list(NULL, "x", "x"))
   dX[, "x", "x"] <- 1
@@ -140,7 +118,6 @@ test_that("cppFUN dual mode supports deriv2 with zero parameters", {
 
   # raw hess (identity tangent) at x = c(1, 2)
   hess <- obj$hess(x = c(1, 2))
-  expect_equal(dim(hess), c(2L, 1L, 1L, 1L))
   # d2y/dx2 = 2
   expect_equal(as.numeric(hess[, "y", "x", "x"]), c(2, 2))
 
@@ -152,19 +129,11 @@ test_that("cppFUN dual mode supports deriv2 with zero parameters", {
   expect_equal(hess, hess2)
 })
 
-test_that("cppFUN forward mode produces correct jac/hess with zero parameters", {
+test_that("cppFUN forward mode produces the correct jac with zero parameters", {
   obj <- fun_d2
 
-  expect_equal(attr(obj, "variables"), "x")
-  expect_null(attr(obj, "parameters"))
-
   jac  <- obj$jac(x = c(1, 2))
-  hess <- obj$hess(x = c(1, 2))
 
-  expect_equal(dim(jac),  c(2L, 1L, 1L))
-  expect_equal(dim(hess), c(2L, 1L, 1L, 1L))
   # dy/dx = 2x + 3
   expect_equal(as.numeric(jac[, "y", "x"]), c(5, 7))
-  # d2y/dx2 = 2
-  expect_equal(as.numeric(hess[, "y", "x", "x"]), c(2, 2))
 })

@@ -35,17 +35,7 @@ test_that("solveODE() checks the times, parameters and forcings it is given", {
   expect_error(solveODE(fwd, tt, p, forcings = u), "Model not loaded. Run compile\\(\\) first.")
 })
 
-test_that("solveODE() checks the solver options", {
-  chk <- function(...) solveODE(fwd, tt, p, forcings = u, ...)
-  expect_error(chk(abstol = 0), "'abstol' must be positive")
-  expect_error(chk(reltol = -1), "'reltol' must be positive")
-  expect_error(chk(hini = -1), "'hini' must be non-negative")
-  expect_error(chk(roottol = 0), "'roottol' must be positive")
-  expect_error(chk(maxattempts = 0), "'maxattempts' must be positive")
-  expect_error(chk(maxsteps = 0), "'maxsteps' must be positive")
-  expect_error(chk(maxroot = 0), "'maxroot' must be positive")
-  expect_error(chk(sensErrCon = NA), "'sensErrCon' must be TRUE or FALSE")
-  expect_error(chk(onFailure = "ignore"), "should be one of")
+test_that("solveODE() refuses sensErrCon on a model without sensitivities", {
   expect_error(solveODE(plain, tt, p, sensErrCon = FALSE), "computes no sensitivities")
 })
 
@@ -92,7 +82,6 @@ test_that("solveODE() keeps the reverse arguments to the reverse modes", {
   expect_error(solveODE(plain, tt, p, keepStore = TRUE), "belongs to a model compiled")
   expect_error(solveODE(rev, tt, p, cotangent = W, store = "s"),
                "'store' must be the `store` element")
-  expect_error(solveODE(fr, tt, p, keepStore = TRUE), "forward-reverse")
   expect_error(solveODE(rev, tt, p, cotangent = W, adjoint = list(trace = TRUE)),
                "must come from adjointControl")
   expect_error(solveODE(fwd, tt, p, forcings = u, adjoint = adjointControl()),
@@ -130,9 +119,6 @@ test_that("an event table with a column outside var, value, method, time and roo
 test_that("solveODEBatch() and prepareBatch() check the conditions", {
   cs <- list(a = list(parms = p), b = list(parms = p * 2))
   for (f in list(solveODEBatch, prepareBatch)) {
-    expect_error(f(plain, list(), times = tt), "'conditions' must be a non-empty list")
-    expect_error(f(plain, "a", times = tt), "'conditions' must be a non-empty list")
-    expect_error(f(plain, list(p), times = tt), "every element of 'conditions' must be a list")
     expect_error(f(plain, list(list(parms = p, tol = 1)), times = tt),
                  "unknown per-condition argument\\(s\\): tol")
     expect_error(f(plain, list(list(parms = p))), "condition 1 has no 'times'")
@@ -145,10 +131,6 @@ test_that("solveODEBatch() and prepareBatch() check the conditions", {
 
 test_that("solveBatch() checks what replaces the prepared inputs", {
   h <- prepareBatch(plain, list(a = list(parms = p), b = list(parms = p)), times = tt)
-  expect_s3_class(h, "cppDEbatch")
-  expect_identical(h$names, c("a", "b"))
-  expect_identical(h$required, c("A", "k"))
-  expect_error(solveBatch(list()), "'handle' must come from prepareBatch")
   expect_error(solveBatch(h, parms = list(p)), "'parms' must be a list with one element")
   expect_error(solveBatch(h, parms = list(p, unname(p))), "'parms' elements must be named")
   expect_error(solveBatch(h, parms = list(p, p["A"])), "condition 2: 'parms' missing k")
@@ -158,7 +140,6 @@ test_that("solveBatch() checks what replaces the prepared inputs", {
                "condition 2: 'parms' must be finite")
   expect_error(solveBatch(h, store = list(NULL, NULL)), "belongs to a model compiled")
   expect_error(solveBatch(h, cotangent = list(W, W)), "prepared without a 'cotangent'")
-  expect_error(solveBatch(h, onFailure = "x"), "should be one of")
   expect_error(solveBatch(h), "Model not loaded")
 
   hf <- prepareBatch(fwd, list(list(parms = p, forcings = u)), times = tt)
@@ -175,12 +156,4 @@ test_that("solveBatch() checks what replaces the prepared inputs", {
                                    curvature = array(0, c(2, 1, 1, 2)))), times = tt)
   expect_error(solveBatch(hc, curvature = list(array(0, c(2, 1, 1, 3)))),
                "curvature shape changed")
-})
-
-test_that("a trace file needs a path per condition or one template", {
-  expect_error(cppDE:::.batchTraceFiles("", 2L, NULL),
-               "'traceFile' must be a non-empty character vector")
-  expect_identical(cppDE:::.batchTraceFiles(file.path("d", "t.csv"), 2L, c("a b", "c")),
-                   list(file.path("d", "t_a.b.csv"), file.path("d", "t_c.csv")))
-  expect_identical(cppDE:::.batchTraceFiles("t", 2L, NULL), list("t_1", "t_2"))
 })

@@ -578,8 +578,8 @@
 #'
 #' ## Shapes of `tangent` and `hessian`
 #'
-#' `tangent` is the Jacobian \eqn{\Phi'(\theta)} and `hessian` the second
-#' derivative \eqn{\Phi''(\theta)} of a reparameterization
+#' `tangent` is the Jacobian \eqn{\partial\Phi/\partial\theta} and `hessian` the second
+#' derivative \eqn{\partial^2\Phi/\partial\theta^2} of a reparameterization
 #' \eqn{p = \Phi(\theta)} of the initial states and parameters; the results are
 #' then derivatives in \eqn{\theta}. `tangent` takes one of three shapes, told
 #' apart by the row count and row names. `hessian` has the rows of `tangent` and
@@ -589,7 +589,7 @@
 #'   parameter rows are the identity on the active sensitivities, the model's
 #'   sensitivity names minus `fixed`. `result$tangent[t, , ]` has this shape and
 #'   can seed a following solve.
-#' - Full, `[n_x + n_p, n_s]`, states first: \eqn{\Phi'(\theta)} itself. `n_s`
+#' - Full, `[n_x + n_p, n_s]`, states first: \eqn{\partial\Phi/\partial\theta} itself. `n_s`
 #'   may change from call to call.
 #' - Partial, `[k, n_s]` with `k < n_x + n_p`. The row names, a subset of
 #'   `c(variables, parameters)`, place the rows; missing rows are zero, so
@@ -1160,7 +1160,7 @@ solveBatch <- function(handle, parms = NULL, tangent = NULL, hessian = NULL,
 
 # Thread count for a batch of K conditions: the cores asked for even when K is smaller, so that
 # OpenMP keeps the thread team (batch_threads() in cppde_r_batch.hpp), one for a single condition. Not read
-# from OMP_NUM_THREADS, which nothing keeps in step with the BLAS thread count cppDE pins.
+# from OMP_NUM_THREADS, which sets the threads of a BLAS that runs on OpenMP.
 .batchCores <- function(cores, K) {
   if (!is.null(cores)) {
     cores <- as.integer(cores)

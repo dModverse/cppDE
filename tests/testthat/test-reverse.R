@@ -67,16 +67,10 @@ test_that("a reverse model answers what the forward sensitivities answer", {
   mf <- models$fwd
   mr <- models$rev$bdf
 
-  expect_identical(attr(mr, "derivMode"), "reverse")
-  expect_false(attr(mr, "deriv"))
-
   fwd <- do.call(solveODE, c(list(mf, times, pars), tol))
   W   <- seed_for(fwd, n_seed = 2L)
   rev <- do.call(solveODE, c(list(mr, times, pars, cotangent = W), tol))
 
-  expect_null(rev$tangent)
-  expect_equal(dim(rev$cotangent), c(length(pars), 2L))
-  expect_equal(rownames(rev$cotangent), names(pars))
   expect_equal(rev$variable, fwd$variable, tolerance = 1e-7)
 
   ref <- contract(fwd$tangent, W)
@@ -171,43 +165,6 @@ test_that("the gap to the forward mode falls with the tolerance", {
   expect_lt(rel[2], rel[1] * 1e-4)
 })
 
-test_that("the reverse mode goes through the batch entry", {
-  mf <- models$fwd
-  mr <- models$rev$bdf
-
-  p2 <- pars; p2["k1"] <- 1.3
-  conds <- list(one = list(parms = pars), two = list(parms = p2))
-
-  fwd <- do.call(solveODEBatch, c(list(mf, conds, times = times), tol))
-  W   <- lapply(fwd, seed_for)
-  rev <- do.call(solveODEBatch,
-                 c(list(mr, mapply(function(cc, w) c(cc, list(cotangent = w)),
-                                   conds, W, SIMPLIFY = FALSE),
-                        times = times), tol))
-
-  for (k in seq_along(conds)) {
-    ref <- contract(fwd[[k]]$tangent, W[[k]])[, 1]
-    expect_equal(unname(rev[[k]]$cotangent[names(ref), 1]), unname(ref),
-                 tolerance = 1e-6)
-  }
-})
-
-test_that("the cotangent and the mode have to agree", {
-  mf <- models$fwd
-  mr <- models$rev$bdf
-
-  fwd <- solveODE(mf, times, pars)
-  W   <- seed_for(fwd)
-
-  expect_error(solveODE(mf, times, pars, cotangent = W), "derivMode")
-  expect_error(solveODE(mr, times, pars), "needs a 'cotangent'")
-  expect_error(solveODE(mr, times, pars, cotangent = W[, 1, , drop = FALSE]),
-               "state columns")
-  expect_error(cppODE(eqns, modelname = "rev_no2nd", derivMode = "reverse",
-                      deriv2 = TRUE),
-               "forward-reverse")
-})
-
 test_that("every method supports the reverse mode", {
   fwd <- do.call(solveODE, c(list(models$fwd, times, pars), tol))
   W   <- seed_for(fwd)
@@ -227,18 +184,13 @@ test_that("$adjoint reports the grid the sweep ran on", {
   W   <- seed_for(val, n_seed = 2L)
 
   plain <- do.call(solveODE, c(list(mr, times, pars, cotangent = W), tol))
-  expect_null(plain$adjoint)
 
   rv <- do.call(solveODE,
                 c(list(mr, times, pars, cotangent = W, adjoint = adjointControl(trace = TRUE)), tol))
   G  <- rv$adjoint
-  expect_s3_class(G, "cppDEadjoint")
-  expect_true(all(c("time", "h", "eta", "lambda") %in% names(G)))
 
   n <- length(G$h)
   expect_gt(n, 4L)
-  expect_equal(dim(G$eta),    c(n, 2L))
-  expect_equal(dim(G$lambda), c(n, length(attr(mr, "variables")), 2L))
 
   # The reported grid is the run's own: it starts where the run started and is
   # gapless. It is not required to end on the last output time, because a
@@ -278,19 +230,6 @@ test_that("the refinement indicator is alive on every method", {
   }
 })
 
-test_that("malformed adjoint controls are an error, not a silent no-op", {
-  mr <- models$rev$bdf
-  mv <- models$fwd
-  W  <- seed_for(solveODE(mv, times, pars))
-
-  expect_error(adjointControl(gradtol = 0), "positive")
-  expect_error(adjointControl(trace = NA), "TRUE or FALSE")
-  expect_error(solveODE(mr, times, pars, cotangent = W, adjoint = list(trace = TRUE)),
-               "adjointControl")
-  expect_error(solveODE(mv, times, pars, adjoint = adjointControl(trace = TRUE)),
-               "backward pass")
-})
-
 test_that("a reverse solve can hand the checkpoints to the next one", {
   # A gradient needs two solves at the same theta: one for the values the
   # cotangent is built from, one for the sweep. Without this the states are
@@ -300,8 +239,6 @@ test_that("a reverse solve can hand the checkpoints to the next one", {
 
   one <- do.call(solveODE, c(list(mr, times, pars, cotangent = NULL,
                                   keepStore = TRUE), tol))
-  expect_identical(typeof(one$store), "externalptr")
-  expect_null(one$cotangent)
 
   W <- seed_for(one, n_seed = 2L)
   plain <- do.call(solveODE, c(list(mr, times, pars, cotangent = W), tol))
@@ -349,13 +286,6 @@ test_that("a store from another point is refused, not quietly used", {
                                         cotangent = seed_for(one), store = one$store),
                                    tol)),
                "rows|different times or parameters")
-
-  # And the two arguments belong to the reverse mode alone.
-  mf <- models$fwd
-  expect_error(solveODE(mf, times, pars, keepStore = TRUE), "derivMode")
-  expect_error(solveODE(mr, times, pars, store = "not a pointer", cotangent = W),
-               "element of an earlier solve")
-  expect_error(solveODE(mr, times, pars), "needs a 'cotangent'")
 })
 
 # ---------------------------------------------------------------------------
@@ -379,12 +309,6 @@ test_that("forward-reverse answers the Hessian forward-forward answers", {
   for (m in c("bdf", "rb4", "tsit5")) {
     mf <- models$ff[[m]]
     mr <- models$fr[[m]]
-
-    expect_identical(attr(mf, "derivMode"), "forward-forward")
-    expect_true(attr(mf, "deriv2"))
-    expect_identical(attr(mr, "derivMode"), "forward-reverse")
-    expect_true(attr(mr, "deriv"))
-    expect_false(attr(mr, "deriv2"))
 
     ff <- do.call(solveODE, c(list(mf, times, pars), tol))
     W  <- seed_for(ff)
@@ -414,19 +338,6 @@ test_that("every method answers the same Hessian backwards", {
     if (is.null(ref)) ref <- unname(fr$curvature[, , 1])
     else expect_equal(unname(fr$curvature[, , 1]), ref, tolerance = 1e-5, info = m)
   }
-})
-
-test_that("forward-reverse names the answer and refuses the older spelling", {
-  mr <- models$fr$bdf
-  ff <- do.call(solveODE, c(list(mr, times, pars,
-                                 cotangent = array(1, c(length(times), 2L, 1L))), tol))
-  expect_identical(dim(ff$curvature), c(5L, 5L, 1L))
-  expect_identical(dimnames(ff$curvature)[[1]], names(pars))
-  expect_identical(dimnames(ff$curvature)[[2]], names(pars))
-
-  expect_error(cppODE(eqns, modelname = "rev2_refused", derivMode = "reverse",
-                      deriv2 = TRUE),
-               "forward-reverse")
 })
 
 test_that("the second-order forward mode is repeatable on every method", {

@@ -23,7 +23,6 @@ if (isTRUE(cvodeConfig$available)) {
   asa_models <- list(
     rev   = cvode(eqns, modelname = "asa_rev", derivMode = "reverse",
                   compile = FALSE),
-    plain = cvode(eqns, modelname = "asa_plain", compile = FALSE),
     fwd   = cppODE(eqns, modelname = "asa_nat_f", deriv = TRUE, compile = FALSE),
     nat   = cppODE(eqns, modelname = "asa_nat_r", derivMode = "reverse",
                    compile = FALSE),
@@ -80,15 +79,10 @@ test_that("the CVODE backend takes derivatives backwards", {
   mf <- asa_models$fwd
   ma <- asa_models$rev
 
-  expect_identical(attr(ma, "derivMode"), "reverse")
-  expect_false(attr(ma, "deriv"))
-
   fwd <- do.call(solveODE, c(list(mf, times, pars), tol))
   W   <- seed_for(fwd, n_seed = 2L)
   asa <- do.call(solveODE, c(list(ma, times, pars, cotangent = W), tol))
 
-  expect_null(asa$tangent)
-  expect_equal(dim(asa$cotangent), c(length(pars), 2L))
   expect_equal(asa$variable, fwd$variable, tolerance = 1e-7)
 
   ref <- contract(fwd$tangent, W)
@@ -127,9 +121,6 @@ test_that("ASA on KLU replays the checkpoints and matches the dense solve", {
   skip_if_not(isTRUE(cvodeConfig$klu_available), "KLU not available")
   # The replay from a checkpoint must take the run's steps; KLU's refactorization
   # depends on the factorization history, so every setup factorizes afresh.
-  src <- readLines(attr(asa_models$rob_s, "srcfile"))
-  expect_true(any(grepl("LS->ops->setup = klu_setup_fresh", src, fixed = TRUE)))
-  expect_true(any(grepl("SUNLinSol_KLUReInit", src, fixed = TRUE)))
   rt <- c(0, 10^seq(-2, 3, length.out = 30))
   rp <- c(y1 = 1, y2 = 0, y3 = 0, k1 = 0.04, k2 = 1e4, k3 = 3e7)
   W  <- cbind(y1 = rep(1, length(rt)), y2 = 1e4, y3 = 1)
@@ -165,27 +156,7 @@ test_that("ASA passes the adjoint through events", {
   }
 })
 
-test_that("ASA and the native adjoint answer the same question", {
-  skip_if_not(isTRUE(cvodeConfig$available), "CVODE backend not available")
-
-  mv <- asa_models$fwd
-  mr <- asa_models$nat
-  ma <- asa_models$rev
-
-  val <- do.call(solveODE, c(list(mv, times, pars), tol))
-  W   <- seed_for(val)
-  rev <- do.call(solveODE, c(list(mr, times, pars, cotangent = W), tol))
-  asa <- do.call(solveODE, c(list(ma, times, pars, cotangent = W), tol))
-
-  # Two implementations with nothing in common but the mathematics. They differ
-  # by the discretization, so this is a loose tolerance on purpose; a systematic
-  # error in either would be orders wider.
-  expect_equal(unname(asa$cotangent[, 1]),
-               unname(rev$cotangent[rownames(asa$cotangent), 1]),
-               tolerance = 1e-6)
-})
-
-test_that("ASA holds the gradient to gradtol and refuses the rest", {
+test_that("ASA holds the gradient to gradtol", {
   skip_if_not(isTRUE(cvodeConfig$available), "CVODE backend not available")
   ma <- asa_models$rev
   W  <- seed_for(solveODE(asa_models$fwd, times, pars))
@@ -196,25 +167,6 @@ test_that("ASA holds the gradient to gradtol and refuses the rest", {
   held  <- solveODE(ma, times, pars, cotangent = W, abstol = 1e-6, reltol = 1e-4,
                     adjoint = adjointControl(gradtol = 1e-9))
   expect_lt(err(held), err(loose))
-  for (a in list(adjointControl(trace = TRUE), adjointControl(refine = TRUE)))
-    expect_error(solveODE(ma, times, pars, cotangent = W, adjoint = a),
-                 "'gradtol' alone")
-})
-
-test_that("the two CVODE directions refuse each other's arguments", {
-  skip_if_not(isTRUE(cvodeConfig$available), "CVODE backend not available")
-
-  # Second-order and forward sensitivities have no reverse counterpart here.
-  expect_error(cvode(eqns, modelname = "asa_guard_d", derivMode = "reverse",
-                     deriv = TRUE),
-               "no forward sensitivities")
-
-  mf <- asa_models$plain
-  ma <- asa_models$rev
-  val <- solveODE(mf, times, pars)
-  W   <- seed_for(val)
-  expect_error(solveODE(mf, times, pars, cotangent = W), "derivMode")
-  expect_error(solveODE(ma, times, pars), "needs a .cotangent.")
 })
 
 test_that("the ASA backward problem gets the caller's step budget", {

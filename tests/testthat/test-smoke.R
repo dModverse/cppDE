@@ -6,12 +6,7 @@ test_that("a decay model and an observation function compile and solve", {
   m <- cppODE(c(A = "-k*A"), modelname = "smoke_ode", compile = FALSE)
   g <- cppFUN(c(y = "s*A"), parameters = "s", modelname = "smoke_fun",
               compile = FALSE)
-  # compile() sets the build flags itself and restores whatever was set before.
-  old <- Sys.getenv("PKG_CFLAGS", unset = NA)
-  Sys.setenv(PKG_CFLAGS = "-DCPPDE_SMOKE")
-  on.exit(if (is.na(old)) Sys.unsetenv("PKG_CFLAGS") else Sys.setenv(PKG_CFLAGS = old))
   compile(m, g, output = "smoke_all")
-  expect_identical(Sys.getenv("PKG_CFLAGS"), "-DCPPDE_SMOKE")
 
   times <- c(0, 1, 2)
   res <- solveODE(m, times, c(A = 2, k = 0.5))

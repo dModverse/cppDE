@@ -19,6 +19,8 @@
 #include <pthread.h>
 #endif
 
+#include <cppde/cppde_blas_threads.hpp>
+
 namespace {
 
 SEXP elt(SEXP list, const char* name) {
@@ -378,6 +380,7 @@ extern "C" SEXP cppde_eval_many(SEXP fns, SEXP sets, SEXP deriv2SEXP, SEXP nthre
   }
 
   const int nt = threadsFor(K, Rf_asInteger(nthreadsSEXP));
+  cppde::detail::serial_blas_scope blas_guard(nt > 1);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif

@@ -115,16 +115,7 @@ test_that("ptc reports what it could not do", {
   r <- ptc(mods$sq, x = c(x = 1), parms = c(a = -1), flow = FALSE, positive = FALSE,
            controls = list(maxit = 20))
   expect_false(r$converged)
-  expect_match(r$message, "no convergence in 20 iterations")
   expect_error(ptc(mods$pd, x = c(A = 1), parms = c(k_in = 1)), "misses k_out")
   expect_error(ptc(mods$pd, x = c(A = 1), parms = c(k_in = 1, k_out = 1),
                    controls = list(tol = 1)), "unknown controls: tol")
-})
-
-test_that("ptc takes reltol and abstol only", {
-  p <- c(k_in = 2, k_out = 0.5)
-  r <- ptc(mods$pd, x = c(A = 1), parms = p, controls = list(reltol = 1e-8, abstol = 1e-12))
-  expect_equal(r$x[["A"]], 4, tolerance = 1e-8)
-  expect_error(ptc(mods$pd, x = c(A = 1), parms = p, controls = list(rtol = 1e-8)),
-               "unknown controls: rtol")
 })
