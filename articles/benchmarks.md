@@ -25,8 +25,8 @@ numerical cores differ. Results come from one saved run in
   (10^{-10}, 10^{-12})\\\\; shared output grid and initial values; no R
   calls during the solve.
 - **Timing:** median of five batches of at least \\0.25\\ s, both
-  backends of a cell in one worker, AMD EPYC 7513 nodes with twelve
-  workers; ratios are geometric means over the tolerances.
+  backends of a problem in one single-core task on AMD EPYC 7513 nodes;
+  ratios are geometric means over the tolerances.
 - **PEtab import:** from SBML; a switch in time inside the simulated
   window becomes a time-triggered event with an undifferentiated
   switching time. Differentiated are the estimated parameters entering
@@ -72,22 +72,24 @@ sensitivity run.
 
 - **Plain solves:**
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) is
-  faster on \\41\\ of \\43\\ problems, by a geometric mean of \\1.15\\
-  (step ratio \\1.02\\, right-hand-side evaluations \\1.06\\). The model
-  functions are inlined into the stepper; CVODE calls them through
-  function pointers and dispatches vector operations through the
-  `N_Vector` table.
+  faster on \\39\\ of \\43\\ problems, by a geometric mean over the
+  problems of \\1.13\\ (step ratio \\1.03\\, right-hand-side evaluations
+  \\1.06\\). The model functions are inlined into the stepper; CVODE
+  calls them through function pointers and dispatches vector operations
+  through the `N_Vector` table.
 - **Forward sensitivities:**
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) is
-  faster on \\34\\ of \\41\\ problems, by \\1.29\\: \\1.01\\ for \\M \le
-  3\\, \\1.22\\ for \\4 \le M \le 12\\, \\1.52\\ for \\13 \le M \le
-  32\\. CVODES evaluates one Jacobian-vector product per parameter,
+  faster on \\38\\ of \\41\\ problems, by \\1.44\\; Chen and Lang (\\M
+  \ge 120\\) take the adjoint, see [Gradient cost](#gradient-cost). By
+  \\M\\: \\1.24\\ for \\M \le 3\\, \\1.36\\ for \\4 \le M \le 12\\,
+  \\1.63\\ for \\13 \le M \le 32\\. CVODES evaluates one Jacobian-vector
+  product per parameter,
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
   one dual evaluation of \\f\\ with all \\M\\ tangents (about one
   eleventh of the right-hand-side evaluations). The dual cost per state
-  component does not depend on \\M\\; six of the seven slower problems
-  have \\M \le 6\\, the slowest is Salazar-Cavazos (\\n_x = 75\\, \\M =
-  6\\, \\0.67\\).
+  component does not depend on \\M\\; the three slower problems are
+  Salazar-Cavazos (\\n_x = 75\\, \\M = 6\\, \\0.66\\) and the
+  Brusselator at \\N = 24\\ and \\64\\ (\\M = 3\\).
 
 ## Gradient cost
 
@@ -98,16 +100,16 @@ lines.](benchmarks_files/figure-html/gradient-1.png)
 Cost of one gradient by forward sensitivities in units of the plain
 solve of the same problem and backend, with least-squares lines.
 
-In units of a plain solve, a forward-sensitivity gradient costs \\1.8 +
-0.60\\M\\ with
+In units of a plain solve, a forward-sensitivity gradient costs \\1.4 +
+0.52\\M\\ with
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
-\\1.2 + 0.84\\M\\ with CVODES (\\92\\ and \\129\\ at \\M = 152\\). The
+\\1.2 + 0.78\\M\\ with CVODES (\\80\\ and \\119\\ at \\M = 152\\). The
 [discrete
 adjoint](https://dmodverse.github.io/cppDE/articles/methods-reverse.md)
-costs \\6.3\\ on Chen and \\3.6\\ on Lang, independent of \\M\\; the
+costs \\3.6\\ on Chen and \\4.3\\ on Lang, independent of \\M\\; the
 [CVODES
 adjoint](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#asa)
-costs \\27\\ on Lang, \\8.8\\ to \\13.7\\ times the discrete adjoint
+costs \\29\\ on Lang, \\7.6\\ to \\12.1\\ times the discrete adjoint
 time.
 
 ![Time of one gradient by the CVODES adjoint over the time by the
@@ -119,8 +121,8 @@ adjoint, per model and tolerance; right of the line the discrete adjoint
 is faster.
 
 On the six models with \\M \ge 40\\ (one core each), CVODES succeeds on
-four, with adjoint time ratios \\8.7\\ to \\18.8\\ on Lang, Lucarelli
-and Raimúndez and \\1.0\\ to \\1.5\\ on Zheng (\\n_x = 15\\, about a
+four, with adjoint time ratios \\7.5\\ to \\14.2\\ on Lang, Lucarelli
+and Raimúndez and \\1.3\\ to \\1.7\\ on Zheng (\\n_x = 15\\, about a
 millisecond per solve). The discrete adjoint reuses the forward steps;
 CVODES chooses new backward steps and recomputes the forward state
 between checkpoints. At \\\mathrm{rtol} = 10^{-10}\\ both gradients
@@ -140,12 +142,13 @@ Hessian of the summed outputs,
 only, \\n_x \le 30\\: [forward over
 reverse](https://dmodverse.github.io/cppDE/articles/methods-forward-reverse.md)
 up to \\32\\ directions, forward over forward up to \\10\\ states and
-\\10\\ directions. Cost exponents are \\1.9\\ (forward over forward) and
-\\0.6\\ (forward over reverse); forward over reverse breaks even at \\M
-= 3\\ and is \\3.0\\ times faster at \\M = 6\\, \\9\\ to \\14\\ at \\M =
-9, 10\\. At \\\mathrm{rtol} = 10^{-10}\\ the median deviation from the
-forward-over-forward reference Hessian is \\8.1 \cdot 10^{-10}\\
-(forward over forward) and \\1.8 \cdot 10^{-8}\\ (forward over reverse).
+\\10\\ directions. Cost exponents are \\2.1\\ (forward over forward) and
+\\1.1\\ (forward over reverse); forward over reverse breaks even between
+\\M = 3\\ and \\M = 6\\ and is \\1.6\\ times faster at \\M = 6\\,
+\\2.4\\ to \\8.6\\ at \\M = 9, 10\\. At \\\mathrm{rtol} = 10^{-10}\\ the
+median deviation from the forward-over-forward reference Hessian is
+\\9.4 \cdot 10^{-10}\\ (forward over forward) and \\7.7 \cdot 10^{-10}\\
+(forward over reverse).
 
 ## Sparse linear solver
 
@@ -155,9 +158,12 @@ and backend.](benchmarks_files/figure-html/sparse-1.png)
 Gain of the sparse over the dense linear solver, one marker per model
 and backend.
 
-On seventeen models with the linear solver pinned, sparse gains \\1.09\\
-at \\n_x = 8\\ to \\3.3\\ at \\n_x = 504\\ for both backends; the
-automatic selection chose sparse in every case.
+On seventeen models with the linear solver pinned, sparse gains \\0.94\\
+to \\1.28\\ with
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
+\\1.08\\ to \\1.75\\ with CVODE up to \\n_x = 36\\, \\1.5\\ to \\3.8\\
+from \\n_x = 48\\ to \\128\\ and \\8\\ at \\n_x = 504\\; the automatic
+selection chose sparse in every case.
 
 ## Accuracy against a reference
 
@@ -165,8 +171,8 @@ Error: largest deviation of a state from a CVODE reference
 (\\\mathrm{atol} = 10^{-14}\\, \\\mathrm{rtol} = 10^{-12}\\) over the
 largest reference value of the state. The median error ratio
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)/CVODE
-is \\0.99\\ without sensitivities (central \\90\\\\\\: \\0.51\\ to
-\\1.51\\) and \\1.09\\ with (\\0.66\\ to \\2.37\\). The CVODE reference
+is \\1.00\\ without sensitivities (central \\90\\\\\\: \\0.22\\ to
+\\2.45\\) and \\0.88\\ with (\\0.21\\ to \\2.98\\). The CVODE reference
 favors CVODE.
 
 ![Work-precision of the plain solves, one panel per problem: scaled
@@ -179,19 +185,19 @@ better.
 
 ## Failed runs
 
-Six of \\1083\\ cells failed, all at \\\mathrm{rtol} = 10^{-10}\\:
-forward sensitivities and forward over forward of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) on
-Oliveira (each linear solver) and on Weber.
+None of the \\1080\\ cells failed.
 
 ## Running the suite
 
 The suite fetches the PEtab collection once and runs in three tiers of
-increasing coverage; a full run takes hours:
+increasing coverage. A full run takes hours on one machine, and about
+twenty minutes on a SLURM cluster with one task per problem and mode:
 
 ``` sh
 Rscript benchmarks/fetch-models.R
 Rscript benchmarks/run-benchmarks.R --tier full --modes nosens,sens1,sens2
+Rscript benchmarks/run-on-cluster.R --submit --machine you@helix --split cell \
+  --cores 1 --bench-cores 1 --mem-per-core 8 --walltime 01:00:00
 ```
 
 A run writes `results.csv`, a README with configuration and tables, and

@@ -134,9 +134,9 @@ Chen (<span class="math inline">\(M \ge 120\)</span>);
 (10^{-7}, 10^{-9}), (10^{-10}, 10^{-12})\}\)</span>; shared output grid
 and initial values; no R calls during the solve.</li>
 <li>
-<strong>Timing:</strong> median of five batches of at least <span class="math inline">\(0.25\)</span> s, both backends of a cell in one
-worker, AMD EPYC 7513 nodes with twelve workers; ratios are geometric
-means over the tolerances.</li>
+<strong>Timing:</strong> median of five batches of at least <span class="math inline">\(0.25\)</span> s, both backends of a problem in one
+single-core task on AMD EPYC 7513 nodes; ratios are geometric means over
+the tolerances.</li>
 <li>
 <strong>PEtab import:</strong> from SBML; a switch in time inside
 the simulated window becomes a time-triggered event with an
@@ -354,21 +354,22 @@ sensitivity run.
 <ul>
 <li>
 <strong>Plain solves:</strong> <code><a href="../reference/cppODE.html">cppODE()</a></code> is faster on
-<span class="math inline">\(41\)</span> of <span class="math inline">\(43\)</span> problems, by a geometric mean of <span class="math inline">\(1.15\)</span> (step ratio <span class="math inline">\(1.02\)</span>, right-hand-side evaluations <span class="math inline">\(1.06\)</span>). The model functions are inlined
+<span class="math inline">\(39\)</span> of <span class="math inline">\(43\)</span> problems, by a geometric mean over the
+problems of <span class="math inline">\(1.13\)</span> (step ratio <span class="math inline">\(1.03\)</span>, right-hand-side evaluations <span class="math inline">\(1.06\)</span>). The model functions are inlined
 into the stepper; CVODE calls them through function pointers and
 dispatches vector operations through the <code>N_Vector</code>
 table.</li>
 <li>
 <strong>Forward sensitivities:</strong> <code><a href="../reference/cppODE.html">cppODE()</a></code> is
-faster on <span class="math inline">\(34\)</span> of <span class="math inline">\(41\)</span> problems, by <span class="math inline">\(1.29\)</span>: <span class="math inline">\(1.01\)</span> for <span class="math inline">\(M
-\le 3\)</span>, <span class="math inline">\(1.22\)</span> for <span class="math inline">\(4 \le M \le 12\)</span>, <span class="math inline">\(1.52\)</span> for <span class="math inline">\(13
+faster on <span class="math inline">\(38\)</span> of <span class="math inline">\(41\)</span> problems, by <span class="math inline">\(1.44\)</span>; Chen and Lang (<span class="math inline">\(M \ge 120\)</span>) take the adjoint, see <a href="#gradient-cost">Gradient cost</a>. By <span class="math inline">\(M\)</span>: <span class="math inline">\(1.24\)</span> for <span class="math inline">\(M
+\le 3\)</span>, <span class="math inline">\(1.36\)</span> for <span class="math inline">\(4 \le M \le 12\)</span>, <span class="math inline">\(1.63\)</span> for <span class="math inline">\(13
 \le M \le 32\)</span>. CVODES evaluates one Jacobian-vector product per
 parameter, <code><a href="../reference/cppODE.html">cppODE()</a></code> one dual evaluation of <span class="math inline">\(f\)</span> with all <span class="math inline">\(M\)</span> tangents (about one eleventh of the
 right-hand-side evaluations). The dual cost per state component does not
-depend on <span class="math inline">\(M\)</span>; six of the seven
-slower problems have <span class="math inline">\(M \le 6\)</span>, the
-slowest is Salazar-Cavazos (<span class="math inline">\(n_x =
-75\)</span>, <span class="math inline">\(M = 6\)</span>, <span class="math inline">\(0.67\)</span>).</li>
+depend on <span class="math inline">\(M\)</span>; the three slower
+problems are Salazar-Cavazos (<span class="math inline">\(n_x =
+75\)</span>, <span class="math inline">\(M = 6\)</span>, <span class="math inline">\(0.66\)</span>) and the Brusselator at <span class="math inline">\(N = 24\)</span> and <span class="math inline">\(64\)</span> (<span class="math inline">\(M =
+3\)</span>).</li>
 </ul>
 </div>
 <div class="section level2">
@@ -380,11 +381,11 @@ Cost of one gradient by forward sensitivities in units of the plain
 solve of the same problem and backend, with least-squares lines.
 </p>
 </div>
-<p>In units of a plain solve, a forward-sensitivity gradient costs <span class="math inline">\(1.8 + 0.60\,M\)</span> with <code><a href="../reference/cppODE.html">cppODE()</a></code>
-and <span class="math inline">\(1.2 + 0.84\,M\)</span> with CVODES
-(<span class="math inline">\(92\)</span> and <span class="math inline">\(129\)</span> at <span class="math inline">\(M =
+<p>In units of a plain solve, a forward-sensitivity gradient costs <span class="math inline">\(1.4 + 0.52\,M\)</span> with <code><a href="../reference/cppODE.html">cppODE()</a></code>
+and <span class="math inline">\(1.2 + 0.78\,M\)</span> with CVODES
+(<span class="math inline">\(80\)</span> and <span class="math inline">\(119\)</span> at <span class="math inline">\(M =
 152\)</span>). The <a href="methods-reverse.html">discrete adjoint</a>
-costs <span class="math inline">\(6.3\)</span> on Chen and <span class="math inline">\(3.6\)</span> on Lang, independent of <span class="math inline">\(M\)</span>; the <a href="methods-cvode.html#asa">CVODES adjoint</a> costs <span class="math inline">\(27\)</span> on Lang, <span class="math inline">\(8.8\)</span> to <span class="math inline">\(13.7\)</span> times the discrete adjoint time.</p>
+costs <span class="math inline">\(3.6\)</span> on Chen and <span class="math inline">\(4.3\)</span> on Lang, independent of <span class="math inline">\(M\)</span>; the <a href="methods-cvode.html#asa">CVODES adjoint</a> costs <span class="math inline">\(29\)</span> on Lang, <span class="math inline">\(7.6\)</span> to <span class="math inline">\(12.1\)</span> times the discrete adjoint time.</p>
 <div class="figure">
 <img src="benchmarks_files/figure-html/adjoint-1.png" class="r-plt" alt="Time of one gradient by the CVODES adjoint over the time by the discrete adjoint, per model and tolerance; right of the line the discrete adjoint is faster." width="100%"><p class="caption">
 Time of one gradient by the CVODES adjoint over the time by the discrete
@@ -393,8 +394,8 @@ is faster.
 </p>
 </div>
 <p>On the six models with <span class="math inline">\(M \ge 40\)</span>
-(one core each), CVODES succeeds on four, with adjoint time ratios <span class="math inline">\(8.7\)</span> to <span class="math inline">\(18.8\)</span> on Lang, Lucarelli and Raimúndez and
-<span class="math inline">\(1.0\)</span> to <span class="math inline">\(1.5\)</span> on Zheng (<span class="math inline">\(n_x = 15\)</span>, about a millisecond per solve).
+(one core each), CVODES succeeds on four, with adjoint time ratios <span class="math inline">\(7.5\)</span> to <span class="math inline">\(14.2\)</span> on Lang, Lucarelli and Raimúndez and
+<span class="math inline">\(1.3\)</span> to <span class="math inline">\(1.7\)</span> on Zheng (<span class="math inline">\(n_x = 15\)</span>, about a millisecond per solve).
 The discrete adjoint reuses the forward steps; CVODES chooses new
 backward steps and recomputes the forward state between checkpoints. At
 <span class="math inline">\(\mathrm{rtol} = 10^{-10}\)</span> both
@@ -411,13 +412,13 @@ The lines are power laws fitted in log-log over <span class="math inline">\(M &g
 </p>
 </div>
 <p>Hessian of the summed outputs, <code><a href="../reference/cppODE.html">cppODE()</a></code> only, <span class="math inline">\(n_x \le 30\)</span>: <a href="methods-forward-reverse.html">forward over reverse</a> up to <span class="math inline">\(32\)</span> directions, forward over forward up to
-<span class="math inline">\(10\)</span> states and <span class="math inline">\(10\)</span> directions. Cost exponents are <span class="math inline">\(1.9\)</span> (forward over forward) and <span class="math inline">\(0.6\)</span> (forward over reverse); forward over
-reverse breaks even at <span class="math inline">\(M = 3\)</span> and is
-<span class="math inline">\(3.0\)</span> times faster at <span class="math inline">\(M = 6\)</span>, <span class="math inline">\(9\)</span> to <span class="math inline">\(14\)</span> at <span class="math inline">\(M = 9,
+<span class="math inline">\(10\)</span> states and <span class="math inline">\(10\)</span> directions. Cost exponents are <span class="math inline">\(2.1\)</span> (forward over forward) and <span class="math inline">\(1.1\)</span> (forward over reverse); forward over
+reverse breaks even between <span class="math inline">\(M = 3\)</span>
+and <span class="math inline">\(M = 6\)</span> and is <span class="math inline">\(1.6\)</span> times faster at <span class="math inline">\(M = 6\)</span>, <span class="math inline">\(2.4\)</span> to <span class="math inline">\(8.6\)</span> at <span class="math inline">\(M = 9,
 10\)</span>. At <span class="math inline">\(\mathrm{rtol} =
 10^{-10}\)</span> the median deviation from the forward-over-forward
-reference Hessian is <span class="math inline">\(8.1 \cdot
-10^{-10}\)</span> (forward over forward) and <span class="math inline">\(1.8 \cdot 10^{-8}\)</span> (forward over
+reference Hessian is <span class="math inline">\(9.4 \cdot
+10^{-10}\)</span> (forward over forward) and <span class="math inline">\(7.7 \cdot 10^{-10}\)</span> (forward over
 reverse).</p>
 </div>
 <div class="section level2">
@@ -429,17 +430,17 @@ Gain of the sparse over the dense linear solver, one marker per model
 and backend.
 </p>
 </div>
-<p>On seventeen models with the linear solver pinned, sparse gains <span class="math inline">\(1.09\)</span> at <span class="math inline">\(n_x =
-8\)</span> to <span class="math inline">\(3.3\)</span> at <span class="math inline">\(n_x = 504\)</span> for both backends; the
-automatic selection chose sparse in every case.</p>
+<p>On seventeen models with the linear solver pinned, sparse gains <span class="math inline">\(0.94\)</span> to <span class="math inline">\(1.28\)</span> with <code><a href="../reference/cppODE.html">cppODE()</a></code> and <span class="math inline">\(1.08\)</span> to <span class="math inline">\(1.75\)</span> with CVODE up to <span class="math inline">\(n_x = 36\)</span>, <span class="math inline">\(1.5\)</span> to <span class="math inline">\(3.8\)</span> from <span class="math inline">\(n_x
+= 48\)</span> to <span class="math inline">\(128\)</span> and <span class="math inline">\(8\)</span> at <span class="math inline">\(n_x =
+504\)</span>; the automatic selection chose sparse in every case.</p>
 </div>
 <div class="section level2">
 <h2 id="accuracy-against-a-reference">Accuracy against a reference<a class="anchor" aria-label="anchor" href="#accuracy-against-a-reference"></a>
 </h2>
 <p>Error: largest deviation of a state from a CVODE reference (<span class="math inline">\(\mathrm{atol} = 10^{-14}\)</span>, <span class="math inline">\(\mathrm{rtol} = 10^{-12}\)</span>) over the
 largest reference value of the state. The median error ratio
-<code><a href="../reference/cppODE.html">cppODE()</a></code>/CVODE is <span class="math inline">\(0.99\)</span>
-without sensitivities (central <span class="math inline">\(90\,\%\)</span>: <span class="math inline">\(0.51\)</span> to <span class="math inline">\(1.51\)</span>) and <span class="math inline">\(1.09\)</span> with (<span class="math inline">\(0.66\)</span> to <span class="math inline">\(2.37\)</span>). The CVODE reference favors
+<code><a href="../reference/cppODE.html">cppODE()</a></code>/CVODE is <span class="math inline">\(1.00\)</span>
+without sensitivities (central <span class="math inline">\(90\,\%\)</span>: <span class="math inline">\(0.22\)</span> to <span class="math inline">\(2.45\)</span>) and <span class="math inline">\(0.88\)</span> with (<span class="math inline">\(0.21\)</span> to <span class="math inline">\(2.98\)</span>). The CVODE reference favors
 CVODE.</p>
 <div class="wide">
 <div class="figure">
@@ -454,18 +455,20 @@ better.
 <div class="section level2">
 <h2 id="failed-runs">Failed runs<a class="anchor" aria-label="anchor" href="#failed-runs"></a>
 </h2>
-<p>Six of <span class="math inline">\(1083\)</span> cells failed, all at
-<span class="math inline">\(\mathrm{rtol} = 10^{-10}\)</span>: forward
-sensitivities and forward over forward of <code><a href="../reference/cppODE.html">cppODE()</a></code> on
-Oliveira (each linear solver) and on Weber.</p>
+<p>None of the <span class="math inline">\(1080\)</span> cells
+failed.</p>
 </div>
 <div class="section level2">
 <h2 id="running-the-suite">Running the suite<a class="anchor" aria-label="anchor" href="#running-the-suite"></a>
 </h2>
 <p>The suite fetches the PEtab collection once and runs in three tiers
-of increasing coverage; a full run takes hours:</p>
+of increasing coverage. A full run takes hours on one machine, and about
+twenty minutes on a SLURM cluster with one task per problem and
+mode:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/fetch-models.R</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/run-benchmarks.R <span class="at">--tier</span> full <span class="at">--modes</span> nosens,sens1,sens2</span></code></pre></div>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/run-benchmarks.R <span class="at">--tier</span> full <span class="at">--modes</span> nosens,sens1,sens2</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/run-on-cluster.R <span class="at">--submit</span> <span class="at">--machine</span> you@helix <span class="at">--split</span> cell <span class="dt">\</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">--cores</span> 1 <span class="at">--bench-cores</span> 1 <span class="at">--mem-per-core</span> 8 <span class="at">--walltime</span> 01:00:00</span></code></pre></div>
 <p>A run writes <code>results.csv</code>, a README with configuration
 and tables, and the figures to
 <code>benchmarks/results/&lt;timestamp&gt;/</code>; options and cluster
