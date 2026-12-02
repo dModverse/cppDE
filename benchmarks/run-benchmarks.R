@@ -56,7 +56,7 @@ OPTS <- list(
   `max-sens`   = "32",
   `min-points` = "25",
   outdir       = file.path(ROOT, "benchmarks", "results"),
-  `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab", "Benchmark-Models"),
+  `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab", "problems"),
   builddir     = "",          # default: a fresh temp directory
   `extra-solvers` = "FALSE",
   stald        = "FALSE",

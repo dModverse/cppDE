@@ -34,7 +34,7 @@ get_opt <- function(name, default = "") {
   default
 }
 PETAB <- get_opt("petab-root",
-                 file.path(ROOT, "benchmarks", "cache", "petab", "Benchmark-Models"))
+                 file.path(ROOT, "benchmarks", "cache", "petab", "problems"))
 filt <- trimws(strsplit(get_opt("models"), ",")[[1L]]); filt <- filt[nzchar(filt)]
 TOL  <- as.numeric(get_opt("tol", "1e-3"))
 

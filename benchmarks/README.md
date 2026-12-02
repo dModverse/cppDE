@@ -310,6 +310,14 @@ Rscript benchmarks/run-on-cluster.R --submit  --machine you@helix --partition cp
 Rscript benchmarks/run-on-cluster.R --collect --jobname cppde_bench
 ```
 
+`run-on-cluster.R --split cell` submits one array task per problem and mode
+instead of shards, both solvers of a cell in one task on one core:
+
+```sh
+Rscript benchmarks/run-on-cluster.R --submit --machine you@helix --split cell \
+  --cores 1 --bench-cores 1 --mem-per-core 8 --walltime 01:00:00
+```
+
 Both scripts run `distributedComputing()` from `results/.jobs/`, which
 holds the job's manifest (`<jobname>_folder/job.rds`) and, for
 `localhost`, the job folder. `--collect` recovers the job from there and

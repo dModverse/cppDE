@@ -1,15 +1,13 @@
-# Benchmark run `20260919-203447_full_cluster_c12_nosens-sens1-sens2`
+# Benchmark run `20261202-130923_full_cluster_c1_nosens-sens1-sens2`
 
-cppDE against SUNDIALS CVODE(S). 1083 rows, 6 failed cells.
-
-> Run with 12 workers: **absolute times are inflated** by shared cache and turbo clocking. The ratios below are the quantity to read; treat differences under ~10 % as noise.
+cppDE against SUNDIALS CVODE(S). 1080 rows, 0 failed cells.
 
 ## Result
 
 | mode | solver | time vs CVODE | rhs-evals vs CVODE | cells | problems |
 |---|---|---:|---:|---:|---:|
-| without sensitivities | cppDE_ndf | **1.15×** | 0.94× | 129 | 43 |
-| with 1st-order sensitivities | cppDE_ndf | **1.36×** | 0.10× | 124 | 42 |
+| without sensitivities | cppDE_ndf | **1.13×** | 0.94× | 129 | 43 |
+| with 1st-order sensitivities | cppDE_ndf | **1.51×** | 0.10× | 126 | 42 |
 
 ## Dense vs sparse LU
 
@@ -20,135 +18,134 @@ mis-detection.
 
 | problem | states | backend | mode | chose | gain |
 |---|---:|---|---|---|---:|
-| Elowitz_Nature2000 | 8 | cppde | without sensitivities | sparse | **1.13×** |
-| Elowitz_Nature2000 | 8 | cppde | with 1st-order sensitivities | sparse | **1.08×** |
-| Elowitz_Nature2000 | 8 | cvode | without sensitivities | sparse | **1.06×** |
-| Elowitz_Nature2000 | 8 | cvode | with 1st-order sensitivities | sparse | **1.08×** |
-| Oliveira_NatCommun2021 | 10 | cppde | without sensitivities | sparse | **1.17×** |
-| Oliveira_NatCommun2021 | 10 | cppde | with 1st-order sensitivities | sparse | **1.18×** |
-| Oliveira_NatCommun2021 | 10 | cvode | without sensitivities | sparse | **1.11×** |
-| Oliveira_NatCommun2021 | 10 | cvode | with 1st-order sensitivities | sparse | **1.13×** |
-| Raia_CancerResearch2011 | 14 | cppde | without sensitivities | sparse | **1.24×** |
-| Raia_CancerResearch2011 | 14 | cppde | with 1st-order sensitivities | sparse | **1.15×** |
-| Raia_CancerResearch2011 | 14 | cvode | without sensitivities | sparse | **1.21×** |
-| Raia_CancerResearch2011 | 14 | cvode | with 1st-order sensitivities | sparse | **1.22×** |
-| Pollution | 20 | cppde | without sensitivities | sparse | **1.38×** |
-| Pollution | 20 | cppde | with 1st-order sensitivities | sparse | **1.12×** |
-| Pollution | 20 | cvode | without sensitivities | sparse | **1.35×** |
-| Pollution | 20 | cvode | with 1st-order sensitivities | sparse | **1.22×** |
-| Raimundez_PCB2020 | 22 | cppde | without sensitivities | sparse | **1.38×** |
+| Elowitz_Nature2000 | 8 | cppde | without sensitivities | sparse | **1.03×** |
+| Elowitz_Nature2000 | 8 | cppde | with 1st-order sensitivities | sparse | **0.98×** |
+| Elowitz_Nature2000 | 8 | cvode | without sensitivities | sparse | **1.08×** |
+| Elowitz_Nature2000 | 8 | cvode | with 1st-order sensitivities | sparse | **1.12×** |
+| Oliveira_NatCommun2021 | 10 | cppde | without sensitivities | sparse | **1.00×** |
+| Oliveira_NatCommun2021 | 10 | cppde | with 1st-order sensitivities | sparse | **1.02×** |
+| Oliveira_NatCommun2021 | 10 | cvode | without sensitivities | sparse | **1.05×** |
+| Oliveira_NatCommun2021 | 10 | cvode | with 1st-order sensitivities | sparse | **1.12×** |
+| Raia_CancerResearch2011 | 14 | cppde | without sensitivities | sparse | **1.06×** |
+| Raia_CancerResearch2011 | 14 | cppde | with 1st-order sensitivities | sparse | **1.16×** |
+| Raia_CancerResearch2011 | 14 | cvode | without sensitivities | sparse | **1.15×** |
+| Raia_CancerResearch2011 | 14 | cvode | with 1st-order sensitivities | sparse | **1.21×** |
+| Pollution | 20 | cppde | without sensitivities | sparse | **1.05×** |
+| Pollution | 20 | cppde | with 1st-order sensitivities | sparse | **1.39×** |
+| Pollution | 20 | cvode | without sensitivities | sparse | **1.30×** |
+| Pollution | 20 | cvode | with 1st-order sensitivities | sparse | **1.26×** |
+| Raimundez_PCB2020 | 22 | cppde | without sensitivities | sparse | **1.19×** |
 | Raimundez_PCB2020 | 22 | cppde | with 1st-order sensitivities | sparse | **1.21×** |
-| Raimundez_PCB2020 | 22 | cvode | without sensitivities | sparse | **1.42×** |
-| Raimundez_PCB2020 | 22 | cvode | with 1st-order sensitivities | sparse | **1.23×** |
-| Bachmann_MSB2011 | 25 | cppde | without sensitivities | sparse | **1.56×** |
-| Bachmann_MSB2011 | 25 | cppde | with 1st-order sensitivities | sparse | **1.28×** |
-| Bachmann_MSB2011 | 25 | cvode | without sensitivities | sparse | **1.51×** |
-| Bachmann_MSB2011 | 25 | cvode | with 1st-order sensitivities | sparse | **1.31×** |
-| Isensee_JCB2018 | 25 | cppde | without sensitivities | sparse | **1.33×** |
-| Isensee_JCB2018 | 25 | cppde | with 1st-order sensitivities | sparse | **1.28×** |
-| Isensee_JCB2018 | 25 | cvode | without sensitivities | sparse | **1.37×** |
-| Isensee_JCB2018 | 25 | cvode | with 1st-order sensitivities | sparse | **1.18×** |
-| Lucarelli_CellSystems2018 | 33 | cppde | without sensitivities | sparse | **1.68×** |
-| Lucarelli_CellSystems2018 | 33 | cppde | with 1st-order sensitivities | sparse | **1.31×** |
-| Lucarelli_CellSystems2018 | 33 | cvode | without sensitivities | sparse | **1.76×** |
-| Lucarelli_CellSystems2018 | 33 | cvode | with 1st-order sensitivities | sparse | **1.37×** |
-| Laske_PLOSComputBiol2019 | 34 | cppde | without sensitivities | sparse | **1.74×** |
-| Laske_PLOSComputBiol2019 | 34 | cppde | with 1st-order sensitivities | sparse | **1.33×** |
-| Laske_PLOSComputBiol2019 | 34 | cvode | without sensitivities | sparse | **1.98×** |
-| Laske_PLOSComputBiol2019 | 34 | cvode | with 1st-order sensitivities | sparse | **1.42×** |
-| Alkan_SciSignal2018 | 36 | cppde | without sensitivities | sparse | **1.45×** |
-| Alkan_SciSignal2018 | 36 | cppde | with 1st-order sensitivities | sparse | **1.36×** |
+| Raimundez_PCB2020 | 22 | cvode | without sensitivities | sparse | **1.30×** |
+| Raimundez_PCB2020 | 22 | cvode | with 1st-order sensitivities | sparse | **1.24×** |
+| Bachmann_MSB2011 | 25 | cppde | without sensitivities | sparse | **1.12×** |
+| Bachmann_MSB2011 | 25 | cppde | with 1st-order sensitivities | sparse | **1.40×** |
+| Bachmann_MSB2011 | 25 | cvode | without sensitivities | sparse | **1.53×** |
+| Bachmann_MSB2011 | 25 | cvode | with 1st-order sensitivities | sparse | **1.33×** |
+| Isensee_JCB2018 | 25 | cppde | without sensitivities | sparse | **0.97×** |
+| Isensee_JCB2018 | 25 | cppde | with 1st-order sensitivities | sparse | **0.92×** |
+| Isensee_JCB2018 | 25 | cvode | without sensitivities | sparse | **1.31×** |
+| Isensee_JCB2018 | 25 | cvode | with 1st-order sensitivities | sparse | **1.27×** |
+| Lucarelli_CellSystems2018 | 33 | cppde | without sensitivities | sparse | **0.92×** |
+| Lucarelli_CellSystems2018 | 33 | cppde | with 1st-order sensitivities | sparse | **1.10×** |
+| Lucarelli_CellSystems2018 | 33 | cvode | without sensitivities | sparse | **1.67×** |
+| Lucarelli_CellSystems2018 | 33 | cvode | with 1st-order sensitivities | sparse | **1.41×** |
+| Laske_PLOSComputBiol2019 | 34 | cppde | without sensitivities | sparse | **1.18×** |
+| Laske_PLOSComputBiol2019 | 34 | cppde | with 1st-order sensitivities | sparse | **1.39×** |
+| Laske_PLOSComputBiol2019 | 34 | cvode | without sensitivities | sparse | **2.03×** |
+| Laske_PLOSComputBiol2019 | 34 | cvode | with 1st-order sensitivities | sparse | **1.51×** |
+| Alkan_SciSignal2018 | 36 | cppde | without sensitivities | sparse | **0.89×** |
+| Alkan_SciSignal2018 | 36 | cppde | with 1st-order sensitivities | sparse | **1.09×** |
 | Alkan_SciSignal2018 | 36 | cvode | without sensitivities | sparse | **1.33×** |
-| Alkan_SciSignal2018 | 36 | cvode | with 1st-order sensitivities | sparse | **1.26×** |
-| Brusselator1D_N24 | 48 | cppde | without sensitivities | sparse | **1.78×** |
+| Alkan_SciSignal2018 | 36 | cvode | with 1st-order sensitivities | sparse | **1.29×** |
+| Brusselator1D_N24 | 48 | cppde | without sensitivities | sparse | **1.70×** |
 | Brusselator1D_N24 | 48 | cppde | with 1st-order sensitivities | sparse | **1.70×** |
-| Brusselator1D_N24 | 48 | cvode | without sensitivities | sparse | **1.83×** |
-| Brusselator1D_N24 | 48 | cvode | with 1st-order sensitivities | sparse | **1.48×** |
-| FitzHughNagumo_N24 | 48 | cppde | without sensitivities | sparse | **1.82×** |
-| FitzHughNagumo_N24 | 48 | cppde | with 1st-order sensitivities | sparse | **1.74×** |
-| FitzHughNagumo_N24 | 48 | cvode | without sensitivities | sparse | **1.86×** |
-| FitzHughNagumo_N24 | 48 | cvode | with 1st-order sensitivities | sparse | **1.32×** |
-| Giordano_Nature2020 | 51 | cppde | without sensitivities | sparse | **2.50×** |
-| Giordano_Nature2020 | 51 | cppde | with 1st-order sensitivities | sparse | **2.06×** |
-| Giordano_Nature2020 | 51 | cvode | without sensitivities | sparse | **2.73×** |
-| Giordano_Nature2020 | 51 | cvode | with 1st-order sensitivities | sparse | **1.62×** |
-| Lang_PLOSComputBiol2024 | 124 | cppde | without sensitivities | sparse | **2.54×** |
-| Lang_PLOSComputBiol2024 | 124 | cppde | with 1st-order sensitivities | sparse | **3.91×** |
-| Lang_PLOSComputBiol2024 | 124 | cvode | without sensitivities | sparse | **2.69×** |
-| Lang_PLOSComputBiol2024 | 124 | cvode | with 1st-order sensitivities | sparse | **2.24×** |
-| Brusselator1D_N64 | 128 | cppde | without sensitivities | sparse | **3.35×** |
-| Brusselator1D_N64 | 128 | cppde | with 1st-order sensitivities | sparse | **3.28×** |
-| Brusselator1D_N64 | 128 | cvode | without sensitivities | sparse | **3.59×** |
-| Brusselator1D_N64 | 128 | cvode | with 1st-order sensitivities | sparse | **2.34×** |
-| FitzHughNagumo_N64 | 128 | cppde | without sensitivities | sparse | **3.29×** |
-| FitzHughNagumo_N64 | 128 | cppde | with 1st-order sensitivities | sparse | **3.36×** |
-| FitzHughNagumo_N64 | 128 | cvode | without sensitivities | sparse | **3.18×** |
-| FitzHughNagumo_N64 | 128 | cvode | with 1st-order sensitivities | sparse | **1.73×** |
-| Chen_MSB2009 | 504 | cppde | without sensitivities | sparse | **3.16×** |
-| Chen_MSB2009 | 504 | cppde | with 1st-order sensitivities | sparse | **3.46×** |
-| Chen_MSB2009 | 504 | cvode | without sensitivities | sparse | **3.47×** |
+| Brusselator1D_N24 | 48 | cvode | without sensitivities | sparse | **1.94×** |
+| Brusselator1D_N24 | 48 | cvode | with 1st-order sensitivities | sparse | **1.59×** |
+| FitzHughNagumo_N24 | 48 | cppde | without sensitivities | sparse | **1.84×** |
+| FitzHughNagumo_N24 | 48 | cppde | with 1st-order sensitivities | sparse | **2.04×** |
+| FitzHughNagumo_N24 | 48 | cvode | without sensitivities | sparse | **1.92×** |
+| FitzHughNagumo_N24 | 48 | cvode | with 1st-order sensitivities | sparse | **1.38×** |
+| Giordano_Nature2020 | 51 | cppde | without sensitivities | sparse | **1.62×** |
+| Giordano_Nature2020 | 51 | cppde | with 1st-order sensitivities | sparse | **1.43×** |
+| Giordano_Nature2020 | 51 | cvode | without sensitivities | sparse | **3.02×** |
+| Giordano_Nature2020 | 51 | cvode | with 1st-order sensitivities | sparse | **1.68×** |
+| Lang_PLOSComputBiol2024 | 124 | cppde | without sensitivities | sparse | **3.40×** |
+| Lang_PLOSComputBiol2024 | 124 | cppde | with 1st-order sensitivities | sparse | **3.10×** |
+| Lang_PLOSComputBiol2024 | 124 | cvode | without sensitivities | sparse | **3.74×** |
+| Lang_PLOSComputBiol2024 | 124 | cvode | with 1st-order sensitivities | sparse | **2.80×** |
+| Brusselator1D_N64 | 128 | cppde | without sensitivities | sparse | **4.65×** |
+| Brusselator1D_N64 | 128 | cppde | with 1st-order sensitivities | sparse | **3.04×** |
+| Brusselator1D_N64 | 128 | cvode | without sensitivities | sparse | **4.85×** |
+| Brusselator1D_N64 | 128 | cvode | with 1st-order sensitivities | sparse | **2.65×** |
+| FitzHughNagumo_N64 | 128 | cppde | without sensitivities | sparse | **4.20×** |
+| FitzHughNagumo_N64 | 128 | cppde | with 1st-order sensitivities | sparse | **2.88×** |
+| FitzHughNagumo_N64 | 128 | cvode | without sensitivities | sparse | **4.51×** |
+| FitzHughNagumo_N64 | 128 | cvode | with 1st-order sensitivities | sparse | **1.90×** |
+| Chen_MSB2009 | 504 | cppde | without sensitivities | sparse | **7.93×** |
+| Chen_MSB2009 | 504 | cppde | with 1st-order sensitivities | sparse | **6.80×** |
+| Chen_MSB2009 | 504 | cvode | without sensitivities | sparse | **8.12×** |
 
 **Second order**: the Hessian of the summed outputs, cppDE only;
 CVODES has no second-order sensitivities, so this is a cost, not a comparison:
 
 | problem | mode | M | plain [ms] | Hessian [ms] | factor |
 |---|---|---:|---:|---:|---:|
-| Armistead_CellDeathDis2024 | forward-forward | 10 | 0.21 | 6.9 | 32× |
-| Armistead_CellDeathDis2024 | forward-reverse | 10 | 0.21 | 1.9 | 9× |
-| Bachmann_MSB2011 | forward-reverse | 27 | 0.50 | 31.2 | 63× |
-| Beer_MolBioSystems2014 | forward-forward | 6 | 0.29 | 6.2 | 21× |
-| Beer_MolBioSystems2014 | forward-reverse | 6 | 0.29 | 2.2 | 7× |
-| Bertozzi_PNAS2020 | forward-forward | 3 | 0.15 | 0.3 | 2× |
-| Bertozzi_PNAS2020 | forward-reverse | 3 | 0.15 | 0.3 | 2× |
-| Blasi_CellSystems2016 | forward-reverse | 8 | 0.32 | 4.6 | 14× |
-| Boehm_JProteomeRes2014 | forward-forward | 6 | 0.34 | 13.2 | 38× |
-| Boehm_JProteomeRes2014 | forward-reverse | 6 | 0.34 | 4.0 | 12× |
-| Borghans_BiophysChem1997 | forward-forward | 10 | 1.26 | 360.0 | 286× |
-| Borghans_BiophysChem1997 | forward-reverse | 10 | 1.26 | 26.5 | 21× |
-| Brannmark_JBC2010 | forward-forward | 10 | 0.39 | 59.6 | 152× |
-| Brannmark_JBC2010 | forward-reverse | 10 | 0.39 | 9.9 | 25× |
-| Bruno_JExpBot2016 | forward-forward | 7 | 0.17 | 2.3 | 14× |
-| Bruno_JExpBot2016 | forward-reverse | 7 | 0.17 | 0.6 | 4× |
-| Crauste_CellSystems2017 | forward-forward | 10 | 0.36 | 72.3 | 198× |
-| Crauste_CellSystems2017 | forward-reverse | 10 | 0.36 | 5.7 | 16× |
-| E5 | forward-forward | 3 | 1.06 | 17.8 | 17× |
-| E5 | forward-reverse | 3 | 1.06 | 18.4 | 17× |
-| Elowitz_Nature2000 | forward-forward | 10 | 0.78 | 200.0 | 256× |
-| Elowitz_Nature2000 | forward-reverse | 10 | 0.78 | 16.8 | 21× |
-| Fiedler_BMCSystBiol2016 | forward-forward | 10 | 0.25 | 34.9 | 138× |
-| Fiedler_BMCSystBiol2016 | forward-reverse | 10 | 0.25 | 3.1 | 12× |
-| Fujita_SciSignal2010 | forward-forward | 10 | 0.28 | 40.8 | 145× |
-| Fujita_SciSignal2010 | forward-reverse | 10 | 0.28 | 3.7 | 13× |
-| HIRES | forward-forward | 2 | 0.42 | 5.3 | 13× |
-| HIRES | forward-reverse | 2 | 0.42 | 8.4 | 20× |
-| Isensee_JCB2018 | forward-reverse | 32 | 0.29 | 10.0 | 35× |
-| Liu_IFACPapersOnLine2025 | forward-forward | 7 | 0.17 | 4.5 | 26× |
-| Liu_IFACPapersOnLine2025 | forward-reverse | 7 | 0.17 | 0.8 | 5× |
-| Okuonghae_ChaosSolitonsFractals2020 | forward-forward | 10 | 0.20 | 19.9 | 100× |
-| Okuonghae_ChaosSolitonsFractals2020 | forward-reverse | 10 | 0.20 | 1.8 | 9× |
-| Oliveira_NatCommun2021 | forward-forward | 10 | 0.28 | 8.4 | 30× |
-| Oliveira_NatCommun2021 | forward-reverse | 10 | 0.28 | 2.9 | 10× |
-| OREGO | forward-forward | 3 | 1.15 | 26.6 | 23× |
-| OREGO | forward-reverse | 3 | 1.15 | 36.0 | 31× |
-| Perelson_Science1996 | forward-forward | 2 | 0.21 | 1.3 | 6× |
-| Perelson_Science1996 | forward-reverse | 2 | 0.21 | 1.2 | 6× |
-| Pollution | forward-reverse | 25 | 0.40 | 16.9 | 42× |
-| Rahman_MBS2016 | forward-forward | 9 | 0.23 | 34.4 | 148× |
-| Rahman_MBS2016 | forward-reverse | 9 | 0.23 | 2.5 | 11× |
-| Raia_CancerResearch2011 | forward-reverse | 18 | 0.51 | 37.5 | 73× |
-| Raimundez_PCB2020 | forward-reverse | 32 | 0.39 | 28.0 | 71× |
-| Robertson | forward-forward | 3 | 0.46 | 5.9 | 13× |
-| Robertson | forward-reverse | 3 | 0.46 | 5.3 | 12× |
-| Schwen_PONE2014 | forward-reverse | 13 | 0.34 | 6.6 | 19× |
-| Sneyd_PNAS2002 | forward-forward | 10 | 0.26 | 68.5 | 265× |
-| Sneyd_PNAS2002 | forward-reverse | 10 | 0.26 | 8.0 | 31× |
-| VanDerPol_mu1000 | forward-forward | 1 | 0.99 | 7.4 | 8× |
-| VanDerPol_mu1000 | forward-reverse | 1 | 0.99 | 13.4 | 14× |
-| Weber_BMC2015 | forward-forward | 10 | 0.45 | 98.7 | 220× |
-| Weber_BMC2015 | forward-reverse | 10 | 0.45 | 10.3 | 23× |
-| Zhao_QuantBiol2020 | forward-forward | 10 | 0.22 | 18.7 | 87× |
-| Zhao_QuantBiol2020 | forward-reverse | 10 | 0.22 | 1.7 | 8× |
-| Zheng_PNAS2012 | forward-reverse | 32 | 0.34 | 13.0 | 38× |
+| Armistead_CellDeathDis2024 | forward-forward | 10 | 0.27 | 6.2 | 23× |
+| Armistead_CellDeathDis2024 | forward-reverse | 10 | 0.27 | 1.7 | 6× |
+| Bachmann_MSB2011 | forward-reverse | 27 | 0.59 | 80.0 | 137× |
+| Beer_MolBioSystems2014 | forward-forward | 6 | 0.44 | 5.0 | 11× |
+| Beer_MolBioSystems2014 | forward-reverse | 6 | 0.44 | 3.9 | 9× |
+| Bertozzi_PNAS2020 | forward-forward | 3 | 0.20 | 0.3 | 1× |
+| Bertozzi_PNAS2020 | forward-reverse | 3 | 0.20 | 0.3 | 2× |
+| Blasi_CellSystems2016 | forward-reverse | 8 | 0.44 | 5.2 | 12× |
+| Boehm_JProteomeRes2014 | forward-forward | 6 | 0.49 | 11.8 | 24× |
+| Boehm_JProteomeRes2014 | forward-reverse | 6 | 0.49 | 6.5 | 13× |
+| Borghans_BiophysChem1997 | forward-forward | 10 | 1.59 | 350.0 | 221× |
+| Borghans_BiophysChem1997 | forward-reverse | 10 | 1.59 | 96.5 | 61× |
+| Brannmark_JBC2010 | forward-forward | 10 | 0.52 | 63.5 | 122× |
+| Brannmark_JBC2010 | forward-reverse | 10 | 0.52 | 9.2 | 18× |
+| Bruno_JExpBot2016 | forward-forward | 7 | 0.20 | 1.7 | 8× |
+| Bruno_JExpBot2016 | forward-reverse | 7 | 0.20 | 0.7 | 4× |
+| Crauste_CellSystems2017 | forward-forward | 10 | 0.44 | 82.5 | 187× |
+| Crauste_CellSystems2017 | forward-reverse | 10 | 0.44 | 16.1 | 37× |
+| E5 | forward-forward | 3 | 1.18 | 17.4 | 15× |
+| Elowitz_Nature2000 | forward-forward | 10 | 0.97 | 211.5 | 217× |
+| Elowitz_Nature2000 | forward-reverse | 10 | 0.97 | 49.4 | 51× |
+| Fiedler_BMCSystBiol2016 | forward-forward | 10 | 0.30 | 29.7 | 98× |
+| Fiedler_BMCSystBiol2016 | forward-reverse | 10 | 0.30 | 4.9 | 16× |
+| Fujita_SciSignal2010 | forward-forward | 10 | 0.33 | 43.9 | 131× |
+| Fujita_SciSignal2010 | forward-reverse | 10 | 0.33 | 8.2 | 25× |
+| HIRES | forward-forward | 2 | 0.55 | 5.0 | 9× |
+| HIRES | forward-reverse | 2 | 0.55 | 6.0 | 11× |
+| Isensee_JCB2018 | forward-reverse | 32 | 0.36 | 31.2 | 88× |
+| Liu_IFACPapersOnLine2025 | forward-forward | 7 | 0.28 | 4.2 | 15× |
+| Liu_IFACPapersOnLine2025 | forward-reverse | 7 | 0.28 | 1.7 | 6× |
+| Okuonghae_ChaosSolitonsFractals2020 | forward-forward | 10 | 0.27 | 21.0 | 77× |
+| Okuonghae_ChaosSolitonsFractals2020 | forward-reverse | 10 | 0.27 | 3.7 | 13× |
+| Oliveira_NatCommun2021 | forward-forward | 10 | 0.35 | 11.4 | 32× |
+| Oliveira_NatCommun2021 | forward-reverse | 10 | 0.35 | 4.7 | 13× |
+| OREGO | forward-forward | 3 | 1.29 | 20.9 | 16× |
+| OREGO | forward-reverse | 3 | 1.29 | 25.3 | 20× |
+| Perelson_Science1996 | forward-forward | 2 | 0.28 | 1.2 | 4× |
+| Perelson_Science1996 | forward-reverse | 2 | 0.28 | 1.2 | 4× |
+| Pollution | forward-reverse | 25 | 0.48 | 34.3 | 71× |
+| Rahman_MBS2016 | forward-forward | 9 | 0.29 | 36.5 | 126× |
+| Rahman_MBS2016 | forward-reverse | 9 | 0.29 | 5.7 | 20× |
+| Raia_CancerResearch2011 | forward-reverse | 18 | 0.62 | 48.0 | 77× |
+| Raimundez_PCB2020 | forward-reverse | 32 | 0.46 | 45.6 | 99× |
+| Robertson | forward-forward | 3 | 0.57 | 4.7 | 8× |
+| Robertson | forward-reverse | 3 | 0.57 | 6.3 | 11× |
+| Schwen_PONE2014 | forward-reverse | 13 | 0.43 | 11.7 | 27× |
+| Sneyd_PNAS2002 | forward-forward | 10 | 0.35 | 80.0 | 231× |
+| Sneyd_PNAS2002 | forward-reverse | 10 | 0.35 | 9.6 | 28× |
+| VanDerPol_mu1000 | forward-forward | 1 | 1.13 | 5.1 | 4× |
+| VanDerPol_mu1000 | forward-reverse | 1 | 1.13 | 9.3 | 8× |
+| Weber_BMC2015 | forward-forward | 10 | 0.46 | 159.0 | 346× |
+| Weber_BMC2015 | forward-reverse | 10 | 0.46 | 28.5 | 62× |
+| Zhao_QuantBiol2020 | forward-forward | 10 | 0.37 | 19.0 | 51× |
+| Zhao_QuantBiol2020 | forward-reverse | 10 | 0.37 | 2.1 | 6× |
+| Zheng_PNAS2012 | forward-reverse | 32 | 0.40 | 19.1 | 48× |
 
 ## Configuration
 
@@ -156,11 +153,11 @@ CVODES has no second-order sensitivities, so this is a cost, not a comparison:
 |---|---|
 | tier | full |
 | modes | nosens,sens1,sens2 |
-| cores | 12 (parallel) |
+| cores | 1 (serial) |
 | repetitions | 5 |
-| date | 2026-09-19 20:34:47 |
+| date | 2026-12-02 13:10:07 |
 
-Full options: `jobname=cppde_bench_0919 machine=helix partition=cpu-single cores=64 bench-cores=12 mem-per-core=2 walltime=08:00:00 shards=8 tier=full modes=nosens,sens1,sens2 conditions=1 max-states=520 max-sens=32 max-sens2=10 max-sens2-fr=32 max-states-sens2=30 max-states-ff=10 reverse-from=120 models= tol=default nrep=5 min-time=0.25 sparse-sweep=TRUE max-density=0.25 min-sweep-states=8 compile-slots=4 max-compile-gb=8 max-worker-gb= outdir=benchmarks/results petab-root=benchmarks/cache/petab/Benchmark-Models dry-run=FALSE submit=FALSE collect=TRUE help=FALSE`
+Full options: `jobname=cppde_bench_1202 machine=helix partition=cpu-single jobscript=/home/sb1335/dModverse/cppDE/.claude/worktrees/blas-threads/benchmarks/results/.jobs/helix-python.sh cores=1 bench-cores=1 mem-per-core=8 walltime=01:00:00 shards=118 split=cell tier=full modes=nosens,sens1,sens2 conditions=1 max-states=520 max-sens=32 max-sens2=10 max-sens2-fr=32 max-states-sens2=30 max-states-ff=10 reverse-from=120 models= tol=default nrep=5 min-time=0.25 sparse-sweep=TRUE max-density=0.25 min-sweep-states=8 compile-slots=1 max-compile-gb=8 max-worker-gb= outdir=/home/sb1335/dModverse/cppDE/.claude/worktrees/blas-threads/benchmarks/results petab-root=/home/sb1335/dModverse/cppDE/.claude/worktrees/blas-threads/benchmarks/cache/petab/problems libs=/gpfs/bwfor/home/fr/fr_fr/fr_sb1335/R/lib-bench python=/home/fr/fr_fr/fr_sb1335/venvs/cppde-bench/bin/python`
 
 ## Problems
 

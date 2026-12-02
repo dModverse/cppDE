@@ -7,6 +7,8 @@
 ##      Rscript benchmarks/run-on-cluster.R --dry-run
 ##      Rscript benchmarks/run-on-cluster.R --machine you@helix --submit
 ##      Rscript benchmarks/run-on-cluster.R --collect --jobname cppde_full
+##      Rscript benchmarks/run-on-cluster.R --machine helix --submit --split cell \
+##        --cores 1 --bench-cores 1 --mem-per-core 8 --walltime 01:00:00
 
 ##  The problems are parsed locally and travel inside the transferred workspace,
 ##  so a compute node needs only cppDE, dMod2 and a C++ compiler. Each array task
@@ -47,6 +49,7 @@ OPT <- list(
   `mem-per-core` = "2",           # GB per requested core
   walltime     = "08:00:00",
   shards       = "8",
+  split        = "shard",         # "shard": balanced shards; "cell": one task per problem and mode
   tier         = "full",
   modes        = "nosens,sens1,sens2",
   conditions   = "1",
@@ -71,10 +74,13 @@ OPT <- list(
   `max-compile-gb` = "8",
   `max-worker-gb` = "",           # needs the `unix` package on the nodes
   outdir       = file.path(ROOT, "benchmarks", "results"),
-  `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab", "Benchmark-Models"),
+  `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab", "problems"),
   ## Library paths put in front on the nodes, comma separated, for a development
   ## installation next to the default one; "" uses the default library.
   libs         = "",
+  ## Python interpreter with sympy on the nodes, set as RETICULATE_PYTHON; "" lets
+  ## reticulate provision one, which races when many tasks start at once.
+  python       = "",
   `dry-run`    = "FALSE",
   submit       = "FALSE",
   collect      = "FALSE",
@@ -244,14 +250,31 @@ if (isTRUE(as.logical(OPT$`sparse-sweep`)))
                                 min_states  = as.integer(OPT$`min-sweep-states`))
 
 rev_from <- as.integer(OPT$`reverse-from`)
-sh <- balance_shards(problems, n_shards, max_sens = max_sens, reverse_from = rev_from)
-shards <- sh$shards
-
+modes    <- trimws(strsplit(OPT$modes, ",")[[1L]])
 cov <- tier_coverage(problems, OPT$tier)
 print_tier_coverage(cov, OPT$tier)
-cat(sprintf("\n%d problems, %d cases -> %d shard(s)\n",
-            length(problems), sum(lengths(problems)), n_shards))
-print_shard_plan(shards, sh$load)
+
+## "cell": one task per problem and mode, both solvers of a cell in that task, so
+## the head-to-head ratio sees the same node load. Second order only up to
+## --max-states-sens2 states, as run_all_problems() decides.
+if (identical(OPT$split, "cell")) {
+  cells <- expand.grid(mode = modes, name = names(problems), stringsAsFactors = FALSE)
+  nst <- vapply(problems[cells$name], function(cs) cs[[1L]]$nstates, 0L)
+  cells <- cells[cells$mode != "sens2" | nst <= as.integer(OPT$`max-states-sens2`), ]
+  shards <- lapply(cells$name, function(nm) problems[nm])
+  task_modes <- as.list(cells$mode)
+  n_shards <- length(shards)
+  OPT$shards <- as.character(n_shards)
+  cat(sprintf("\n%d problems, %d cases -> %d task(s), one per problem and mode\n",
+              length(problems), sum(lengths(problems)), n_shards))
+} else if (identical(OPT$split, "shard")) {
+  sh <- balance_shards(problems, n_shards, max_sens = max_sens, reverse_from = rev_from)
+  shards <- sh$shards
+  task_modes <- rep(list(modes), n_shards)
+  cat(sprintf("\n%d problems, %d cases -> %d shard(s)\n",
+              length(problems), sum(lengths(problems)), n_shards))
+  print_shard_plan(shards, sh$load)
+} else stop("--split is 'shard' or 'cell'")
 
 sz <- format(utils::object.size(shards), units = "MB")
 cat(sprintf("\nworkspace payload: %s\n", sz))
@@ -299,7 +322,7 @@ if (!tf(OPT$submit)) {
 
 if (!nzchar(OPT$machine)) stop("--submit needs --machine user@host")
 
-modes    <- trimws(strsplit(OPT$modes, ",")[[1L]])
+python   <- OPT$python
 cfgs     <- solver_configs()
 sweep_cfgs <- if (isTRUE(as.logical(OPT$`sparse-sweep`))) sparse_sweep_configs() else NULL
 nrep     <- as.integer(OPT$nrep)
@@ -328,6 +351,7 @@ job <- dMod2::distributedComputing(
 
     ## The workspace holds function objects, not attached packages, so cppDE has
     ## to be loaded here or every model fails and the shard returns nothing.
+    if (nzchar(python)) Sys.setenv(RETICULATE_PYTHON = python)
     library(cppDE)
     stopifnot(isTRUE(cppDE:::cvodeConfig$available))
     Sys.setenv(OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1")
@@ -343,7 +367,7 @@ job <- dMod2::distributedComputing(
               Sys.info()[["nodename"]])
 
     out <- run_all_problems(shards[[taskId]], builddir = builddir,
-                            tolerances = tolerances, modes = modes,
+                            tolerances = tolerances, modes = task_modes[[taskId]],
                             configs = cfgs, sweep_configs = sweep_cfgs,
                             nrep = nrep, cores = min(bench_cores, cores),
                             max_sens2 = maxs2, min_time = min_time,

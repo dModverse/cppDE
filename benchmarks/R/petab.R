@@ -20,29 +20,31 @@ if (!requireNamespace("yaml", quietly = TRUE))
 ##  PEtab file discovery
 ## ---------------------------------------------------------------------
 
-## The collection follows `<Dir>/<Dir>.yaml`, with extra yaml files for model
-## variants in sub-directories. `variants = TRUE` returns those alternative
+## The collection follows `<Dir>/v1/problem.yaml` (older clones `<Dir>/<Dir>.yaml`), with
+## extra yaml files for model variants. `variants = TRUE` returns those alternative
 ## formulations too; the default is the one canonical problem per publication.
 petab_list <- function(root, variants = FALSE) {
   dirs <- list.dirs(root, recursive = FALSE)
-  yamls <- unlist(lapply(dirs, function(d) {
-    y <- list.files(d, pattern = "\\.yaml$", recursive = variants,
-                    full.names = TRUE)
+  found <- lapply(dirs, function(d) {
+    base <- if (dir.exists(file.path(d, "v1"))) file.path(d, "v1") else d
+    y <- list.files(base, pattern = "\\.yaml$", recursive = variants, full.names = TRUE)
     if (!length(y)) return(NULL)
-    ## <Dir>/<Dir>.yaml is the canonical entry point.
-    canon <- file.path(d, paste0(basename(d), ".yaml"))
-    if (!variants) return(if (file.exists(canon)) canon else y[1L])
-    unique(c(if (file.exists(canon)) canon, y))
-  }))
-  if (!length(yamls)) stop("no PEtab problems found under ", root)
-  keep <- vapply(yamls, function(y) {
+    canon <- file.path(base, c(paste0(basename(d), ".yaml"), "problem.yaml"))
+    canon <- canon[file.exists(canon)]
+    y <- if (!variants) (if (length(canon)) canon[1L] else y[1L]) else unique(c(canon, y))
+    data.frame(dir = basename(d), yaml = y, stringsAsFactors = FALSE)
+  })
+  found <- do.call(rbind, found)
+  if (is.null(found) || !nrow(found)) stop("no PEtab problems found under ", root)
+  keep <- vapply(found$yaml, function(y) {
     txt <- readLines(y, warn = FALSE)
     any(grepl("sbml_files", txt)) && any(grepl("parameter_file", txt))
   }, NA)
-  yamls <- yamls[keep]
+  found <- found[keep, ]
+  yamls <- found$yaml
   ## Name problems after their directory, that is the publication key
-  ## ("Bertozzi_PNAS2020"), whereas the yaml is sometimes "problem.yaml".
-  nm <- basename(dirname(yamls))
+  ## ("Bertozzi_PNAS2020"), whereas the yaml is often "problem.yaml".
+  nm <- found$dir
   sub <- nm[duplicated(nm)]
   if (length(sub))
     nm[nm %in% sub] <- paste0(nm[nm %in% sub], "/",
@@ -300,7 +302,10 @@ petab_case <- function(loaded, condition = NULL, max_sens = 64L,
                               max_sens, length(sens_all)))
   }
 
-  model_name <- basename(dirname(loaded$yaml))
+  ## The publication key is the problem directory, above v1/ or v2/ in the current layout.
+  pdir <- dirname(loaded$yaml)
+  if (basename(pdir) %in% c("v1", "v2")) pdir <- dirname(pdir)
+  model_name <- basename(pdir)
   structure(list(
     ## `id` becomes part of a DLL name, so it must be unique per case
     ## and contain nothing a C identifier would reject.

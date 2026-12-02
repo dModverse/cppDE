@@ -68,7 +68,7 @@ OPT <- list(
   ## installation next to the default one; "" uses the default library.
   libs         = "",
   outdir       = file.path(ROOT, "benchmarks", "results"),
-  `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab", "Benchmark-Models"),
+  `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab", "problems"),
   `dry-run`    = "FALSE",
   submit       = "FALSE",
   wait         = "FALSE",

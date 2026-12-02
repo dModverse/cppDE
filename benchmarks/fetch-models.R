@@ -33,7 +33,7 @@ if (dir.exists(file.path(DEST, ".git"))) {
 }
 if (st != 0L) stop("git failed with status ", st)
 
-models <- list.dirs(file.path(DEST, "Benchmark-Models"), recursive = FALSE)
+models <- list.dirs(file.path(DEST, "problems"), recursive = FALSE)
 cat(sprintf("\n%d model directories available in %s\n",
-            length(models), file.path(DEST, "Benchmark-Models")))
+            length(models), file.path(DEST, "problems")))
 cat("next:  Rscript benchmarks/run-benchmarks.R --quick\n")

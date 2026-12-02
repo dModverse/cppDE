@@ -32,7 +32,7 @@ bench_source(file.path(ROOT, "benchmarks", "R"))
 OPTS <- list(`min-states` = "100", models = "", modes = "forward,reverse",
              dmod2 = "TRUE", sizes = "500",
              `petab-root` = file.path(ROOT, "benchmarks", "cache", "petab",
-                                      "Benchmark-Models"),
+                                      "problems"),
              outdir = file.path(ROOT, "benchmarks", "results"))
 args <- commandArgs(trailingOnly = TRUE)
 for (i in seq_len(length(args) %/% 2L)) {

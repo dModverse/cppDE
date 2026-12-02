@@ -70,8 +70,8 @@ from one expression graph; only the numerical cores differ. Results come from on
   (10^{-7}, 10^{-9}), (10^{-10}, 10^{-12})\}$; shared output grid and
   initial values; no R calls during the solve.
 - **Timing:** median of five batches of at least $0.25$ s, both backends
-  of a cell in one worker, AMD EPYC 7513 nodes with twelve workers;
-  ratios are geometric means over the tolerances.
+  of a problem in one single-core task on AMD EPYC 7513 nodes; ratios are
+  geometric means over the tolerances.
 - **PEtab import:** from SBML; a switch in time inside the simulated
   window becomes a time-triggered event with an undifferentiated
   switching time. Differentiated are the estimated parameters entering
@@ -124,7 +124,7 @@ ggplot(pp, aes(M, ratio, color = mode, shape = mode)) +
   geom_point(alpha = 0.9) +
   do.call(scale_x_continuous, log2_axis(c(1, 2, 4, 8, 16, 32),
                                         expand = expansion(mult = 0.04))) +
-  do.call(scale_y_continuous, log2_axis(c(0.71, 1, 1.41, 2, 2.83), "×",
+  do.call(scale_y_continuous, log2_axis(c(0.71, 1, 1.41, 2, 2.83, 4), "×",
                                         expand = expansion(mult = 0.05))) +
   scale_color_manual(values = c(nosens = BLUE, sens1 = ORANGE), labels = LABELS,
                       name = NULL) +
@@ -134,19 +134,20 @@ ggplot(pp, aes(M, ratio, color = mode, shape = mode)) +
   theme_bench()
 ```
 
-- **Plain solves:** `cppODE()` is faster on $41$ of $43$ problems, by a
-  geometric mean of $1.15$ (step ratio $1.02$, right-hand-side
+- **Plain solves:** `cppODE()` is faster on $39$ of $43$ problems, by a
+  geometric mean over the problems of $1.13$ (step ratio $1.03$, right-hand-side
   evaluations $1.06$). The model functions are inlined into the stepper;
   CVODE calls them through function pointers and dispatches vector
   operations through the `N_Vector` table.
-- **Forward sensitivities:** `cppODE()` is faster on $34$ of $41$
-  problems, by $1.29$: $1.01$ for $M \le 3$, $1.22$ for $4 \le M \le 12$,
-  $1.52$ for $13 \le M \le 32$. CVODES evaluates one Jacobian-vector
+- **Forward sensitivities:** `cppODE()` is faster on $38$ of $41$
+  problems, by $1.44$; Chen and Lang ($M \ge 120$) take the adjoint, see
+  [Gradient cost](#gradient-cost). By $M$: $1.24$ for $M \le 3$, $1.36$ for $4 \le M \le 12$,
+  $1.63$ for $13 \le M \le 32$. CVODES evaluates one Jacobian-vector
   product per parameter, `cppODE()` one dual evaluation of $f$ with all
   $M$ tangents (about one eleventh of the right-hand-side evaluations).
-  The dual cost per state component does not depend on $M$; six of the
-  seven slower problems have $M \le 6$, the slowest is Salazar-Cavazos
-  ($n_x = 75$, $M = 6$, $0.67$).
+  The dual cost per state component does not depend on $M$; the three
+  slower problems are Salazar-Cavazos ($n_x = 75$, $M = 6$, $0.66$) and the
+  Brusselator at $N = 24$ and $64$ ($M = 3$).
 
 ## Gradient cost
 
@@ -181,11 +182,11 @@ ggplot(g, aes(nsens, cost, color = backend)) +
 ```
 
 In units of a plain solve, a forward-sensitivity gradient costs
-$1.8 + 0.60\,M$ with `cppODE()` and $1.2 + 0.84\,M$ with CVODES ($92$ and
-$129$ at $M = 152$). The [discrete adjoint](methods-reverse.html) costs
-$6.3$ on Chen and $3.6$ on Lang, independent of $M$; the
-[CVODES adjoint](methods-cvode.html#asa) costs $27$ on Lang, $8.8$ to
-$13.7$ times the discrete adjoint time.
+$1.4 + 0.52\,M$ with `cppODE()` and $1.2 + 0.78\,M$ with CVODES ($80$ and
+$119$ at $M = 152$). The [discrete adjoint](methods-reverse.html) costs
+$3.6$ on Chen and $4.3$ on Lang, independent of $M$; the
+[CVODES adjoint](methods-cvode.html#asa) costs $29$ on Lang, $7.6$ to
+$12.1$ times the discrete adjoint time.
 
 ```{r adjoint, fig.height = 3, fig.cap = "Time of one gradient by the CVODES adjoint over the time by the discrete adjoint, per model and tolerance; right of the line the discrete adjoint is faster."}
 a  <- read.csv("bench/adjoint.csv", stringsAsFactors = FALSE)
@@ -219,8 +220,8 @@ ggplot(aw, aes(ratio, label, color = rtol, shape = rtol)) +
 ```
 
 On the six models with $M \ge 40$ (one core each), CVODES succeeds on
-four, with adjoint time ratios $8.7$ to $18.8$ on Lang, Lucarelli and
-Raimúndez and $1.0$ to $1.5$ on Zheng ($n_x = 15$,
+four, with adjoint time ratios $7.5$ to $14.2$ on Lang, Lucarelli and
+Raimúndez and $1.3$ to $1.7$ on Zheng ($n_x = 15$,
 about a millisecond per solve). The discrete adjoint reuses the forward
 steps; CVODES chooses new backward steps and recomputes the forward state
 between checkpoints. At $\mathrm{rtol} = 10^{-10}$ both
@@ -269,11 +270,11 @@ ggplot(h, aes(nsens, cost, color = deriv)) +
 Hessian of the summed outputs, `cppODE()` only, $n_x \le 30$:
 [forward over reverse](methods-forward-reverse.html) up to $32$
 directions, forward over forward up to $10$ states and $10$ directions.
-Cost exponents are $1.9$ (forward over forward) and $0.6$ (forward over
-reverse); forward over reverse breaks even at $M = 3$ and
-is $3.0$ times faster at $M = 6$, $9$ to $14$ at $M = 9, 10$. At $\mathrm{rtol} = 10^{-10}$ the
+Cost exponents are $2.1$ (forward over forward) and $1.1$ (forward over
+reverse); forward over reverse breaks even between $M = 3$ and $M = 6$ and
+is $1.6$ times faster at $M = 6$, $2.4$ to $8.6$ at $M = 9, 10$. At $\mathrm{rtol} = 10^{-10}$ the
 median deviation from the forward-over-forward reference Hessian is
-$8.1 \cdot 10^{-10}$ (forward over forward) and $1.8 \cdot 10^{-8}$
+$9.4 \cdot 10^{-10}$ (forward over forward) and $7.7 \cdot 10^{-10}$
 (forward over reverse).
 
 ## Sparse linear solver
@@ -293,7 +294,7 @@ ggplot(sg, aes(nstates, gain, color = backend, shape = backend)) +
   geom_point(alpha = 0.9) +
   do.call(scale_x_continuous, log2_axis(c(8, 16, 32, 64, 128, 256, 512),
                                         expand = expansion(mult = 0.05))) +
-  do.call(scale_y_continuous, log2_axis(c(1, 1.41, 2, 2.83, 4), "×",
+  do.call(scale_y_continuous, log2_axis(c(1, 1.41, 2, 2.83, 4, 5.66, 8), "×",
                                         expand = expansion(mult = 0.05))) +
   scale_color_manual(values = c(cppde = BLUE, cvode = ORANGE), labels = SLAB,
                       name = NULL) +
@@ -303,16 +304,17 @@ ggplot(sg, aes(nstates, gain, color = backend, shape = backend)) +
   theme_bench()
 ```
 
-On seventeen models with the linear solver pinned, sparse gains $1.09$
-at $n_x = 8$ to $3.3$ at $n_x = 504$ for both backends; the automatic
-selection chose sparse in every case.
+On seventeen models with the linear solver pinned, sparse gains $0.94$ to
+$1.28$ with `cppODE()` and $1.08$ to $1.75$ with CVODE up to $n_x = 36$,
+$1.5$ to $3.8$ from $n_x = 48$ to $128$ and $8$ at $n_x = 504$; the
+automatic selection chose sparse in every case.
 
 ## Accuracy against a reference
 
 Error: largest deviation of a state from a CVODE reference
 ($\mathrm{atol} = 10^{-14}$, $\mathrm{rtol} = 10^{-12}$) over the largest
-reference value of the state. The median error ratio `cppODE()`/CVODE is $0.99$ without sensitivities (central $90\,\%$:
-$0.51$ to $1.51$) and $1.09$ with ($0.66$ to $2.37$). The CVODE reference
+reference value of the state. The median error ratio `cppODE()`/CVODE is $1.00$ without sensitivities (central $90\,\%$:
+$0.22$ to $2.45$) and $0.88$ with ($0.21$ to $2.98$). The CVODE reference
 favors CVODE.
 
 ::: {.wide}
@@ -339,18 +341,19 @@ ggplot(wp, aes(time_ms, err, color = backend, shape = backend)) +
 
 ## Failed runs
 
-Six of $1083$ cells failed, all at $\mathrm{rtol} = 10^{-10}$: forward
-sensitivities and forward over forward of `cppODE()` on Oliveira (each
-linear solver) and on Weber.
+None of the $1080$ cells failed.
 
 ## Running the suite
 
 The suite fetches the PEtab collection once and runs in three tiers of
-increasing coverage; a full run takes hours:
+increasing coverage. A full run takes hours on one machine, and about
+twenty minutes on a SLURM cluster with one task per problem and mode:
 
 ```sh
 Rscript benchmarks/fetch-models.R
 Rscript benchmarks/run-benchmarks.R --tier full --modes nosens,sens1,sens2
+Rscript benchmarks/run-on-cluster.R --submit --machine you@helix --split cell \
+  --cores 1 --bench-cores 1 --mem-per-core 8 --walltime 01:00:00
 ```
 
 A run writes `results.csv`, a README with configuration and tables, and
