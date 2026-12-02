@@ -140,9 +140,7 @@ choose another. When R reports a BLAS, the build enables
 [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) then
 uses for dense Jacobians; otherwise
 [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) uses
-`SUNLinSol_Dense`. During a solve and across `fork()` cppDE runs BLAS on
-one thread, see
-[`forkGuard()`](https://dmodverse.github.io/cppDE/reference/forkGuard.md).
+`SUNLinSol_Dense`.
 
 ## See also
 

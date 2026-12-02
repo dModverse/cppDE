@@ -19,7 +19,7 @@ curvature of a seeded functional (reverse)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -352,8 +352,8 @@ outputs going in and on the inputs coming out.</p>
 <h3 id="shapes-of-tangent-and-hessian">Shapes of <code>tangent</code> and <code>hessian</code><a class="anchor" aria-label="anchor" href="#shapes-of-tangent-and-hessian"></a></h3>
 
 
-<p><code>tangent</code> is the Jacobian \(\Phi'(\theta)\) and <code>hessian</code> the second
-derivative \(\Phi''(\theta)\) of a reparameterization
+<p><code>tangent</code> is the Jacobian \(\partial\Phi/\partial\theta\) and <code>hessian</code> the second
+derivative \(\partial^2\Phi/\partial\theta^2\) of a reparameterization
 \(p = \Phi(\theta)\) of the initial states and parameters; the results are
 then derivatives in \(\theta\). <code>tangent</code> takes one of three shapes, told
 apart by the row count and row names. <code>hessian</code> has the rows of <code>tangent</code> and
@@ -361,7 +361,7 @@ two dimensions of length <code>n_s</code>.</p><ul><li><p>State-only, <code>[n_x,
 parameter rows are the identity on the active sensitivities, the model's
 sensitivity names minus <code>fixed</code>. <code>result$tangent[t, , ]</code> has this shape and
 can seed a following solve.</p></li>
-<li><p>Full, <code>[n_x + n_p, n_s]</code>, states first: \(\Phi'(\theta)\) itself. <code>n_s</code>
+<li><p>Full, <code>[n_x + n_p, n_s]</code>, states first: \(\partial\Phi/\partial\theta\) itself. <code>n_s</code>
 may change from call to call.</p></li>
 <li><p>Partial, <code>[k, n_s]</code> with <code>k &lt; n_x + n_p</code>. The row names, a subset of
 <code>c(variables, parameters)</code>, place the rows; missing rows are zero, so

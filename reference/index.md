@@ -68,8 +68,8 @@ threads and native symbols.
   : Can Code Be Generated and Compiled Here?
 - [`batchAvailable()`](https://dmodverse.github.io/cppDE/reference/batchAvailable.md)
   : Will a Batch Run in Parallel?
-- [`forkGuard()`](https://dmodverse.github.io/cppDE/reference/forkGuard.md)
-  : Report the BLAS Fork Guard
+- [`blasThreads()`](https://dmodverse.github.io/cppDE/reference/blasThreads.md)
+  : BLAS Thread Count
 - [`installLibs()`](https://dmodverse.github.io/cppDE/reference/installLibs.md)
   : Build the Optional Solver Libraries from Source
 - [`clearNativeSymbols()`](https://dmodverse.github.io/cppDE/reference/clearNativeSymbols.md)

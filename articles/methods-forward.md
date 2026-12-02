@@ -15,16 +15,18 @@ R interface: `deriv` and `derivMode` of
 Sensitivities come from forward-mode automatic differentiation
 [\[1\]](#ref-griewank2008evaluating), not finite differences. Arithmetic
 and elementary functions are overloaded for the *dual number* \\ \tilde
-x = x + x'\\\varepsilon, \qquad \varepsilon^2 = 0,\quad \varepsilon \ne
-0, \\ with primal value \\x \in \mathbb{R}\\ and directional derivative
-\\x' \in \mathbb{R}\\, so the C++ source of \\f\\ compiles unchanged for
-primal and sensitivities. As a first-order Taylor expansion in
-\\\varepsilon\\, with \\\tilde y = y + y'\varepsilon\\, \\ \tilde x +
-\tilde y = (x+y) + (x'+y')\varepsilon, \qquad \tilde x \cdot \tilde y =
-xy + (xy' + x'y)\varepsilon, \\ and for any smooth scalar function
+x = x + \delta x\\\varepsilon, \qquad \varepsilon^2 = 0,\quad
+\varepsilon \ne 0, \\ with primal value \\x \in \mathbb{R}\\ and
+directional derivative \\\delta x \in \mathbb{R}\\, so the C++ source of
+\\f\\ compiles unchanged for primal and sensitivities. As a first-order
+Taylor expansion in \\\varepsilon\\, with \\\tilde y = y + \delta
+y\\\varepsilon\\, \\ \tilde x + \tilde y = (x+y) + (\delta x+\delta
+y)\varepsilon, \qquad \tilde x \cdot \tilde y = xy + (x\\\delta y +
+\delta x\\ y)\varepsilon, \\ and for any smooth scalar function
 \\\varphi\\, \\ \varphi(\tilde x) = \varphi(x) +
-\varphi'(x)\\x'\\\varepsilon. \\ By composition, \\f\\ called with dual
-inputs returns \\f\\ with the directional derivative.
+\frac{\mathrm{d}\varphi}{\mathrm{d}x}(x)\\\delta x\\\varepsilon. \\ By
+composition, \\f\\ called with dual inputs returns \\f\\ with the
+directional derivative.
 
 ## Tangent storage
 

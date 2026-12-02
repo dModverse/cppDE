@@ -123,7 +123,6 @@ physical cores that is set; `cores = 1` forces the serial loop.
 | default | `cores`, capped at the processor count, also for fewer conditions (the team persists between calls) |
 | single condition, enclosing OpenMP region, `fork()` child | one |
 | BLAS during a batch | one |
-| BLAS and OpenMP across `fork()` | one in the child, restored in the parent |
 
 Thread counts of a batch. {.table}
 
@@ -131,21 +130,12 @@ Thread counts of a batch. {.table}
 [`batchAvailable()`](https://dmodverse.github.io/cppDE/reference/batchAvailable.md)
 reports whether a model solves batches in parallel: the batch entry
 point, OpenMP in cppDE and OpenMP in the shared object of the model.
-[`forkGuard()`](https://dmodverse.github.io/cppDE/reference/forkGuard.md)
-reports the BLAS whose thread count cppDE steers, so that a threaded
-BLAS does not deadlock in a child of
-[`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html).
 
 ``` r
 
 unlist(batchAvailable(chain))
 #>      symbol      openmp modelOpenmp    parallel 
 #>        TRUE        TRUE        TRUE        TRUE
-str(forkGuard())
-#> List of 3
-#>  $ api    : chr "OpenBLAS"
-#>  $ threads: int 4
-#>  $ guard  : logi TRUE
 ```
 
 ## Prepared batches

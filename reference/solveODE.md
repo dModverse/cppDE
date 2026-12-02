@@ -290,20 +290,21 @@ out.
 
 ### Shapes of `tangent` and `hessian`
 
-`tangent` is the Jacobian \\\Phi'(\theta)\\ and `hessian` the second
-derivative \\\Phi''(\theta)\\ of a reparameterization \\p =
-\Phi(\theta)\\ of the initial states and parameters; the results are
-then derivatives in \\\theta\\. `tangent` takes one of three shapes,
-told apart by the row count and row names. `hessian` has the rows of
-`tangent` and two dimensions of length `n_s`.
+`tangent` is the Jacobian \\\partial\Phi/\partial\theta\\ and `hessian`
+the second derivative \\\partial^2\Phi/\partial\theta^2\\ of a
+reparameterization \\p = \Phi(\theta)\\ of the initial states and
+parameters; the results are then derivatives in \\\theta\\. `tangent`
+takes one of three shapes, told apart by the row count and row names.
+`hessian` has the rows of `tangent` and two dimensions of length `n_s`.
 
 - State-only, `[n_x, n_s]`, rows unnamed or named by the states. The
   parameter rows are the identity on the active sensitivities, the
   model's sensitivity names minus `fixed`. `result$tangent[t, , ]` has
   this shape and can seed a following solve.
 
-- Full, `[n_x + n_p, n_s]`, states first: \\\Phi'(\theta)\\ itself.
-  `n_s` may change from call to call.
+- Full, `[n_x + n_p, n_s]`, states first:
+  \\\partial\Phi/\partial\theta\\ itself. `n_s` may change from call to
+  call.
 
 - Partial, `[k, n_s]` with `k < n_x + n_p`. The row names, a subset of
   `c(variables, parameters)`, place the rows; missing rows are zero, so

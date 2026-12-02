@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,6 +78,17 @@
       <small>Source: <a href="https://github.com/dModverse/cppDE/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.13.17" id="cppde-01317">cppDE 0.13.17<a class="anchor" aria-label="anchor" href="#cppde-01317"></a></h2>
+<ul><li>A batch with more than one thread sets the BLAS thread count to one before the team starts and restores it after the join, in <code><a href="../reference/solveBatch.html">solveBatch()</a></code>, <code><a href="../reference/solveODEBatch.html">solveODEBatch()</a></code> and the <code>evaluateBatch</code> entry of <code><a href="../reference/cppFUN.html">cppFUN()</a></code>. Models compiled with an earlier cppDE keep the previous behavior until they are compiled again.</li>
+<li>A single solve runs BLAS with the thread count of the caller, on one thread where the BLAS loads an OpenMP runtime other than the libgomp of the models.</li>
+<li>
+<code>configure</code> finds SUNDIALS and KLU where <code>TMPDIR</code> names a directory that does not exist.</li>
+<li>
+<code><a href="../reference/blasThreads.html">blasThreads()</a></code> reads and sets the BLAS thread count. <code>forkGuard()</code>, the <code>fork()</code> handler installed when the DLL loads and the startup message are removed.</li>
+<li>
+<code><a href="../reference/solveODE.html">?solveODE</a></code> and the methods articles write the derivatives of a reparameterization in Leibniz notation.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.13.16" id="cppde-01316">cppDE 0.13.16<a class="anchor" aria-label="anchor" href="#cppde-01316"></a></h2>
 <ul><li>A product with a constant and a quotient by a constant have finite first and second derivatives where the other operand is infinite: <code>exp10(x)</code> at <code>x = -Inf</code> gives 0, not NaN.</li>
@@ -323,7 +334,7 @@
 <h2 class="pkg-version" data-toc-text="0.9.4" id="cppde-094">cppDE 0.9.4<a class="anchor" aria-label="anchor" href="#cppde-094"></a></h2>
 <ul><li>A threaded BLAS does not deadlock a forked worker. BLAS is pinned to one thread for the width of every <code>fork()</code> and restored in the parent.</li>
 <li>
-<code><a href="../reference/forkGuard.html">forkGuard()</a></code> reports which BLAS cppDE steers, the BLAS thread count and whether the handler is installed. The guard is installed when the DLL loads.</li>
+<code>forkGuard()</code> reports which BLAS cppDE steers, the BLAS thread count and whether the handler is installed. The guard is installed when the DLL loads.</li>
 <li>The BLAS thread-count probe covers FlexiBLAS and BLIS alongside MKL and OpenBLAS.</li>
 <li>The Windows branch of that probe finds the BLAS, so the two-runtime guard applies there too.</li>
 <li>The package has a <code>src/</code>, holding the fork guard’s entry point.</li>

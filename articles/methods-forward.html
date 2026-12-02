@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -122,17 +122,20 @@ interface: <code>deriv</code> and <code>derivMode</code> of <a href="../referenc
 <p>Sensitivities come from forward-mode automatic differentiation <span class="citation"><a href="#ref-griewank2008evaluating">[1]</a></span>,
 not finite differences. Arithmetic and elementary functions are
 overloaded for the <em>dual number</em> <span class="math display">\[
-  \tilde x = x + x'\,\varepsilon,
+  \tilde x = x + \delta x\,\varepsilon,
   \qquad \varepsilon^2 = 0,\quad \varepsilon \ne 0,
 \]</span> with primal value <span class="math inline">\(x \in
-\mathbb{R}\)</span> and directional derivative <span class="math inline">\(x' \in \mathbb{R}\)</span>, so the C++ source
-of <span class="math inline">\(f\)</span> compiles unchanged for primal
-and sensitivities. As a first-order Taylor expansion in <span class="math inline">\(\varepsilon\)</span>, with <span class="math inline">\(\tilde y = y + y'\varepsilon\)</span>, <span class="math display">\[
-  \tilde x + \tilde y = (x+y) + (x'+y')\varepsilon,
+\mathbb{R}\)</span> and directional derivative <span class="math inline">\(\delta x \in \mathbb{R}\)</span>, so the C++
+source of <span class="math inline">\(f\)</span> compiles unchanged for
+primal and sensitivities. As a first-order Taylor expansion in <span class="math inline">\(\varepsilon\)</span>, with <span class="math inline">\(\tilde y = y + \delta y\,\varepsilon\)</span>,
+<span class="math display">\[
+  \tilde x + \tilde y = (x+y) + (\delta x+\delta y)\varepsilon,
   \qquad
-  \tilde x \cdot \tilde y = xy + (xy' + x'y)\varepsilon,
+  \tilde x \cdot \tilde y = xy + (x\,\delta y + \delta x\,
+y)\varepsilon,
 \]</span> and for any smooth scalar function <span class="math inline">\(\varphi\)</span>, <span class="math display">\[
-  \varphi(\tilde x) = \varphi(x) + \varphi'(x)\,x'\,\varepsilon.
+  \varphi(\tilde x) = \varphi(x) +
+\frac{\mathrm{d}\varphi}{\mathrm{d}x}(x)\,\delta x\,\varepsilon.
 \]</span> By composition, <span class="math inline">\(f\)</span> called
 with dual inputs returns <span class="math inline">\(f\)</span> with the
 directional derivative.</p>

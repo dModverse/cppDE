@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -433,10 +433,12 @@ integral factor <span class="math inline">\(S\,\varepsilon_{n+1}^{-1/(\hat q+1)}
 capped at <span class="math inline">\(1\)</span> after a rejection. A
 rejected step is retried with <span class="math inline">\(S\,\varepsilon_{n+1}^{-1/(\hat q+1)}\)</span>
 clamped to <span class="math inline">\([\rho_{\min}, 0.9]\)</span>.</p>
-<p>The multistep methods select step size and order as CVODE. With <span class="math inline">\(E_{q'}\)</span> the error norm at order <span class="math inline">\(q'\)</span>, the candidate ratios are <span class="math display">\[
-  \eta_{q'} = \frac{1}{\bigl(B_{q'}\,
-E_{q'}\bigr)^{1/(q'+1)} + 10^{-6}},
-  \qquad q' \in \{q-1,\, q,\, q+1\},
+<p>The multistep methods select step size and order as CVODE. With <span class="math inline">\(E_{\tilde q}\)</span> the error norm at order
+<span class="math inline">\(\tilde q\)</span>, the candidate ratios are
+<span class="math display">\[
+  \eta_{\tilde q} = \frac{1}{\bigl(B_{\tilde q}\, E_{\tilde
+q}\bigr)^{1/(\tilde q+1)} + 10^{-6}},
+  \qquad \tilde q \in \{q-1,\, q,\, q+1\},
 \]</span> with <span class="math inline">\(B_{q-1} = B_q = 6\)</span>
 and <span class="math inline">\(B_{q+1} = 10\)</span>. Neighboring
 orders are compared <span class="math inline">\(q+1\)</span> steps after

@@ -223,14 +223,14 @@ capped at \\1\\ after a rejection. A rejected step is retried with
 0.9\]\\.
 
 The multistep methods select step size and order as CVODE. With
-\\E\_{q'}\\ the error norm at order \\q'\\, the candidate ratios are \\
-\eta\_{q'} = \frac{1}{\bigl(B\_{q'}\\ E\_{q'}\bigr)^{1/(q'+1)} +
-10^{-6}}, \qquad q' \in \\q-1,\\ q,\\ q+1\\, \\ with \\B\_{q-1} = B_q =
-6\\ and \\B\_{q+1} = 10\\. Neighboring orders are compared \\q+1\\ steps
-after a change to order \\q\\ and every second step at unchanged order;
-the largest ratio fixes the next order. A ratio below \\1.5\\ leaves
-\\h\\ unchanged; the cap is \\10^4\\ on the first step, \\10\\
-afterwards.
+\\E\_{\tilde q}\\ the error norm at order \\\tilde q\\, the candidate
+ratios are \\ \eta\_{\tilde q} = \frac{1}{\bigl(B\_{\tilde q}\\
+E\_{\tilde q}\bigr)^{1/(\tilde q+1)} + 10^{-6}}, \qquad \tilde q \in
+\\q-1,\\ q,\\ q+1\\, \\ with \\B\_{q-1} = B_q = 6\\ and \\B\_{q+1} =
+10\\. Neighboring orders are compared \\q+1\\ steps after a change to
+order \\q\\ and every second step at unchanged order; the largest ratio
+fixes the next order. A ratio below \\1.5\\ leaves \\h\\ unchanged; the
+cap is \\10^4\\ on the first step, \\10\\ afterwards.
 
 The order is at most \\q\_{\max}\\ (\\5\\ for BDF/NDF, \\12\\ for Adams)
 or a smaller `maxOrder`. For \\q \ge 3\\ the stability domain excludes a

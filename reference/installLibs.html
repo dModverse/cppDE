@@ -23,7 +23,7 @@ rights or with versions too old to be useful."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -224,8 +224,7 @@ the defaults, for instance to select a compiler:</p>
 <p>SUNDIALS is built against R's BLAS and LAPACK; there is no option to choose
 another. When R reports a BLAS, the build enables <code>SUNLinSol_LapackDense</code>,
 which <code><a href="cvode.html">cvode()</a></code> then uses for dense Jacobians; otherwise <code><a href="cvode.html">cvode()</a></code> uses
-<code>SUNLinSol_Dense</code>. During a solve and across <code>fork()</code> cppDE runs BLAS on one
-thread, see <code><a href="forkGuard.html">forkGuard()</a></code>.</p>
+<code>SUNLinSol_Dense</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

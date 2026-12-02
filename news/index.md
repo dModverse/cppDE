@@ -1,5 +1,28 @@
 # Changelog
 
+## cppDE 0.13.17
+
+- A batch with more than one thread sets the BLAS thread count to one
+  before the team starts and restores it after the join, in
+  [`solveBatch()`](https://dmodverse.github.io/cppDE/reference/solveBatch.md),
+  [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md)
+  and the `evaluateBatch` entry of
+  [`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md).
+  Models compiled with an earlier cppDE keep the previous behavior until
+  they are compiled again.
+- A single solve runs BLAS with the thread count of the caller, on one
+  thread where the BLAS loads an OpenMP runtime other than the libgomp
+  of the models.
+- `configure` finds SUNDIALS and KLU where `TMPDIR` names a directory
+  that does not exist.
+- [`blasThreads()`](https://dmodverse.github.io/cppDE/reference/blasThreads.md)
+  reads and sets the BLAS thread count. `forkGuard()`, the `fork()`
+  handler installed when the DLL loads and the startup message are
+  removed.
+- [`?solveODE`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
+  and the methods articles write the derivatives of a reparameterization
+  in Leibniz notation.
+
 ## cppDE 0.13.16
 
 - A product with a constant and a quotient by a constant have finite
@@ -653,9 +676,9 @@
 
 - A threaded BLAS does not deadlock a forked worker. BLAS is pinned to
   one thread for the width of every `fork()` and restored in the parent.
-- [`forkGuard()`](https://dmodverse.github.io/cppDE/reference/forkGuard.md)
-  reports which BLAS cppDE steers, the BLAS thread count and whether the
-  handler is installed. The guard is installed when the DLL loads.
+- `forkGuard()` reports which BLAS cppDE steers, the BLAS thread count
+  and whether the handler is installed. The guard is installed when the
+  DLL loads.
 - The BLAS thread-count probe covers FlexiBLAS and BLIS alongside MKL
   and OpenBLAS.
 - The Windows branch of that probe finds the BLAS, so the two-runtime

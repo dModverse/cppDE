@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,21 +127,23 @@ root functions <span class="math inline">\(h_e\)</span> depend on <span class="m
 shifts to the event surface, resets, and shifts back to the grid time,
 each shift over the firing-time residual <span class="math inline">\(\delta t^{*}\)</span>, zero in value with nonzero
 derivatives. It reduces to the saltation relation <span id="eq-saltation"></span> <span class="math display">\[
-  \mathrm{d}x^{+} = R'\!\left(\mathrm{d}x^{-} + f^{-}\, \delta
+  \mathrm{d}x^{+} = J_R\!\left(\mathrm{d}x^{-} + f^{-}\, \delta
 t^{*}\right)
               - f^{+}\, \delta t^{*}, \tag{1}
 \]</span> with <span class="math inline">\(R\)</span> the resets and
-<span class="math inline">\(R'\)</span> their Jacobian. For a root
-event <span class="math inline">\(h_e(x, t, p) = 0\)</span>, <span class="math inline">\(\delta t^{*} = -(\nabla_x h_e \cdot \mathrm{d}x +
-\partial h_e/\partial p \cdot \mathrm{d}p) / \dot h_e\)</span> by the
-implicit function theorem; for a time-triggered event at <span class="math inline">\(t^{*} = t_e(p)\)</span>, <span class="math inline">\(\delta t^{*} = (\partial t_e/\partial p)\cdot
+<span class="math inline">\(J_R = \partial R/\partial x\)</span> their
+Jacobian. For a root event <span class="math inline">\(h_e(x, t, p) =
+0\)</span>, <span class="math inline">\(\delta t^{*} = -(\nabla_x h_e
+\cdot \mathrm{d}x + \partial h_e/\partial p \cdot \mathrm{d}p) / \dot
+h_e\)</span> by the implicit function theorem; for a time-triggered
+event at <span class="math inline">\(t^{*} = t_e(p)\)</span>, <span class="math inline">\(\delta t^{*} = (\partial t_e/\partial p)\cdot
 \mathrm{d}p\)</span>.</p>
 <p>Contracted with the cotangent <span class="math inline">\(\lambda^{+}\)</span> after the jump, the <span class="math inline">\(\delta t^{*}\)</span> terms of the linear map <a href="#eq-saltation">(1)</a> collect into one scalar <span class="math inline">\(\eta\)</span>, <span id="eq-saltation-adjoint"></span> <span class="math display">\[
   \eta = \left(\lambda^{+}\right)^{\mathsf T}
-           \left(R' f^{-} - f^{+}\right),
+           \left(J_R f^{-} - f^{+}\right),
   \qquad
   \lambda^{-}
-    = R'^{\mathsf T}\lambda^{+}
+    = J_R^{\mathsf T}\lambda^{+}
     + \eta \left(\frac{\partial\, \delta t^{*}}{\partial
 x}\right)^{\!\mathsf T}, \tag{2}
 \]</span> and the parameter cotangent gains <span class="math inline">\(\eta\,(\partial\, \delta t^{*}/\partial
@@ -173,8 +175,8 @@ p\)</span></td>
 </tr>
 </tbody>
 </table>
-<p><span class="math inline">\(R'^{\mathsf T}\)</span> is applied
-reset by reset, in reverse order: a replacement removes the component
+<p><span class="math inline">\(J_R^{\mathsf T}\)</span> is applied reset
+by reset, in reverse order: a replacement removes the component
 cotangent, an addition keeps it, a multiplication by <span class="math inline">\(v\)</span> scales it by <span class="math inline">\(v\)</span>, plus the derivatives of a state- or
 parameter-dependent <span class="math inline">\(v\)</span>. The adjoint
 of a jump needs <span class="math inline">\(f\)</span> at both ends,

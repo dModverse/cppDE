@@ -34,6 +34,7 @@
 <url><loc>https://dmodverse.github.io/cppDE/news/index.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/adjointControl.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/batchAvailable.html</loc></url>
+<url><loc>https://dmodverse.github.io/cppDE/reference/blasThreads.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/checkConstantNames.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/checkSymbolNames.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/clearNativeSymbols.html</loc></url>
@@ -46,7 +47,6 @@
 <url><loc>https://dmodverse.github.io/cppDE/reference/evaluateMany.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/expressions.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/forcingValues.html</loc></url>
-<url><loc>https://dmodverse.github.io/cppDE/reference/forkGuard.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/getSymbols.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/index.html</loc></url>
 <url><loc>https://dmodverse.github.io/cppDE/reference/installLibs.html</loc></url>

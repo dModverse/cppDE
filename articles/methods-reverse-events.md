@@ -18,18 +18,19 @@ transport](https://dmodverse.github.io/cppDE/articles/methods-events.html#time-t
 shifts to the event surface, resets, and shifts back to the grid time,
 each shift over the firing-time residual \\\delta t^{\*}\\, zero in
 value with nonzero derivatives. It reduces to the saltation relation \\
-\mathrm{d}x^{+} = R'\\\left(\mathrm{d}x^{-} + f^{-}\\ \delta
+\mathrm{d}x^{+} = J_R\\\left(\mathrm{d}x^{-} + f^{-}\\ \delta
 t^{\*}\right) - f^{+}\\ \delta t^{\*}, \tag{1} \\ with \\R\\ the resets
-and \\R'\\ their Jacobian. For a root event \\h_e(x, t, p) = 0\\,
-\\\delta t^{\*} = -(\nabla_x h_e \cdot \mathrm{d}x + \partial
-h_e/\partial p \cdot \mathrm{d}p) / \dot h_e\\ by the implicit function
-theorem; for a time-triggered event at \\t^{\*} = t_e(p)\\, \\\delta
-t^{\*} = (\partial t_e/\partial p)\cdot \mathrm{d}p\\.
+and \\J_R = \partial R/\partial x\\ their Jacobian. For a root event
+\\h_e(x, t, p) = 0\\, \\\delta t^{\*} = -(\nabla_x h_e \cdot
+\mathrm{d}x + \partial h_e/\partial p \cdot \mathrm{d}p) / \dot h_e\\ by
+the implicit function theorem; for a time-triggered event at \\t^{\*} =
+t_e(p)\\, \\\delta t^{\*} = (\partial t_e/\partial p)\cdot
+\mathrm{d}p\\.
 
 Contracted with the cotangent \\\lambda^{+}\\ after the jump, the
 \\\delta t^{\*}\\ terms of the linear map [(1)](#eq-saltation) collect
 into one scalar \\\eta\\, \\ \eta = \left(\lambda^{+}\right)^{\mathsf T}
-\left(R' f^{-} - f^{+}\right), \qquad \lambda^{-} = R'^{\mathsf
+\left(J_R f^{-} - f^{+}\right), \qquad \lambda^{-} = J_R^{\mathsf
 T}\lambda^{+} + \eta \left(\frac{\partial\\ \delta t^{\*}}{\partial
 x}\right)^{\\\mathsf T}, \tag{2} \\ and the parameter cotangent gains
 \\\eta\\(\partial\\ \delta t^{\*}/\partial p)^{\mathsf T}\\:
@@ -39,7 +40,7 @@ x}\right)^{\\\mathsf T}, \tag{2} \\ and the parameter cotangent gains
 | root | \\-(\eta/\dot h_e)\nabla_x h_e\\ | \\-(\eta/\dot h_e)\\\partial h_e/\partial p\\ |
 | time-triggered | nothing | \\\eta\\\partial t_e/\partial p\\ |
 
-\\R'^{\mathsf T}\\ is applied reset by reset, in reverse order: a
+\\J_R^{\mathsf T}\\ is applied reset by reset, in reverse order: a
 replacement removes the component cotangent, an addition keeps it, a
 multiplication by \\v\\ scales it by \\v\\, plus the derivatives of a
 state- or parameter-dependent \\v\\. The adjoint of a jump needs \\f\\

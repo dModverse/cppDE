@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cppDE</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -234,27 +234,15 @@ for fewer conditions (the team persists between calls)</td>
 <td align="left">BLAS during a batch</td>
 <td align="left">one</td>
 </tr>
-<tr class="even">
-<td align="left">BLAS and OpenMP across <code>fork()</code>
-</td>
-<td align="left">one in the child, restored in the parent</td>
-</tr>
 </tbody>
 </table>
 <p><code>attr(, "threads")</code> reports the count used. <a href="../reference/batchAvailable.html"><code>batchAvailable()</code></a>
 reports whether a model solves batches in parallel: the batch entry
-point, OpenMP in cppDE and OpenMP in the shared object of the model. <a href="../reference/forkGuard.html"><code>forkGuard()</code></a> reports
-the BLAS whose thread count cppDE steers, so that a threaded BLAS does
-not deadlock in a child of <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code>.</p>
+point, OpenMP in cppDE and OpenMP in the shared object of the model.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="../reference/batchAvailable.html">batchAvailable</a></span><span class="op">(</span><span class="va">chain</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      symbol      openmp modelOpenmp    parallel </span></span>
-<span><span class="co">#&gt;        TRUE        TRUE        TRUE        TRUE</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="fu"><a href="../reference/forkGuard.html">forkGuard</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; List of 3</span></span>
-<span><span class="co">#&gt;  $ api    : chr "OpenBLAS"</span></span>
-<span><span class="co">#&gt;  $ threads: int 4</span></span>
-<span><span class="co">#&gt;  $ guard  : logi TRUE</span></span></code></pre></div>
+<span><span class="co">#&gt;        TRUE        TRUE        TRUE        TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="prepared-batches">Prepared batches<a class="anchor" aria-label="anchor" href="#prepared-batches"></a>
