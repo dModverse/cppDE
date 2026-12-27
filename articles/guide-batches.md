@@ -5,9 +5,9 @@ values, doses or parameters.
 [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md)
 solves all conditions of one model in one `.Call`, on OpenMP threads
 with dynamic scheduling and without the R API inside the parallel
-region. The results equal those of a serial
+region. The results are bitwise identical to those of a serial
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-loop bit for bit, for any thread count.
+loop for any thread count.
 
 ``` r
 
@@ -17,8 +17,8 @@ library(ggplot2)
 
 ## Model definition
 
-The decay chain, with forward sensitivities and in reverse mode,
-compiled into one shared object.
+The decay chain is compiled with forward sensitivities and in reverse
+mode into one shared object.
 
 ``` r
 
@@ -34,12 +34,14 @@ compile(chain, chainR, output = "guide6", cores = 2)
 ## Solving a batch
 
 `conditions` is a list of argument lists, one per condition. An element
-of a condition overrides the batch-wide argument of the same name:
-`times`, `parms`, `tangent`, `hessian`, `cotangent`, `curvature`,
-`fixed`, `forcings`, the tolerances and step limits, `keepStore`,
-`store`, `sensErrCon`, `adjoint`, `maxOrder` and `stald`, each as in
+of a condition overrides the batch-wide argument of the same name.
+Permitted elements are `times`, `parms`, `tangent`, `hessian`,
+`cotangent`, `curvature`, `fixed`, `forcings`, the tolerances and step
+limits, `keepStore`, `store`, `sensErrCon`, `adjoint`, `maxOrder` and
+`stald`, each as in
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
-Here three initial amounts of \\A\\, the last on a longer grid.
+The example comprises three initial amounts of \\A\\, the last on a
+longer grid.
 
 ``` r
 
@@ -55,7 +57,7 @@ attr(batch, "threads")
 #> [1] 2
 ```
 
-Each element is a
+Each element of the result has the structure of a
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
 result.
 
@@ -80,7 +82,7 @@ identical(lapply(batch, `[[`, "tangent"), lapply(serial, `[[`, "tangent"))
 #> [1] TRUE
 ```
 
-`fixed` restricts the sensitivities per call, without recompiling.
+`fixed` restricts the sensitivities per call, without recompilation.
 
 ``` r
 
@@ -90,10 +92,10 @@ dimnames(solveODEBatch(chain, conditions, times = times, fixed = c("A", "B"))$lo
 
 ## Failed conditions
 
-All conditions run, then `onFailure` decides: `"stop"` (default) raises
-one error naming the failed conditions, `"warn"` and `"silent"` return
-the partial results. `$diagnostics` holds the return code of each
-condition.
+All conditions are solved before `onFailure` is evaluated: `"stop"`
+(default) raises one error naming the failed conditions, `"warn"` and
+`"silent"` return the partial results. `$diagnostics` contains the
+return code of each condition.
 
 ``` r
 
@@ -109,14 +111,14 @@ res$bad$diagnostics$message
 #> [1] "Maximum number of steps exceeded (10)."
 ```
 
-`traceFile` writes the step trace of each condition, for a model built
-with `stepTrace = TRUE`.
+For a model generated with `stepTrace = TRUE`, `traceFile` writes the
+step trace of each condition.
 
 ## Threads and BLAS
 
-`cores` sets the thread count. The default is the first of
+`cores` specifies the thread count. The default is the first of
 `getOption("cppDE.cores")`, `getOption("Ncpus")` and the number of
-physical cores that is set; `cores = 1` forces the serial loop.
+physical cores that is set; `cores = 1` enforces the serial loop.
 
 | Threads | Value |
 |:---|:---|
@@ -126,10 +128,11 @@ physical cores that is set; `cores = 1` forces the serial loop.
 
 Thread counts of a batch. {.table}
 
-`attr(, "threads")` reports the count used.
+`attr(, "threads")` reports the thread count used.
 [`batchAvailable()`](https://dmodverse.github.io/cppDE/reference/batchAvailable.md)
-reports whether a model solves batches in parallel: the batch entry
-point, OpenMP in cppDE and OpenMP in the shared object of the model.
+reports whether a model solves batches in parallel, which requires the
+batch entry point, OpenMP in cppDE and OpenMP in the shared object of
+the model.
 
 ``` r
 
@@ -143,15 +146,16 @@ unlist(batchAvailable(chain))
 [`prepareBatch()`](https://dmodverse.github.io/cppDE/reference/prepareBatch.md)
 validates and converts the conditions once.
 [`solveBatch()`](https://dmodverse.github.io/cppDE/reference/solveBatch.md)
-then takes new numbers per condition, matched by position: `parms`,
-`tangent`, `hessian`, `cotangent`, `curvature`, `adjoint` and `store`,
-each a list with one element per condition and of the prepared shape.
-Times, tolerances and every other argument need a new
+then accepts new numerical values per condition, matched by position:
+`parms`, `tangent`, `hessian`, `cotangent`, `curvature`, `adjoint` and
+`store`, each a list with one element per condition and of the prepared
+shape. A change of the times, tolerances or any other argument requires
+a new
 [`prepareBatch()`](https://dmodverse.github.io/cppDE/reference/prepareBatch.md),
-here also the grid of the third condition.
+here also for the grid of the third condition.
 
-A fit of \\k_1\\ and \\k_2\\, shared by the three conditions, to noisy
-readings of \\B\\:
+The example estimates \\k_1\\ and \\k_2\\, shared by the three
+conditions, from noisy measurements of \\B\\:
 
 ``` r
 
@@ -180,11 +184,12 @@ fit$convergence
 
 ## Reverse mode in a batch
 
-A reverse-mode model takes one cotangent per condition. With
-`keepStore = TRUE` the forward passes keep their checkpoints; a prepared
-batch then runs the backward sweeps alone, from the stores and new
-cotangents. The gradient of the objective at the start values of the
-fit, from the residuals as cotangents:
+A reverse-mode model requires one cotangent per condition. With
+`keepStore = TRUE` the checkpoints of the forward passes are retained,
+and a prepared batch then performs only the backward sweeps from the
+stores and new cotangents. The gradient of the objective at the start
+values of the fit is computed with the cotangents given by the
+residuals:
 
 ``` r
 
@@ -204,11 +209,11 @@ attr(objective(k0), "gradient")
 #>   1.058877 -50.678081
 ```
 
-The two agree to the integration tolerance; [4. Reverse
+The two gradients agree to the integration tolerance; [4. Reverse
 mode](https://dmodverse.github.io/cppDE/articles/guide-reverse.md)
 describes stores and cotangents. Models from
 [`cvode()`](https://dmodverse.github.io/cppDE/articles/guide-cvode.md)
-have the same batch entry.
+provide the same batch entry.
 
 [← 5. Steady
 states](https://dmodverse.github.io/cppDE/articles/guide-steady-states.md)

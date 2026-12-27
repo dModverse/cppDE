@@ -1,10 +1,11 @@
 # 1. Model definition and solution
 
-The chapter builds the decay chain \\A \to B \to \emptyset\\ of [Get
-started](https://dmodverse.github.io/cppDE/articles/cppDE.md) with
-several integrators, compiles the variants together and reads the result
-of
+The chapter defines the decay chain \\A \to B \to \emptyset\\ for
+several integrators, compiles the variants jointly and describes the
+output of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
+Code generation requires a C++17 compiler and Python with SymPy
+([Installation](https://dmodverse.github.io/cppDE/articles/installation.md)).
 
 ``` r
 
@@ -15,11 +16,12 @@ library(ggplot2)
 ## Model definition
 
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
-takes the right-hand sides as a named character vector, the names being
-the states. Every other symbol is a parameter. `modelname` names the
-source file and the exported C symbols, `outdir` the directory of the
-source (default [`tempdir()`](https://rdrr.io/r/base/tempfile.html)).
-With `compile = FALSE` the source is written and nothing is compiled.
+accepts the right-hand sides as a named character vector, whose names
+define the states. Every other symbol is a parameter. `modelname`
+specifies the name of the source file and of the exported C symbols,
+`outdir` the directory of the source (default
+[`tempdir()`](https://rdrr.io/r/base/tempfile.html)). With
+`compile = FALSE` the source is written but not compiled.
 
 ``` r
 
@@ -36,8 +38,8 @@ basename(attr(chain, "srcfile"))
 #> [1] "g1_chain.cpp"
 ```
 
-`method` selects the integrator, `stepTrace = TRUE` records every step
-attempt (see [Diagnostics](#diagnostics)).
+`method` selects the integrator, and `stepTrace = TRUE` records every
+step attempt (see [Diagnostics](#diagnostics)).
 
 ``` r
 
@@ -49,14 +51,14 @@ traced <- cppODE(eqns, deriv = FALSE, stepTrace = TRUE, modelname = "g1_traced",
 ```
 
 Further arguments of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md):
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) are
 `events`, `forcings` and `rootfunc` ([chapter
 2](https://dmodverse.github.io/cppDE/articles/guide-events.md), [chapter
 5](https://dmodverse.github.io/cppDE/articles/guide-steady-states.md));
 `deriv`, `deriv2` and `fixed` ([chapter
 3](https://dmodverse.github.io/cppDE/articles/guide-sensitivities.md));
-`derivMode` ([chapter
-4](https://dmodverse.github.io/cppDE/articles/guide-reverse.md));
+and `derivMode` ([chapter
+4](https://dmodverse.github.io/cppDE/articles/guide-reverse.md)).
 `profile = TRUE` compiles timers that print a summary per category to
 the standard error stream after each solve; `verbose = TRUE` reports the
 steps of code generation.
@@ -66,41 +68,43 @@ steps of code generation.
 Right-hand sides, event values, roots and the equations of
 [`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md)
 share one [expression
-language](https://dmodverse.github.io/cppDE/reference/expressions.md): R
-syntax with `+`, `-`, `*`, `/`, `^`, the common elementary functions,
-comparisons and logical operators that give 1 or 0, and the switches
-`piecewise()`, [`ifelse()`](https://rdrr.io/r/base/ifelse.html),
-`Heaviside()` and [`sign()`](https://rdrr.io/r/base/sign.html). `time`
-is the independent variable and `pi` the number.
+language](https://dmodverse.github.io/cppDE/reference/expressions.md).
+It comprises R syntax with `+`, `-`, `*`, `/`, `^`, the common
+elementary functions, comparisons and logical operators that evaluate to
+1 or 0, and the switches `piecewise()`,
+[`ifelse()`](https://rdrr.io/r/base/ifelse.html), `Heaviside()` and
+[`sign()`](https://rdrr.io/r/base/sign.html). `time` denotes the
+independent variable and `pi` the mathematical constant.
 
 ## Joint compilation
 
 [`compile()`](https://dmodverse.github.io/cppDE/reference/compile.md)
-builds the generated sources. With `output` they link into one shared
-object in the directory of the first source; `cores` runs the compiler
-jobs in parallel, `args` appends compiler flags, `verbose = TRUE` shows
-the commands.
+builds the generated sources. With `output`, they are linked into one
+shared object in the directory of the first source. `cores` specifies
+the number of parallel compiler jobs, `args` appends compiler flags, and
+`verbose = TRUE` prints the commands.
 
 ``` r
 
 compile(chain, adams, rb4, tsit5, traced, output = "guide1", cores = 2)
 ```
 
-The flags of a model, such as the step trace, apply to the source of
-that model only.
+The flags of a model, such as the step trace, apply only to the source
+of that model.
 
 The environment variables `CPPDE_EXTRA_CXXFLAGS` and `CPPDE_EXTRA_LIBS`
-add flags to every compilation of the session. A model recompiled into a
-shared object of another name needs
-[`clearNativeSymbols()`](https://dmodverse.github.io/cppDE/reference/clearNativeSymbols.md);
+add flags to every compilation of the session. Recompilation of a model
+into a shared object of another name requires a call of
+[`clearNativeSymbols()`](https://dmodverse.github.io/cppDE/reference/clearNativeSymbols.md),
+which
 [`compile()`](https://dmodverse.github.io/cppDE/reference/compile.md)
-calls it itself.
+performs automatically.
 
 ## Solution and output
 
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-takes the model, the output times and a named vector of initial values
-and parameters.
+requires the model, the output times and a named vector of initial
+values and parameters.
 
 ``` r
 
@@ -132,11 +136,11 @@ out$variable[101, ]
 | `diagnostics` | solver statistics |
 | `trace` | step trace, with `stepTrace = TRUE` |
 
-The initial values hold at time 0. With `includeTimeZero = TRUE`
+The initial values refer to time 0. With `includeTimeZero = TRUE`
 (default of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)) the
-time 0 is added to the output grid, so a grid that starts later still
-starts from them.
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)),
+time 0 is added to the output grid, so that the integration starts from
+the initial values even if the grid starts later.
 
 ``` r
 
@@ -147,11 +151,11 @@ solveODE(chain, c(5, 10), parms)$time
 ## Tolerances and step control
 
 `abstol` and `reltol` (default `1e-6`) bound the local error of every
-step. `hini` sets the first step (default `0`, estimated), `maxsteps`
-the total number of steps, `maxattempts` the number of attempts without
-progress. `onFailure` decides what an unsuccessful solve returns:
-`"stop"` (default) is an error, `"warn"` and `"silent"` return the rows
-up to the time reached.
+step. `hini` specifies the first step (default `0`, estimated),
+`maxsteps` the maximum total number of steps, and `maxattempts` the
+maximum number of attempts without progress. `onFailure` determines the
+behavior after an unsuccessful solve: `"stop"` (default) raises an
+error, `"warn"` and `"silent"` return the rows up to the time reached.
 
 ``` r
 
@@ -170,7 +174,8 @@ part$diagnostics[c("return_code", "t_reached")]
 ## Diagnostics
 
 [`diagnostics()`](https://dmodverse.github.io/cppDE/reference/diagnostics.md)
-prints the statistics of a solve; the list itself is `$diagnostics`.
+prints the statistics of a solve, which are stored as a list in
+`$diagnostics`.
 
 ``` r
 
@@ -192,7 +197,7 @@ diagnostics(out)
 
 A model compiled with `stepTrace = TRUE` returns one row per step
 attempt as `$trace`, with step size `h`, order `q` and error test value
-`dsm`; `traceFile` writes the same to a CSV file.
+`dsm`. `traceFile` writes the same data to a CSV file.
 
 ``` r
 
@@ -212,16 +217,17 @@ ggplot(tr, aes(t, h, color = factor(q))) +
 
 ![](guide-model_files/figure-html/trace-1.png)
 
-The first step of `"bdf"` and `"adams"` follows CVODES: a state that
-starts at zero with a non-zero rate bounds it by about `abstol` over
-that rate, here \\B\\. From there the step grows by up to a factor of
-\\10^4\\, so the small start costs two or three steps ([the first
+The first step of `"bdf"` and `"adams"` is determined as in CVODES: a
+state with initial value zero and non-zero rate, here \\B\\, bounds the
+step by about `abstol` divided by that rate. The step size subsequently
+grows by a factor of up to \\10^4\\, so the small initial step costs two
+or three additional steps ([the first
 step](https://dmodverse.github.io/cppDE/articles/methods-stepping.html#the-first-step)).
 
 ## Integration methods
 
-The chain is solved with every method, once as given and once stiff,
-with `k1 = 1000`.
+The chain is solved with every method for the original parameters and
+for a stiff variant with `k1 = 1000`.
 
 ``` r
 
@@ -248,20 +254,21 @@ adjust the integrator:
 
 - `maxOrder` bounds the order of `"bdf"` (1 to 5) and `"adams"` (1 to
   12).
-- `stald = TRUE` lowers the BDF order when the step leaves the stability
-  region of the order.
+- `stald = TRUE` reduces the BDF order when the step leaves the
+  stability region of the order.
 - `useNDF = FALSE` (in
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md))
-  takes the classical BDF coefficients instead of the NDF ones.
+  selects the classical BDF coefficients instead of the NDF
+  coefficients.
 - `sparse` (in
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md))
-  chooses sparse LU by KLU (`TRUE`), dense LU (`FALSE`) or decides from
-  the sparsity of the Jacobian (`NULL`, default). KLU is optional at
-  install time,
+  selects sparse LU by KLU (`TRUE`), dense LU (`FALSE`) or a choice
+  based on the sparsity of the Jacobian (`NULL`, default). KLU is
+  optional at install time,
   [Installation](https://dmodverse.github.io/cppDE/articles/installation.md).
 - `useDenseOutput = FALSE` (in
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md))
-  makes `"rb4"` and `"tsit5"` land on every output time instead of
+  forces `"rb4"` and `"tsit5"` to step onto every output time instead of
   interpolating.
 
 ``` r
@@ -282,6 +289,5 @@ sapply(1:5, function(q) solveODE(chain, times, parms, maxOrder = q)$diagnostics$
 | BDF unstable at high order on oscillating modes | `stald = TRUE` or `maxOrder` | [Step-size control](https://dmodverse.github.io/cppDE/articles/methods-stepping.html#adaptive-step-size-control) |
 | the CVODES implementation of SUNDIALS | [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) | [chapter 8](https://dmodverse.github.io/cppDE/articles/guide-cvode.md), [cvode()](https://dmodverse.github.io/cppDE/articles/methods-cvode.md) |
 
-[← Get started](https://dmodverse.github.io/cppDE/articles/cppDE.md) \|
 [2. Events, switches and forcings
 →](https://dmodverse.github.io/cppDE/articles/guide-events.md)

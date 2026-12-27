@@ -1,7 +1,7 @@
 # Extract Symbol Names from R Expressions
 
 Returns the unique names of all symbols occurring in a character vector
-of R expressions. `pi` is the number and no symbol.
+of R expressions. `pi` is the number and not a symbol.
 
 ## Usage
 

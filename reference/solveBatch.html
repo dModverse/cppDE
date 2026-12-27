@@ -5,15 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Solve a Prepared Batch — solveBatch"><meta name="description" content="Re-solves the conditions of a prepareBatch() handle with new numbers.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Solve a Prepared Batch — solveBatch"><meta name="description" content="Re-solves the conditions of a prepareBatch() handle with new values.
 Only parms, tangent, hessian, cotangent, curvature, adjoint
-and store may change; anything else needs a fresh handle.
+and store may change; any other change requires a new handle.
 Each of these arguments is a list with one element per condition, matched
 to the prepared conditions by position; names are ignored. A NULL element
 keeps that condition's prepared value, and NULL (default) for the whole
-argument keeps all of them."><meta property="og:description" content="Re-solves the conditions of a prepareBatch() handle with new numbers.
+argument keeps all of them."><meta property="og:description" content="Re-solves the conditions of a prepareBatch() handle with new values.
 Only parms, tangent, hessian, cotangent, curvature, adjoint
-and store may change; anything else needs a fresh handle.
+and store may change; any other change requires a new handle.
 Each of these arguments is a list with one element per condition, matched
 to the prepared conditions by position; names are ignored. A NULL element
 keeps that condition's prepared value, and NULL (default) for the whole
@@ -33,8 +33,7 @@ argument keeps all of them."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -92,9 +91,9 @@ argument keeps all of them."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Re-solves the conditions of a <code><a href="prepareBatch.html">prepareBatch()</a></code> handle with new numbers.
+    <p>Re-solves the conditions of a <code><a href="prepareBatch.html">prepareBatch()</a></code> handle with new values.
 Only <code>parms</code>, <code>tangent</code>, <code>hessian</code>, <code>cotangent</code>, <code>curvature</code>, <code>adjoint</code>
-and <code>store</code> may change; anything else needs a fresh handle.</p>
+and <code>store</code> may change; any other change requires a new handle.</p>
 <p>Each of these arguments is a list with one element per condition, matched
 to the prepared conditions by position; names are ignored. A <code>NULL</code> element
 keeps that condition's prepared value, and <code>NULL</code> (default) for the whole
@@ -133,8 +132,8 @@ argument keeps all of them.</p>
 <dt id="arg-tangent-hessian-cotangent-curvature">tangent, hessian, cotangent, curvature<a class="anchor" aria-label="anchor" href="#arg-tangent-hessian-cotangent-curvature"></a></dt>
 <dd><p>Lists of arrays, each as the
 argument of the same name in <code><a href="solveODE.html">solveODE()</a></code> and of the prepared shape. A
-<code>cotangent</code> may have another number of seed columns than the prepared one;
-rows and state columns stay.</p></dd>
+<code>cotangent</code> may have a different number of seed columns than the prepared
+one; rows and state columns must be unchanged.</p></dd>
 
 
 <dt id="arg-adjoint">adjoint<a class="anchor" aria-label="anchor" href="#arg-adjoint"></a></dt>
@@ -143,7 +142,7 @@ rows and state columns stay.</p></dd>
 
 <dt id="arg-store">store<a class="anchor" aria-label="anchor" href="#arg-store"></a></dt>
 <dd><p>List of checkpoint stores, each the <code>$store</code> of an earlier
-reverse solve. Here a <code>NULL</code> element integrates that condition afresh.</p></dd>
+reverse solve. A <code>NULL</code> element integrates the condition again.</p></dd>
 
 
 <dt id="arg-cores-tracefile-onfailure">cores, traceFile, onFailure<a class="anchor" aria-label="anchor" href="#arg-cores-tracefile-onfailure"></a></dt>

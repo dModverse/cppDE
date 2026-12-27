@@ -37,7 +37,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -101,16 +100,16 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="cppde">cppDE<a class="anchor" aria-label="anchor" href="#cppde"></a>
 </h1></div>
-<p>cppDE writes, compiles and runs a C++ solver for a system of ordinary differential equations given as equations in R, with the derivatives of the solution in the initial values and parameters, forward or reverse, to first and second order.</p>
+<p>cppDE generates and compiles C++ solvers for systems of ordinary differential equations specified in R. The solvers compute the solution together with the first- and second-order derivatives with respect to initial values and parameters, in forward or reverse mode.</p>
 <div class="section level2">
 <h2 id="features">Features<a class="anchor" aria-label="anchor" href="#features"></a>
 </h2>
 <ul>
 <li>Integrators: variable-order BDF/NDF and Adams in Nordsieck form, a Rosenbrock method of order 4 and the Tsitouras 5(4) Runge-Kutta pair, with dense or sparse (KLU) linear algebra</li>
 <li>Forward sensitivities on dual numbers, gradients by a discrete adjoint at a cost independent of the parameter count, and exact Hessians forward over forward or forward over reverse</li>
-<li>Time- and root-triggered events, switches and sliding, forcings, with sensitivities across every jump</li>
+<li>Time- and root-triggered events, switches and sliding, forcings, with sensitivities propagated across every jump</li>
 <li>Jacobians and derivative contractions by automatic differentiation on an expression graph, emitted as straight-line C++</li>
-<li>The same models on SUNDIALS CVODES with <code><a href="reference/cvode.html">cvode()</a></code>, algebraic functions with <code><a href="reference/cppFUN.html">cppFUN()</a></code>, and batches of conditions solved in parallel</li>
+<li>Integration of the same models by SUNDIALS CVODES with <code><a href="reference/cvode.html">cvode()</a></code>, compiled algebraic functions with <code><a href="reference/cppFUN.html">cppFUN()</a></code>, and parallel solution of batches of conditions</li>
 </ul>
 </div>
 <div class="section level2">
@@ -118,19 +117,17 @@
 </h2>
 <ul>
 <li>
-<a href="articles/cppDE.html">Get started</a>: a decay chain from equations to a fit</li>
+<a href="articles/guide-model.html">Guide</a>: model definition, events, sensitivities, steady states, batches, algebraic functions and the CVODES backend</li>
 <li>
-<a href="articles/guide-model.html">Guide</a>: every entry point, chapter by chapter</li>
+<a href="articles/installation.html">Installation and optional libraries</a>: system requirements, SUNDIALS, KLU and OpenMP, and the diagnosis of failures</li>
 <li>
-<a href="articles/installation.html">Installation and optional libraries</a>: the requirements, SUNDIALS, KLU and OpenMP, and how to diagnose a failure</li>
-<li>
-<a href="articles/methods-overview.html">Methods</a>: what the generated code computes</li>
+<a href="articles/methods-overview.html">Methods</a>: the numerical methods of the generated code</li>
 <li>Examples: <a href="articles/saltation.html">sensitivities across events, checked symbolically</a>, and <a href="articles/fitCoPt.html">fitting magnetization dynamics</a>
 </li>
 <li>
-<a href="articles/benchmarks.html">Benchmarks</a>: the native integrators against SUNDIALS CVODES</li>
+<a href="articles/benchmarks.html">Benchmarks</a>: comparison of the native integrators with SUNDIALS CVODES</li>
 <li>
-<a href="https://dmodverse.github.io/dMod2/" class="external-link">dMod2</a> builds a modeling framework on cppDE: observation functions, parameter transformations, objective functions, optimizers and profile likelihoods.</li>
+<a href="https://dmodverse.github.io/dMod2/" class="external-link">dMod2</a> is a modeling framework based on cppDE. It provides observation functions, parameter transformations, objective functions, optimizers and profile likelihoods.</li>
 </ul>
 </div>
 </div>

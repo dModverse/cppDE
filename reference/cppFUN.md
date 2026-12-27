@@ -2,9 +2,9 @@
 
 Generates and compiles C++ code that evaluates a system of algebraic
 expressions \\y = g(x, p)\\ on one or more rows of input, with optional
-first- and second-order derivatives. There is no time integration; the
-principal use cases are observation functions and reparameterizations of
-the inputs of
+first- and second-order derivatives. No time integration is performed;
+the principal use cases are observation functions and
+reparameterizations of the inputs of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
 `derivMode` selects which derivative products are built. Every returned
 function runs compiled code: an object built with `compile = FALSE` is
@@ -85,7 +85,7 @@ cppFUN(
 - deriv:
 
   Logical. Generate first-order derivative entry points. Default `TRUE`;
-  `FALSE` generates `func` alone, whatever `derivMode` says.
+  `FALSE` generates only `func`, regardless of `derivMode`.
 
 - deriv2:
 
@@ -97,7 +97,7 @@ cppFUN(
   Which derivative products to build, any of `"forward"` (default),
   `"reverse"` and `"forward-reverse"`.
 
-  - `"forward"`: forward-mode AD on `cppde::dual`, delivering `jac`,
+  - `"forward"`: forward-mode AD on `cppde::dual`, providing `jac`,
     `hess`, `evaluate` and `evaluateBatch`.
 
   - `"reverse"`: the vector-Jacobian product `vjp`.
@@ -105,7 +105,7 @@ cppFUN(
   - `"forward-reverse"`: `vjp` and the derivative of `vjp` along a
     tangent.
 
-  A mode not named is not generated and costs no compile time.
+  Modes that are not listed are not generated and add no compile time.
 
 ## Value
 
@@ -120,15 +120,16 @@ the seeds, `attach.input` and `fixed` are described in Details.
 
 - `hess(..., tangentX = NULL, tangentP = NULL, hessianX = NULL, hessianP = NULL, attach.input = FALSE, fixed = NULL)`
   returns their second derivative, `[n_obs, n_out, n_theta, n_theta]`.
-  Needs `deriv2 = TRUE`.
+  Requires `deriv2 = TRUE`.
 
 - `evaluate(..., tangentX = NULL, tangentP = NULL, hessianX = NULL, hessianP = NULL, deriv2 = FALSE, attach.input = FALSE, fixed = NULL)`
   returns a list with `y`, `tangent` and, with `deriv2 = TRUE`,
-  `hessian`, shaped as the results of `func`, `jac` and `hess`.
+  `hessian`, with the dimensions of the results of `func`, `jac` and
+  `hess`.
 
-- `evaluateBatch(sets, cores = 1, deriv2 = FALSE)` runs `evaluate` over
+- `evaluateBatch(sets, cores = 1, deriv2 = FALSE)` applies `evaluate` to
   `sets`, a list of argument lists with elements `vars`, `params` and
-  optionally the seeds, `fixed` and `attach.input`, in one call and on
+  optionally the seeds, `fixed` and `attach.input`, in one call on
   `cores` threads. It returns the list of results.
 
 - `vjp(vars, params, cotangent, tangentX = NULL, tangentP = NULL, curvature = NULL)`
@@ -140,11 +141,11 @@ the seeds, `attach.input` and `fixed` are described in Details.
   `[n_params, n_dir]`, or `curvature`, `[n_obs, n_out, n_seed, n_dir]`,
   the derivative of the cotangent along the tangent, it also returns
   `curvatureX`, `[n_obs, n_vars, n_seed, n_dir]`, and `curvatureP`,
-  `[n_params, n_seed, n_dir]`; this needs `"forward-reverse"`. These
-  seeds are positional, without name matching.
+  `[n_params, n_seed, n_dir]`; this requires `"forward-reverse"`. These
+  seeds are matched by position, not by name.
 
-`jac`, `hess`, `evaluate` and `evaluateBatch` need `"forward"`, `vjp`
-needs `"reverse"` or `"forward-reverse"`.
+`jac`, `hess`, `evaluate` and `evaluateBatch` require `"forward"`, `vjp`
+requires `"reverse"` or `"forward-reverse"`.
 
 The list has attributes `equations`, `variables`, `parameters`, `fixed`,
 `modelname`, `srcfile` and `derivMode`.
@@ -162,10 +163,10 @@ variables, the parameters a named numeric vector `params`. With
 take them as named arguments instead, each variable a vector of length
 `n_obs` and each parameter a number.
 
-The returned `jac`, `hess` and `evaluate` take the chain rule through
-the seeds `tangentX` and `tangentP`, the tangent in \\\theta\\ of the
-variables and parameters, and `hessianX` and `hessianP`, their second
-derivative:
+The returned `jac`, `hess` and `evaluate` apply the chain rule to the
+seeds `tangentX` and `tangentP`, the tangents in \\\theta\\ of the
+variables and parameters, and `hessianX` and `hessianP`, the second
+derivatives:
 
 - `tangentX`: `[n_obs, n_vars, n_theta]`, dimension names
   `list(NULL, variables, theta)`.
@@ -176,16 +177,16 @@ derivative:
 
 - `hessianP`: `[n_params, n_theta, n_theta]`.
 
-Rows missing from a seed are zero. A seed not given is taken from
-attribute `"deriv"` (tangent) or `"deriv2"` (Hessian) of `vars` or
-`params`. Without any seed, the derivatives are taken in the variables
-and in the parameters not in `fixed`.
+Rows missing from a seed are zero. A seed that is not supplied is read
+from attribute `"deriv"` (tangent) or `"deriv2"` (Hessian) of `vars` or
+`params`. Without any seed, the derivatives are computed with respect to
+the variables and the parameters not in `fixed`.
 
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-takes the inputs as one vector `parms` and the derivatives as `tangent`,
-`hessian`, `cotangent` and `curvature`. Here the inputs are `vars` and
-`params`, and each derivative is split into a variable part (suffix `X`)
-and a parameter part (suffix `P`).
+accepts the inputs as one vector `parms` and the derivatives as
+`tangent`, `hessian`, `cotangent` and `curvature`. Here the inputs are
+`vars` and `params`, and each derivative is split into a variable part
+(suffix `X`) and a parameter part (suffix `P`).
 
 `attach.input = TRUE` passes inputs that are neither variables nor
 parameters through to the result. `fixed` at run time excludes further

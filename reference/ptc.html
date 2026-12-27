@@ -8,11 +8,11 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Steady State by Pseudo-Transient Continuation — ptc"><meta name="description" content="Solves \(f(x, p) = 0\) for variables of a cppFUN() model, one output per
 solved variable, optionally under linear constraints \(C x = total\).
 flow = TRUE follows the ODE flow to a stable steady state; flow = FALSE
-returns any regular root. The result depends only on the start, the
+returns any regular root. The result depends only on the start values, the
 parameters and the controls."><meta property="og:description" content="Solves \(f(x, p) = 0\) for variables of a cppFUN() model, one output per
 solved variable, optionally under linear constraints \(C x = total\).
 flow = TRUE follows the ODE flow to a stable steady state; flow = FALSE
-returns any regular root. The result depends only on the start, the
+returns any regular root. The result depends only on the start values, the
 parameters and the controls."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -29,8 +29,7 @@ parameters and the controls."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -91,7 +90,7 @@ parameters and the controls."></head><body>
     <p>Solves \(f(x, p) = 0\) for variables of a <code><a href="cppFUN.html">cppFUN()</a></code> model, one output per
 solved variable, optionally under linear constraints \(C x = total\).
 <code>flow = TRUE</code> follows the ODE flow to a stable steady state; <code>flow = FALSE</code>
-returns any regular root. The result depends only on the start, the
+returns any regular root. The result depends only on the start values, the
 parameters and the controls.</p>
     </div>
 
@@ -120,8 +119,8 @@ parameters and the controls.</p>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Named numeric, values of all variables of <code>fun</code>. The solved
-variables start there, the others keep their values.</p></dd>
+<dd><p>Named numeric, values of all variables of <code>fun</code>: start values
+of the solved variables, fixed values of the others.</p></dd>
 
 
 <dt id="arg-parms">parms<a class="anchor" aria-label="anchor" href="#arg-parms"></a></dt>
@@ -144,20 +143,20 @@ right-hand side: <code>C x = total</code>. Default none.</p></dd>
 
 <dt id="arg-flow">flow<a class="anchor" aria-label="anchor" href="#arg-flow"></a></dt>
 <dd><p>Logical, default <code>TRUE</code>: the outputs are the right-hand side of
-an ODE. <code>FALSE</code> for plain equations.</p></dd>
+an ODE. <code>FALSE</code> for algebraic equations.</p></dd>
 
 
 <dt id="arg-positive">positive<a class="anchor" aria-label="anchor" href="#arg-positive"></a></dt>
-<dd><p>Logical, default <code>TRUE</code>. Keep the solved variables positive;
-they must start positive.</p></dd>
+<dd><p>Logical, default <code>TRUE</code>. Restrict the solved variables to
+positive values; the start values must be positive.</p></dd>
 
 
 <dt id="arg-controls">controls<a class="anchor" aria-label="anchor" href="#arg-controls"></a></dt>
 <dd><p>Named list:</p><ul><li><p><code>reltol</code> (default <code>1e-10</code>) and <code>abstol</code> (<code>1e-14</code>): each residual is
 measured against <code>reltol</code> times the turnover
 \(\sum_k |\partial f_i / \partial x_k|\, |x_k|\) plus <code>abstol</code> times the largest Jacobian
-entry of the residual. Newton steps from there, while they contract, bring each
-variable to within <code>reltol * (abs(x) + abstol)</code> of the root.</p></li>
+entry of the residual. Subsequent Newton steps, as long as they contract,
+bring each variable to within <code>reltol * (abs(x) + abstol)</code> of the root.</p></li>
 <li><p><code>flowTol</code> (<code>1</code>): relative local error of a pseudo-time step.</p></li>
 <li><p><code>maxit</code> (<code>400</code>): maximum number of iterations of one descent; a continuation
 from an unstable root starts another.</p></li>
@@ -166,12 +165,12 @@ rate if <code>flow = TRUE</code>.</p></li>
 <li><p><code>zmax</code> (<code>5</code>): the largest change of the logarithm of a variable per step.</p></li>
 <li><p><code>stability</code> (<code>TRUE</code>): with <code>flow = TRUE</code>, a root must be stable on the
 kernel of <code>C</code>. From an unstable root the search continues along
-the unstable direction, first to the side the iterates came from.</p></li>
+the unstable direction, first toward the side from which the iterates
+approached.</p></li>
 <li><p><code>stabilityTol</code> (<code>0</code>): with <code>stability</code>, a root counts as stable while the
 real part of the leading Jacobian eigenvalue on the kernel of <code>C</code> is at most
-<code>stabilityTol</code>. A small positive value accepts a state that leaves the
-root more slowly than a time scale of interest, such as near a Hopf
-bifurcation.</p></li>
+<code>stabilityTol</code>, or 1e-8 of the largest eigenvalue modulus if that is larger. A small positive value accepts a root whose instability is
+slower than a time scale of interest, such as near a Hopf bifurcation.</p></li>
 </ul></dd>
 
 </dl></div>

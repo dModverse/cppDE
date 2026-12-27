@@ -1,8 +1,8 @@
 # Controls of a Reverse Solve
 
 Options for the backward sweep of a model compiled with
-`derivMode = "reverse"`: check the sweep against the tolerances and
-report the grid it ran on. Handed to
+`derivMode = "reverse"`: verification of the sweep against the
+tolerances and output of the grid used. Passed to
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md),
 [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md),
 [`prepareBatch()`](https://dmodverse.github.io/cppDE/reference/prepareBatch.md)
@@ -22,8 +22,8 @@ adjointControl(refine = FALSE, gradtol = NULL, trace = FALSE)
 
   Logical, default `FALSE`. Check each step of the sweep against
   `reltol` and `abstol`, and with `gradtol` the contribution of the step
-  to the gradient as well; a step that fails is swept again in substeps.
-  The solve then also returns `$correction`, see
+  to the gradient as well; a step that fails the test is repeated in
+  substeps. The solve then also returns `$correction`, see
   [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
 
 - gradtol:
@@ -45,13 +45,13 @@ adjointControl(refine = FALSE, gradtol = NULL, trace = FALSE)
 A list of class `cppDEadjointControl`.
 
 A solve with `trace` returns `$adjoint`, of class `cppDEadjoint`: `time`
-and `h`, the start and length of each step the sweep ran on; `lambda`,
+and `h`, the start and length of each step of the sweep; `lambda`,
 `[n_steps, n_states, n_seed]`, the adjoint state at each step's start;
 `eta`, `[n_steps, n_seed]`, lambda times each step's local error
 estimate, `NA` for `bdf` and `adams` under `refine`. Under `refine` also
-`substeps`, the substeps each step was swept in, and `failures`, the
-steps over all seed columns that failed the test at the largest substep
-count.
+`substeps`, the number of substeps per step, and `failures`, the number
+of steps over all seed columns that failed the test at the largest
+substep count.
 
 ## Details
 

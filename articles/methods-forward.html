@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -113,19 +112,21 @@
     
 <p><code><a href="../reference/cppODE.html">cppODE()</a></code> computes the sensitivities <span class="math inline">\(S = \partial x/\partial\theta\)</span> of the
 trajectory by dual numbers, under error control. Symbols are those of
-the <a href="methods-overview.html#notation">notation table</a>. R
-interface: <code>deriv</code> and <code>derivMode</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a> and
+the <a href="methods-overview.html#notation">notation table</a>. The R
+interface consists of <code>deriv</code> and <code>derivMode</code> of
+<a href="../reference/cppODE.html"><code>cppODE()</code></a> and
 <code>tangent</code> and <code>sensErrCon</code> of <a href="../reference/solveODE.html"><code>solveODE()</code></a>.</p>
 <div class="section level2">
 <h2 id="dual-number-arithmetic">Dual-number arithmetic<a class="anchor" aria-label="anchor" href="#dual-number-arithmetic"></a>
 </h2>
-<p>Sensitivities come from forward-mode automatic differentiation <span class="citation"><a href="#ref-griewank2008evaluating">[1]</a></span>,
-not finite differences. Arithmetic and elementary functions are
-overloaded for the <em>dual number</em> <span class="math display">\[
+<p>Sensitivities are computed by forward-mode automatic differentiation
+<span class="citation"><a href="#ref-griewank2008evaluating">[1]</a></span>, not by finite
+differences. Arithmetic and elementary functions are overloaded for the
+<em>dual number</em> <span class="math display">\[
   \tilde x = x + \delta x\,\varepsilon,
   \qquad \varepsilon^2 = 0,\quad \varepsilon \ne 0,
 \]</span> with primal value <span class="math inline">\(x \in
-\mathbb{R}\)</span> and directional derivative <span class="math inline">\(\delta x \in \mathbb{R}\)</span>, so the C++
+\mathbb{R}\)</span> and directional derivative <span class="math inline">\(\delta x \in \mathbb{R}\)</span>, so that the C++
 source of <span class="math inline">\(f\)</span> compiles unchanged for
 primal and sensitivities. As a first-order Taylor expansion in <span class="math inline">\(\varepsilon\)</span>, with <span class="math inline">\(\tilde y = y + \delta y\,\varepsilon\)</span>,
 <span class="math display">\[
@@ -136,18 +137,10 @@ y)\varepsilon,
 \]</span> and for any smooth scalar function <span class="math inline">\(\varphi\)</span>, <span class="math display">\[
   \varphi(\tilde x) = \varphi(x) +
 \frac{\mathrm{d}\varphi}{\mathrm{d}x}(x)\,\delta x\,\varepsilon.
-\]</span> By composition, <span class="math inline">\(f\)</span> called
-with dual inputs returns <span class="math inline">\(f\)</span> with the
-directional derivative.</p>
-</div>
-<div class="section level2">
-<h2 id="tangent-storage">Tangent storage<a class="anchor" aria-label="anchor" href="#tangent-storage"></a>
-</h2>
-<p>A dual holds a value and a run-time number of tangent slots. A
-second-order dual nests a dual in a dual and propagates only the lower
-triangle of the Hessian. The state vectors kept across steps are
-allocated once per solve, so memory does not grow with the number of
-steps.</p>
+\]</span> By composition, evaluation of <span class="math inline">\(f\)</span> on dual inputs returns the value of
+<span class="math inline">\(f\)</span> together with the directional
+derivative. A dual number contains one tangent slot per direction;
+second-order derivatives use nested dual numbers.</p>
 </div>
 <div class="section level2">
 <h2 id="sensitivity-equations-by-dual-evaluation">Sensitivity equations by dual evaluation<a class="anchor" aria-label="anchor" href="#sensitivity-equations-by-dual-evaluation"></a>
@@ -159,7 +152,7 @@ steps.</p>
   \qquad
   (S_p)_{ij} = \frac{\partial x_i}{\partial p_j}.
 \]</span> Seeding state <span class="math inline">\(i\)</span> with row
-<span class="math inline">\(i\)</span> of <span class="math inline">\(S_p\)</span> gives <span class="math display">\[
+<span class="math inline">\(i\)</span> of <span class="math inline">\(S_p\)</span> yields <span class="math display">\[
   \tilde x_i = x_i + (S_p)_{ij}\,\varepsilon_j,
 \]</span> with dual unit <span class="math inline">\(\varepsilon_j\)</span> for direction <span class="math inline">\(p_j\)</span> and summation over repeated indices.
 The <span class="math inline">\(\varepsilon_j\)</span>-coefficient of
@@ -176,7 +169,7 @@ the <span class="math inline">\(i\)</span>-th output of <span class="math inline
   \qquad
   S_p(t_0) = \frac{\partial x_0}{\partial p}. \tag{1}
 \]</span> One dual evaluation of <span class="math inline">\(f\)</span>
-gives <a href="#eq-sensitivity-p">(1)</a> for all columns, at a cost
+yields <a href="#eq-sensitivity-p">(1)</a> for all columns, at a cost
 proportional to <span class="math inline">\(n_p\)</span>, without
 forming <span class="math inline">\(\partial f/\partial x\)</span>.</p>
 </div>
@@ -198,9 +191,9 @@ becomes <span id="eq-sensitivity-theta"></span> <span class="math display">\[
   S_\theta(t_0) = \frac{\partial x_0}{\partial \theta}. \tag{2}
 \]</span> The <em>tangent</em> <span class="math inline">\(\partial
 (x_0, p) / \partial\theta\)</span> is the <code>tangent</code> argument
-of <code><a href="../reference/solveODE.html">solveODE()</a></code>, fixed during integration. The identity
-tangent gives <span class="math inline">\(\theta = (x_0, p)\)</span>.
-Each direction costs one state vector.</p>
+of <code><a href="../reference/solveODE.html">solveODE()</a></code> and is constant during integration. The
+identity tangent corresponds to <span class="math inline">\(\theta =
+(x_0, p)\)</span>. Each direction adds one state vector.</p>
 </div>
 <div class="section level2">
 <h2 id="error-norm-with-sensitivities">Error norm with sensitivities<a class="anchor" aria-label="anchor" href="#error-norm-with-sensitivities"></a>
@@ -214,38 +207,35 @@ vectors of length <span class="math inline">\(n_x\)</span>: <span class="math in
   \qquad
   w^{(k)}_{i} = \mathtt{abstol} +
 \mathtt{reltol}\,|(S_\theta)_{ik}^{\mathrm{ref}}|, \tag{3}
-\]</span> with <span class="math inline">\((S_\theta)_{ik}^{\mathrm{ref}}\)</span> taken like
-<span class="math inline">\(x^{\mathrm{ref}}\)</span>: the accepted
-value for multistep methods, the maximum over both step ends for
-single-step methods. As in CVODES, the controller uses the largest norm,
-<span id="eq-wrms-sens"></span> <span class="math display">\[
+\]</span> with <span class="math inline">\((S_\theta)_{ik}^{\mathrm{ref}}\)</span> defined
+analogously to <span class="math inline">\(x^{\mathrm{ref}}\)</span>:
+the accepted value for multistep methods, the maximum over both step
+ends for single-step methods. As in CVODES, the controller uses the
+largest norm, <span id="eq-wrms-sens"></span> <span class="math display">\[
   \| e_{n+1} \|_{\mathrm{WRMS}} = \max\left\{
     \| e^{(x)} \|_{\mathrm{WRMS}},\;
     \max_{1 \le k \le M} \| e_S^{(k)} \|_{\mathrm{WRMS}}
   \right\}. \tag{4}
-\]</span> A flat WRMS over all <span class="math inline">\(n_x(1+M)\)</span> components would let small
-errors in some columns mask a large one in another; the maximum holds
-each direction to the tolerance. The BDF/NDF corrector uses the same
-maximum, so an unconverged sensitivity direction forces further
-iterations or a smaller step. With <code>sensErrCon = FALSE</code>,
-error test, order selection, corrector test and initial-step estimate
-use the state only, and steps and iteration counts are those of a value
-run up to rounding: the values over dual numbers and over double can
-differ in the last bits, and on a long stiff run the controller
-amplifies such a difference until a step decision parts the two
-sequences.</p>
+\]</span> A flat WRMS over all <span class="math inline">\(n_x(1+M)\)</span> components would allow small
+errors in some columns to mask a large error in another column, whereas
+the maximum enforces the tolerance in each direction. The BDF/NDF
+corrector uses the same maximum, so that an unconverged sensitivity
+direction requires further iterations or a smaller step. With
+<code>sensErrCon = FALSE</code>, error test, order selection, corrector
+test and initial-step estimate use the state only, and steps and
+iteration counts are those of a value run up to rounding.</p>
 </div>
 <div class="section level2">
 <h2 id="corrector">Corrector iterations<a class="anchor" aria-label="anchor" href="#corrector"></a>
 </h2>
-<p>In <code>bdf</code> and <code>adams</code> the iterations <a href="methods-stepping.html#eq-newton">Stepping (3)</a> run on dual
-numbers: each tangent takes the iterations of the values, against the
-same <span class="math inline">\(W\)</span> and without the derivative
-of <span class="math inline">\(W\)</span>, which like the step size is a
-solver decision. With <code>sensErrCon = FALSE</code> the sensitivities
-are the derivative of the computed solution on the grid of a value run,
-as the reverse mode of <code>adams</code> returns; that of
-<code>bdf</code> solves the corrector equations instead (<a href="methods-reverse.html#adjoint-of-the-step-map">Reverse
+<p>In <code>bdf</code> and <code>adams</code> the iterations <a href="methods-stepping.html#eq-newton">Stepping (3)</a> are performed on
+dual numbers: each tangent undergoes the iterations of the values with
+the same <span class="math inline">\(W\)</span>. The derivative of <span class="math inline">\(W\)</span> is omitted, since this matrix, like the
+step size, is a solver decision. With <code>sensErrCon = FALSE</code>
+the sensitivities are the derivative of the computed solution on the
+grid of a value run. The reverse mode of <code>adams</code> returns the
+same derivative, whereas the reverse mode of <code>bdf</code> solves the
+corrector equations instead (<a href="methods-reverse.html#adjoint-of-the-step-map">Reverse
 mode</a>).</p>
 </div>
 <div class="section level2 unnumbered">

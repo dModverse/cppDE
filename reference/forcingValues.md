@@ -1,11 +1,10 @@
 # Values of Forcings
 
-Evaluates forcings the way a model from
+Evaluates forcings as in a model from
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) or
-[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) sees
-them: the monotone cubic Hermite interpolant (PCHIP) through the points
-of each forcing, holding the value of the first and the last point
-outside them.
+[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md): by
+the monotone cubic Hermite interpolant (PCHIP) through the points of
+each forcing, constant beyond the first and the last point.
 
 ## Usage
 

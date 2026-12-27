@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -112,89 +111,102 @@
     
     
 <p>The reverse mode of <code><a href="../reference/cppODE.html">cppODE()</a></code> differentiates on the
-value-run grid; where that grid does not resolve the linearized flow,
-<code>refine</code> holds the sweep to the tolerances. Symbols follow
-the <a href="methods-overview.html#notation">notation table</a>. Used
-from R through <a href="../reference/adjointControl.html"><code>adjointControl()</code></a>
-(<code>refine</code>, <code>gradtol</code>, <code>trace</code>) as
-<code>adjoint</code> of <a href="../reference/solveODE.html"><code>solveODE()</code></a>, and
+value-run grid. Where this grid does not resolve the linearized flow,
+<code>refine</code> enforces the tolerances in the sweep. Symbols follow
+the <a href="methods-overview.html#notation">notation table</a>. The R
+interface consists of <a href="../reference/adjointControl.html"><code>adjointControl()</code></a>
+(<code>refine</code>, <code>gradtol</code>, <code>trace</code>), passed
+as <code>adjoint</code> to <a href="../reference/solveODE.html"><code>solveODE()</code></a>, and
 <code>sensErrCon</code>.</p>
 <div class="section level2">
 <h2 id="ind">Internal numerical differentiation<a class="anchor" aria-label="anchor" href="#ind"></a>
 </h2>
-<p>In Bock’s internal numerical differentiation <span class="citation"><a href="#ref-bock1981numerical">[1]</a>, <a href="#ref-albersmeyer2010adjoint">[2]</a></span> the nominal run adapts
-freely and the selected step sizes are constants of the differentiated
-scheme. For the result <span class="math inline">\(y_h(\theta)\)</span>
-on the grid selected at <span class="math inline">\(\theta\)</span>,
-<span id="eq-grid-effect"></span> <span class="math display">\[
+<p>In Bock’s internal numerical differentiation <span class="citation"><a href="#ref-bock1981numerical">[1]</a>, <a href="#ref-albersmeyer2010adjoint">[2]</a></span> the nominal run is
+fully adaptive, and the selected step sizes are treated as constants of
+the differentiated scheme. For the result <span class="math inline">\(y_h(\theta)\)</span> on the grid selected at <span class="math inline">\(\theta\)</span>, <span id="eq-grid-effect"></span>
+<span class="math display">\[
   \frac{\mathrm{d} y_{h}}{\mathrm{d}\theta}
     = \frac{\partial y_{h}}{\partial \theta}
     + \sum_{k} \frac{\partial y_{h}}{\partial h_{k}}\,
       \frac{\mathrm{d} h_{k}}{\mathrm{d}\theta} , \tag{1}
-\]</span> it computes the first term. The grid effect, the sum, is <span class="math inline">\(O(\mathrm{tol})\)</span> and left out;
-differentiating the control law to obtain it makes the discrete adjoint
-inconsistent with the adjoint ODE <span class="citation"><a href="#ref-eberhard1999automatic">[3]</a>, <a href="#ref-alexe2009discrete">[4]</a></span>. Step sizes are smooth in
-<span class="math inline">\(\theta\)</span> within an acceptance region
-and jump where an accepted step turns rejected and the later grid
-shifts. Automatic differentiation of the control law misses these jumps,
-which dominate the grid effect, and returns the derivative of neither
-the exact solution nor the reported value.</p>
+\]</span> this approach computes the first term. The grid effect, given
+by the sum, is <span class="math inline">\(O(\mathrm{tol})\)</span> and
+is omitted. Computing it by differentiation of the control law makes the
+discrete adjoint inconsistent with the adjoint ODE <span class="citation"><a href="#ref-eberhard1999automatic">[3]</a>, <a href="#ref-alexe2009discrete">[4]</a></span> and does not capture the
+jumps of the grid where an accepted step becomes a rejected one.</p>
 </div>
 <div class="section level2">
 <h2 id="grids">Grids of the forward and reverse modes<a class="anchor" aria-label="anchor" href="#grids"></a>
 </h2>
 <p>Each mode returns the state it integrated and the derivative of the
 scheme that produced it.</p>
-<ul>
-<li>Forward, default <code>sensErrCon = TRUE</code>: the error norm is
-the maximum over the sensitivity columns, <a href="methods-forward.html#eq-wrms-sens">Forward (4)</a>, since their
-errors accumulate (as <code>CVodeSetSensErrCon</code>). The grid is
-finer and the values differ from a value run by <span class="math inline">\(O(\mathrm{tol})\)</span>.</li>
-<li>Reverse: the value pass is a value run, as the forward run of the
-CVODES adjoint is, so the gradient is the derivative of the scheme on
-the grid a value run takes, under <code>bdf</code> with the corrector
-equations solved.</li>
-<li>Forward with <code>sensErrCon = FALSE</code>: the decisions of a
-value run, taken on dual numbers. Rounding can part the two step
-sequences on a long stiff run.</li>
-</ul>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">mode</th>
+<th align="left">grid</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">forward, <code>sensErrCon = TRUE</code> (default)</td>
+<td align="left">error norm over state and sensitivities, <a href="methods-forward.html#eq-wrms-sens">Forward (4)</a>: finer, the
+values differ from a value run by <span class="math inline">\(O(\mathrm{tol})\)</span>
+</td>
+</tr>
+<tr class="even">
+<td align="left">forward, <code>sensErrCon = FALSE</code>
+</td>
+<td align="left">that of a value run, up to rounding</td>
+</tr>
+<tr class="odd">
+<td align="left">reverse</td>
+<td align="left">that of a value run</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="state-error">Unresolved linearized flow<a class="anchor" aria-label="anchor" href="#state-error"></a>
 </h2>
 <p>The step-map derivative is accurate where the step resolves the flow
-on the tangent modes; the state error measures only the state modes,
-weighted by the state magnitude. On a trajectory at rest (an undriven
-state at zero, a steady state) the corrector is exact, the error
-estimate is zero, the step grows by the maximum controller factor, and
-the adjoint is the exact derivative of a scheme far from the flow. For
-<span class="math inline">\(\dot x = -k x\)</span>, <span class="math inline">\(\dot y = k x - y\)</span> from <span class="math inline">\(x = y = 0\)</span> with outputs at <span class="math inline">\(0, 1, \ldots, 50\)</span>, the <code>bdf</code>
-value pass takes three steps and the derivative of <span class="math inline">\(\sum_o y(t_o)\)</span> in <span class="math inline">\(y(0)\)</span> is <span class="math inline">\(4.84\)</span>; the flow, returned by
-<code>refine</code>, gives <span class="math inline">\(1.58\)</span>.
-Internal numerical differentiation fails the same way for <span class="math inline">\(\dot x = p x\)</span> from <span class="math inline">\(x = 0\)</span> <span class="citation"><a href="#ref-albersmeyer2010adjoint">[2, Sec. 6.7.5]</a></span>, as does
-forward automatic differentiation through an adaptive solver whose
-controller norm omits the derivative parts <span class="citation"><a href="#ref-sapienza2024differentiable">[5]</a></span>.</p>
-<p>Related cases, resolved by <a href="#refine">refining the sweep</a>,
-not by the value pass:</p>
+on the tangent modes, while the error test of a value run measures only
+the state. On a trajectory at rest (an undriven state at zero, a steady
+state) the error estimate is zero, the step grows by the maximum
+controller factor, and the adjoint is the exact derivative of a scheme
+far from the flow. For <span class="math inline">\(\dot x = -k
+x\)</span>, <span class="math inline">\(\dot y = k x - y\)</span> from
+<span class="math inline">\(x = y = 0\)</span> with outputs at <span class="math inline">\(0, 1, \ldots, 50\)</span>, the <code>bdf</code>
+value pass requires three steps and the derivative of <span class="math inline">\(\sum_o y(t_o)\)</span> in <span class="math inline">\(y(0)\)</span> is <span class="math inline">\(4.84\)</span>; the derivative of the flow,
+returned by <code>refine</code>, is <span class="math inline">\(1.58\)</span>. Internal numerical differentiation
+fails in the same way for <span class="math inline">\(\dot x = p
+x\)</span> from <span class="math inline">\(x = 0\)</span> <span class="citation"><a href="#ref-albersmeyer2010adjoint">[2, Sec.
+6.7.5]</a></span>, as does forward automatic differentiation through an
+adaptive solver whose controller norm omits the derivative parts <span class="citation"><a href="#ref-sapienza2024differentiable">[5]</a></span>.</p>
+<p>The following related cases are resolved by <a href="#refine">refining the sweep</a>, not by the value pass:</p>
 <ul>
-<li>a state small against <span class="math inline">\(\mathtt{abstol}/\mathtt{reltol}\)</span>, a weaker
-effect of the same kind;</li>
-<li>a parameter the state does not see: in <span class="math inline">\(\dot x = -k x + \sin(100 t)\, u\)</span> at <span class="math inline">\(u = 0\)</span> the state is smooth while <span class="math inline">\(\partial x/\partial u\)</span> follows the fast
+<li>a state that is small compared with <span class="math inline">\(\mathtt{abstol}/\mathtt{reltol}\)</span>;</li>
+<li>a parameter whose influence is not visible in the state: in <span class="math inline">\(\dot x = -k x + \sin(100 t)\, u\)</span> at <span class="math inline">\(u = 0\)</span> the state is smooth while <span class="math inline">\(\partial x/\partial u\)</span> follows the fast
 forcing;</li>
-<li>a parameter entering only through an event value, which acts on the
-flow from that event on.</li>
+<li>a parameter entering only through an event value, which affects the
+flow from that event onward.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="refine">Refining the sweep<a class="anchor" aria-label="anchor" href="#refine"></a>
 </h2>
-<p><code>adjointControl(refine = TRUE)</code> holds each step of the
-sweep to the tolerances, on the stored trajectory, with the local error
-test of the CVODES backward problem <span class="citation"><a href="#ref-serban2005cvodes">[6]</a></span>, so a tolerance means the
-same for both. Step <span class="math inline">\(n\)</span> passes <span class="math inline">\(\lambda(t_n)\)</span> down and adds <span class="math inline">\(\Delta\bar\theta_n\)</span> to the running
-gradient <span class="math inline">\(\bar\theta(t_n)\)</span>, the sum
-from the end of the run down to <span class="math inline">\(t_n\)</span>. With <span class="math inline">\(\delta\)</span> the error estimate of the step
-adjoint, the step passes when <span id="eq-refine-test"></span> <span class="math display">\[
+<p><code>adjointControl(refine = TRUE)</code> enforces the tolerances in
+each step of the sweep, on the stored trajectory. The local error test
+is that of the CVODES backward problem <span class="citation"><a href="#ref-serban2005cvodes">[6]</a></span>, so that a tolerance has the
+same meaning in both. Step <span class="math inline">\(n\)</span>
+propagates <span class="math inline">\(\lambda(t_n)\)</span> backwards
+and adds <span class="math inline">\(\Delta\bar\theta_n\)</span> to the
+running gradient <span class="math inline">\(\bar\theta(t_n)\)</span>,
+the sum from the end of the run down to <span class="math inline">\(t_n\)</span>. With <span class="math inline">\(\delta\)</span> the error estimate of the step
+adjoint, the step is accepted when <span id="eq-refine-test"></span>
+<span class="math display">\[
   \begin{gathered}
   \max\Bigl(\bigl\|\delta\lambda(t_n)\bigr\|_{\mathrm{rms},\,w_\lambda},\;
              \bigl\|\delta\Delta\bar\theta_n\bigr\|_{\mathrm{rms},\,w_\theta}\Bigr)
@@ -206,68 +218,34 @@ adjoint, the step passes when <span id="eq-refine-test"></span> <span class="mat
 \mathtt{gradtol},
   \end{gathered} \tag{2}
 \]</span> in the norm of <a href="methods-stepping.html#eq-wrms">Stepping (8)</a>. The gradient term
-enters only with <code>gradtol</code>, an absolute tolerance, as CVODES
-holds the quadrature (<code>CVodeSetQuadErrConB</code>). The test is
-local: step errors add up over the sweep.</p>
-<p><strong>One-step methods.</strong> An <code>rb4</code> step returns
-<span class="math inline">\(X_6 + e\)</span>, the embedded solution plus
-the error term of the sixth solve. One more backward pass over the same
-stages and factorization, seeded on <span class="math inline">\(e\)</span> alone, estimates the error of the
-embedded adjoint. A step meeting <a href="#eq-refine-test">(2)</a> with
-it is kept; otherwise it is redone from the start state in <span class="math inline">\(m = 2, 4, \ldots, 1024\)</span> substeps, forward
-and back with the observations in each, comparing successive
-refinements. The difference <span class="math inline">\(d_m\)</span> is
-divided by Richardson’s factor <span class="math inline">\(\min\bigl(2^q
-- 1,\; \max(1,\, d_{m/2}/d_m - 1)\bigr)\)</span> only as far as two
-successive differences show the order <span class="math inline">\(q\)</span>, the first halving at face value.
-<code>tsit5</code>, without embedded adjoint, starts with the halving.
-<code>adjointControl(trace = TRUE)</code> reports the <span class="math inline">\(m\)</span> of every step in
-<code>$adjoint$substeps</code>.</p>
+is included only with <code>gradtol</code>, an absolute tolerance,
+corresponding to the error control of the quadrature in CVODES
+(<code>CVodeSetQuadErrConB</code>). The test is local: step errors
+accumulate over the sweep.</p>
+<p><strong>One-step methods.</strong> A step failing <a href="#eq-refine-test">(2)</a> is repeated from the start state in <span class="math inline">\(m = 2, 4, \ldots\)</span> substeps, forward and
+backward, with the error estimated from successive refinements.
+<code>rb4</code> has an embedded adjoint, so that a step that already
+satisfies the test is retained; <code>tsit5</code> has no embedded
+adjoint and starts with the halving.</p>
 <p><strong>Multistep methods.</strong> The Nordsieck array couples a
-<code>bdf</code> or <code>adams</code> step to the history at order one,
-so substeps would change what every later step reads. The refined sweep
-instead integrates the flow adjoint over each grid interval from the
-stored start state, passing only the state cotangent across grid points.
-Like the continuous adjoint of CVODES <span class="citation"><a href="#ref-serban2005cvodes">[6]</a></span>, the result, the flow
-derivative along the computed trajectory, is <span class="math inline">\(O(\mathrm{tol})\)</span> from the scheme
-derivative.</p>
-<p>The flow over an interval of length <span class="math inline">\(H\)</span> is extrapolated linearly implicit
-Euler, the scheme of SEULEX <span class="citation"><a href="#ref-hairer2010solving">[7, Sec. IV.9]</a></span>. Chain <span class="math inline">\(j\)</span> takes <span class="math inline">\(n_j =
-j\)</span> steps of <span class="math inline">\(h_j = H/n_j\)</span>,
-<span id="eq-lie-chain"></span> <span class="math display">\[
+step to the history, so that substeps would alter the input of every
+later step. The refined sweep instead integrates the flow adjoint over
+each grid interval from the stored start state and passes only the state
+cotangent across grid points. The flow over an interval of length <span class="math inline">\(H\)</span> is approximated by the extrapolated
+linearly implicit Euler method, the scheme of SEULEX <span class="citation"><a href="#ref-hairer2010solving">[7, Sec.
+IV.9]</a></span>: chain <span class="math inline">\(j\)</span> takes
+<span class="math inline">\(j\)</span> steps of <span class="math inline">\(h_j = H/j\)</span>, <span id="eq-lie-chain"></span> <span class="math display">\[
   \bigl(h_j^{-1} I - J_0\bigr)\, D_k = f(x_k, t_k), \qquad x_{k+1} = x_k
 + D_k, \tag{3}
-\]</span> with <span class="math inline">\(J_0\)</span> the Jacobian at
-the start of the interval or of a later interval of the same length, at
-most ten intervals back. As a W-method, consistent for any matrix in
-place of the Jacobian, a chain has an error expansion in powers of <span class="math inline">\(h_j\)</span>, and the Aitken-Neville tableau <span class="math inline">\(T_{j,k} = T_{j,k-1} + (T_{j,k-1} - T_{j-1,k-1}) /
-(n_j/n_{j-k} - 1)\)</span> raises the order by one per column. Chain
-<span class="math inline">\(j\)</span> costs <span class="math inline">\(n_j\)</span> right-hand sides, <span class="math inline">\(n_j\)</span> solves and one factorization of <span class="math inline">\(h_j^{-1} I - J_0\)</span>, which serves every
-interval of the same length on that <span class="math inline">\(J_0\)</span>.</p>
-<p><span class="math inline">\(T_{j,j}\)</span> is a fixed linear
-combination of the chain end states, so the tableau is built on the
-chain adjoints (start-state cotangent and interval gradient share), each
-swept back on the factorization of that chain. A step of <a href="#eq-lie-chain">(3)</a> passes <span class="math inline">\(\mu_k =
-(h_j^{-1} I - J_0)^{-\mathsf T} \lambda_{k+1}\)</span> to <span class="math inline">\(x_k\)</span> through <span class="math inline">\(J(x_k)^{\mathsf T} \mu_k\)</span> and to <span class="math inline">\(\theta\)</span> through <span class="math inline">\((\partial f/\partial\theta)(x_k)^{\mathsf T}
-\mu_k\)</span>; <span class="math inline">\(J_0\)</span> is a constant
-of the map. Several seed columns share the chains and the
-factorizations, the tableau holds the adjoints of all of them, and an
-interval passes when every column passes. <span class="math inline">\(e_j = T_{j,j} - T_{j,j-1}\)</span> estimates the
-error of <span class="math inline">\(T_{j,j-1}\)</span>; the returned
-<span class="math inline">\(T_{j,j}\)</span> has the error estimate
-<span class="math inline">\(e_j \min(1, e_j/e_{j-1})\)</span>, the rate
-of the last two differences applied one column on, as CVODES estimates
-the error of the solution it returns. The first column passing <a href="#eq-refine-test">(2)</a> is taken. An interval failing at the
-eighth column on a <span class="math inline">\(J_0\)</span> from a later
-interval is swept again on the Jacobian at the interval start, and
-halved if it fails there too. An observation inside an interval cuts it;
-the new piece starts from the state reached forward under the state
-error test.</p>
-<p><strong>Limits.</strong> A one-step step takes at most 1024 substeps,
-fewer where from <span class="math inline">\(m = 32\)</span> on a
-halving no longer shrinks the difference; a multistep interval is halved
-at most ten times. An error source the refinement does not reduce, such
-as a forcing far faster than the steps, leaves the estimate below the
+\]</span> with <span class="math inline">\(J_0\)</span> a Jacobian
+constant over the interval, and the Aitken-Neville extrapolation of the
+chain adjoints raises the order by one per chain until the interval
+satisfies <a href="#eq-refine-test">(2)</a>. An interval that fails is
+halved.</p>
+<p><code>adjointControl(trace = TRUE)</code> reports the substeps of
+every step in <code>$adjoint$substeps</code>. The number of halvings is
+limited. For an error source that the refinement does not reduce, such
+as a forcing far faster than the steps, the estimate underestimates the
 error.</p>
 </div>
 <div class="section level2">
@@ -287,26 +265,18 @@ x^h_{n+1}\bigr)
 - y_o\bigr)\Bigr], \tag{4}
 \]</span> with <span class="math inline">\(x^h_n\)</span> the stored
 states, <span class="math inline">\(\tilde\Phi_n\)</span> the accepted
-map of step <span class="math inline">\(n\)</span>, <span class="math inline">\(\lambda_{n+1}\)</span> the cotangent from the step
-above, <span class="math inline">\(y_o\)</span> the value returned at
-<span class="math inline">\(t_o\)</span>, and <span class="math inline">\(\tilde x(t_o)\)</span> the accepted map there: the
-dense output of the substep containing <span class="math inline">\(t_o\)</span>, or for a multistep interval the
-state at the cut at <span class="math inline">\(t_o\)</span>. A halved
-interval adds the cotangent-weighted defect of the left half against the
-midpoint the right half was linearized at. Value plus <span class="math inline">\(C\)</span> equals the functional of the
-differentiated trajectory up to terms quadratic in the defects.</p>
-<p>At an event the cotangent at the step end is zero; the jump passes
-the cotangent down as an observation at the stored pre-jump state, so <a href="#eq-value-correction">(4)</a> includes the defect of the state
-entering the jump. Post-jump rows and the initial state have no defect.
-For a linear model the accepted maps are linear and the sums telescope:
-value plus <span class="math inline">\(C\)</span> equals <span class="math inline">\(x_0^{\mathsf T}\bar x_0\)</span> to rounding, for
-every method, with or without halving; the tests use this identity.</p>
-<p>An unrefined step, such as an <code>rb4</code> step whose embedded
-adjoint passes, adds no defect. The corrected value is the value of the
-function whose gradient is returned, not necessarily closer to the exact
-objective: with every step substepped it moves a coarse value toward the
-converged one, and with substepped maps less accurate than the value
-pass (tight tolerances, smooth problems) it can move away by <span class="math inline">\(O(\mathrm{tol})\)</span>.</p>
+map of step <span class="math inline">\(n\)</span>, <span class="math inline">\(\lambda_{n+1}\)</span> the cotangent received from
+the subsequent step, <span class="math inline">\(y_o\)</span> the value
+returned at <span class="math inline">\(t_o\)</span>, and <span class="math inline">\(\tilde x(t_o)\)</span> the value of the accepted
+map at this time. The sum of the value and <span class="math inline">\(C\)</span> equals the functional of the
+differentiated trajectory up to terms quadratic in the defects; for a
+linear model it equals <span class="math inline">\(x_0^{\mathsf T}\bar
+x_0\)</span> up to rounding.</p>
+<p>The corrected value is the value of the function whose gradient is
+returned. It is not necessarily closer to the exact objective. If every
+step is substepped, the correction shifts a coarse value toward the
+converged one; at tight tolerances on smooth problems it can shift the
+value away by <span class="math inline">\(O(\mathrm{tol})\)</span>.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

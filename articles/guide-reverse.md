@@ -1,14 +1,14 @@
 # 4. Reverse mode
 
-Reverse mode returns the gradient of a functional of the trajectory in
+Reverse mode computes the gradient of a functional of the trajectory in
 one backward sweep, at a cost independent of the number of parameters.
 cppDE differentiates the discretization itself ([discrete
-adjoint](https://dmodverse.github.io/cppDE/articles/methods-reverse.md)):
-forward and reverse derivatives agree to the integration tolerance.
-`sensErrCon = FALSE` puts the forward mode on the step grid of the
-values as well; the two then agree to rounding under `adams` and up to
-the corrector iterations under `bdf`, whose sweep solves the corrector
-equations.
+adjoint](https://dmodverse.github.io/cppDE/articles/methods-reverse.md)),
+and forward and reverse derivatives agree to the integration tolerance.
+With `sensErrCon = FALSE`, the forward mode uses the step grid of the
+values as well. The two modes then agree to rounding under `adams` and
+up to the corrector iterations under `bdf`, whose sweep solves the
+corrector equations.
 
 ``` r
 
@@ -20,11 +20,11 @@ library(ggplot2)
 
 `derivMode` of
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
-selects the derivatives a model returns: `"forward"` (default) the
+selects the derivatives returned by a model: `"forward"` (default) the
 tangent, `"reverse"` the cotangent, `"forward-reverse"` the cotangent
-together with tangent and curvature, `"forward-forward"` (the same as
+together with tangent and curvature, `"forward-forward"` (equivalent to
 `deriv2 = TRUE`) the Hessian of every state. The chapter compares the
-reverse builds of the decay chain with a forward-forward build.
+reverse-mode models of the decay chain with a forward-forward model.
 
 ``` r
 
@@ -43,15 +43,16 @@ compile(fwd, rev, fr, fast, output = "guide4", cores = 2)
 
 ## Cotangents and gradients
 
-A reverse model takes a `cotangent` \\w\\ of shape \[time, state\] in
+A reverse-mode model accepts a `cotangent` \\w\\ of shape \[time,
+state\] in
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
 and returns `$cotangent`, the gradient
 
 \\\frac{\partial}{\partial \theta} \sum\_{t, i} w\_{t,i}\\ x_i(t)\\
 
-in the initial values and parameters \\\theta\\, one row each. A
-cotangent with a single non-zero entry gives one row of the sensitivity
-matrix.
+with respect to the initial values and parameters \\\theta\\, one row
+each. A cotangent with a single non-zero entry yields one row of the
+sensitivity matrix.
 
 ``` r
 
@@ -74,8 +75,9 @@ outR$cotangent[, 1] - solveODE(fwd, times, parms, sensErrCon = FALSE)$tangent[10
 #> -1.387779e-16 -8.326673e-17 -1.471359e-06  1.946064e-08
 ```
 
-A third dimension holds several seeds, swept back together on one
-forward pass; `$cotangent` then has one column per seed.
+A third dimension contains several seeds, which are propagated backward
+jointly after one forward pass; `$cotangent` then has one column per
+seed.
 
 ``` r
 
@@ -95,12 +97,12 @@ solveODE(rev, times, parms, cotangent = W)$cotangent
 
 For \\\mathcal{J} = \sum_t (B(t) - y_t)^2\\ the cotangent is \\\partial
 \mathcal{J} / \partial B(t) = 2\\(B(t) - y_t)\\. It depends on the
-solution, so the forward pass runs first: with `keepStore = TRUE` and no
-cotangent,
+solution, so the forward pass is performed first: with
+`keepStore = TRUE` and no cotangent,
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-returns the values and keeps the checkpoints as `$store`. A solve given
-the `store` at the same `times` and `parms` integrates nothing and runs
-the backward sweep alone.
+returns the values and stores the checkpoints as `$store`. A solve with
+this `store` at the same `times` and `parms` omits the integration and
+performs only the backward sweep.
 
 ``` r
 
@@ -118,10 +120,12 @@ cbind(reverse = grad[, 1], forward = 2 * colSums(res * outF$tangent[, "B", ]))
 #> k2 -74.692436 -74.69188
 ```
 
-A store may be reused for any number of cotangents and is freed at the
-next garbage collection, which does not count the checkpoint memory.
+A store can be reused for any number of cotangents and is freed by the
+garbage collection once no longer referenced. The garbage collection
+does not account for the checkpoint memory.
 [`releaseStore()`](https://dmodverse.github.io/cppDE/reference/releaseStore.md)
-frees it at once; a solve given a released store integrates again.
+frees it immediately; a solve with a released store repeats the
+integration.
 
 ``` r
 
@@ -130,20 +134,22 @@ releaseStore(first$store)
 
 ## Control of the backward sweep
 
-By default the sweep runs on the step grid of the forward pass. A grid
-that resolves the states need not resolve their derivatives: in \\\dot x
-= -k x + \sin(100\\ t)\\ q\\ at \\q = 0\\ the state is smooth while
-\\\partial x/\partial q\\ follows the fast forcing, and the exact
-gradient of \\\sum_t x(t)\\ in \\q\\ has a closed form. Tighter
-tolerances reduce the error of the sweep without removing it, since the
-states set the grid.
+By default the sweep uses the step grid of the forward pass. A grid that
+resolves the states does not necessarily resolve their derivatives: in
+\\\dot x = -k x + \sin(100\\ t)\\ q\\ at \\q = 0\\ the state is smooth
+while \\\partial x/\partial q\\ follows the fast forcing. Tighter
+tolerances reduce the error of the sweep without eliminating it, since
+the states determine the grid.
 [`adjointControl()`](https://dmodverse.github.io/cppDE/reference/adjointControl.md),
-passed as `adjoint`, sets the sweep: `refine = TRUE` holds each step to
-`reltol` and `abstol` and sweeps a failing step again in substeps,
+passed as `adjoint`, controls the sweep. `refine = TRUE` tests each step
+against `reltol` and `abstol` and repeats a failing step in substeps,
 `gradtol` adds an absolute tolerance on the contribution of each step to
 the gradient, and `trace = TRUE` returns the grid as `$adjoint` ([Grid
 and refinement of the
 sweep](https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.md)).
+
+The exact gradient of \\\sum_t x(t)\\ with respect to \\q\\ has a closed
+form:
 
 ``` r
 
@@ -165,10 +171,11 @@ c(steps = length(chk$adjoint$h), substeps = sum(chk$adjoint$substeps))
 #>       35     2104
 ```
 
-The refined sweep differentiates a slightly different trajectory than
-the one the forward pass computed. `$correction` is the first-order
-change of each seeded functional between the two, so value plus
-`correction` is the value whose gradient `$cotangent` is ([value
+The refined sweep differentiates a trajectory that deviates slightly
+from the one computed in the forward pass. `$correction` is the
+first-order change of each seeded functional between the two. The sum of
+value and `correction` is therefore the value whose gradient is
+`$cotangent` ([value
 correction](https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html#value-correction)).
 
 ``` r
@@ -177,9 +184,10 @@ chk$correction
 #> [1] 0.0001015525
 ```
 
-`$adjoint` holds `time` and `h` of every step of the sweep, the adjoint
-state `lambda` at each step start, and under `refine` the `substeps` and
-`failures` per step.
+`$adjoint` contains `time` and `h` of every step of the sweep and the
+adjoint state `lambda` at each step start. Under `refine` it also
+contains the `substeps` per step and, in `failures`, the number of steps
+that failed the test at the largest substep count.
 
 ``` r
 
@@ -196,14 +204,15 @@ ggplot(data.frame(time = chk$adjoint$time, substeps = chk$adjoint$substeps),
 `derivMode = "forward-reverse"` differentiates the sweep along the
 `tangent` ([forward over
 reverse](https://dmodverse.github.io/cppDE/articles/methods-forward-reverse.md)).
-Besides `$tangent` and `$cotangent` it returns `$curvature`, \[state and
-parameter, direction, seed\], the derivative of `$cotangent` along each
-tangent direction: under the default identity tangent, the Hessian of
-the seeded functional. A cotangent that depends on the solution, such as
-\\2\\(B - y)\\, passes the cotangent derivative along the tangent as the
-argument `curvature`, \[time, state, seed, direction\], here
-\\2\\\partial B / \partial \theta\\; without it the Hessian misses that
-term, the gradient not.
+In addition to `$tangent` and `$cotangent` it returns `$curvature`,
+\[state and parameter, direction, seed\], the derivative of `$cotangent`
+along each tangent direction. Under the default identity tangent, this
+is the Hessian of the seeded functional. For a cotangent that depends on
+the solution, such as \\2\\(B - y)\\, the derivative of the cotangent
+along the tangent is required as the argument `curvature`, \[time,
+state, seed, direction\], here \\2\\\partial B / \partial \theta\\.
+Without it, this term is missing from the Hessian, whereas the gradient
+is unaffected.
 
 ``` r
 
@@ -224,8 +233,8 @@ H
 #>    k2 -166.85170 -170.19226 -45.21335  678.74568
 ```
 
-The same Hessian from the forward-forward model, Gauss-Newton term plus
-residual term:
+The same Hessian is obtained from the forward-forward model as
+Gauss-Newton term plus residual term:
 
 ``` r
 
@@ -235,10 +244,10 @@ max(abs(H - H2))
 #> [1] 0.0004218381
 ```
 
-The first call computes residual and tangent, any cotangent serves
-there. `keepStore` is a reverse-only option, so a forward-reverse
-objective solves twice. A `tangent` of fewer columns gives
-Hessian-vector products, here the product with \\v = (0, 0, 1, -1)\\:
+The first call computes residual and tangent, for which any cotangent is
+sufficient; `keepStore` is available in reverse mode only. A `tangent`
+with fewer columns yields Hessian-vector products, here the product with
+\\v = (0, 0, 1, -1)\\:
 
 ``` r
 
@@ -253,10 +262,6 @@ cbind(Hv, H %*% v)
 #> k1   20.84939   20.84959
 #> k2 -723.95912 -723.95903
 ```
-
-`sensErrCon = TRUE` (default) includes the tangents in the error test of
-the forward pass; `FALSE` gives a step grid that does not depend on the
-directions.
 
 ## Choice of derivative mode
 

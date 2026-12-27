@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -115,16 +114,16 @@
 values, doses or parameters. <a href="../reference/solveODEBatch.html"><code>solveODEBatch()</code></a>
 solves all conditions of one model in one <code>.Call</code>, on OpenMP
 threads with dynamic scheduling and without the R API inside the
-parallel region. The results equal those of a serial
-<code><a href="../reference/solveODE.html">solveODE()</a></code> loop bit for bit, for any thread count.</p>
+parallel region. The results are bitwise identical to those of a serial
+<code><a href="../reference/solveODE.html">solveODE()</a></code> loop for any thread count.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="model-definition">Model definition<a class="anchor" aria-label="anchor" href="#model-definition"></a>
 </h2>
-<p>The decay chain, with forward sensitivities and in reverse mode,
-compiled into one shared object.</p>
+<p>The decay chain is compiled with forward sensitivities and in reverse
+mode into one shared object.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eqns</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="st">"-k1*A"</span>, B <span class="op">=</span> <span class="st">"k1*A - k2*B"</span><span class="op">)</span></span>
 <span><span class="va">parms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span>
@@ -139,14 +138,14 @@ compiled into one shared object.</p>
 </h2>
 <p><code>conditions</code> is a list of argument lists, one per
 condition. An element of a condition overrides the batch-wide argument
-of the same name: <code>times</code>, <code>parms</code>,
-<code>tangent</code>, <code>hessian</code>, <code>cotangent</code>,
-<code>curvature</code>, <code>fixed</code>, <code>forcings</code>, the
-tolerances and step limits, <code>keepStore</code>, <code>store</code>,
-<code>sensErrCon</code>, <code>adjoint</code>, <code>maxOrder</code> and
-<code>stald</code>, each as in <a href="../reference/solveODE.html"><code>solveODE()</code></a>. Here
-three initial amounts of <span class="math inline">\(A\)</span>, the
-last on a longer grid.</p>
+of the same name. Permitted elements are <code>times</code>,
+<code>parms</code>, <code>tangent</code>, <code>hessian</code>,
+<code>cotangent</code>, <code>curvature</code>, <code>fixed</code>,
+<code>forcings</code>, the tolerances and step limits,
+<code>keepStore</code>, <code>store</code>, <code>sensErrCon</code>,
+<code>adjoint</code>, <code>maxOrder</code> and <code>stald</code>, each
+as in <a href="../reference/solveODE.html"><code>solveODE()</code></a>.
+The example comprises three initial amounts of <span class="math inline">\(A\)</span>, the last on a longer grid.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conditions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  low  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>parms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">0.5</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -158,7 +157,8 @@ last on a longer grid.</p>
 <span><span class="co">#&gt; [1] "low"  "mid"  "high"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">batch</span>, <span class="st">"threads"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 2</span></span></code></pre></div>
-<p>Each element is a <code><a href="../reference/solveODE.html">solveODE()</a></code> result.</p>
+<p>Each element of the result has the structure of a
+<code><a href="../reference/solveODE.html">solveODE()</a></code> result.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">batch</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cn</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">batch</span><span class="op">[[</span><span class="va">cn</span><span class="op">]</span><span class="op">]</span>, <span class="st">"B"</span>, sens <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, condition <span class="op">=</span> <span class="va">cn</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -167,14 +167,14 @@ last on a longer grid.</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">long</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span>, color <span class="op">=</span> <span class="va">condition</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">"B"</span>, color <span class="op">=</span> <span class="st">"initial A"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-batches_files/figure-html/batch-plot-1.png" class="r-plt" alt="" width="100%"></p>
+<p><img src="guide-batches_files/figure-html/batch-plot-1.png" class="r-plt" alt="" width="75%"></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">serial</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">conditions</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cond</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">cond</span><span class="op">$</span><span class="va">times</span><span class="op">)</span><span class="op">)</span> <span class="va">times</span> <span class="kw">else</span> <span class="va">cond</span><span class="op">$</span><span class="va">times</span>, <span class="va">cond</span><span class="op">$</span><span class="va">parms</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">batch</span>, <span class="va">`[[`</span>, <span class="st">"tangent"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">serial</span>, <span class="va">`[[`</span>, <span class="st">"tangent"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p><code>fixed</code> restricts the sensitivities per call, without
-recompiling.</p>
+recompilation.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/dimnames.html" class="external-link">dimnames</a></span><span class="op">(</span><span class="fu"><a href="../reference/solveODEBatch.html">solveODEBatch</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">conditions</span>, times <span class="op">=</span> <span class="va">times</span>, fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">low</span><span class="op">$</span><span class="va">tangent</span><span class="op">)</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="co">#&gt; [1] "k1" "k2"</span></span></code></pre></div>
@@ -182,11 +182,11 @@ recompiling.</p>
 <div class="section level2">
 <h2 id="failed-conditions">Failed conditions<a class="anchor" aria-label="anchor" href="#failed-conditions"></a>
 </h2>
-<p>All conditions run, then <code>onFailure</code> decides:
+<p>All conditions are solved before <code>onFailure</code> is evaluated:
 <code>"stop"</code> (default) raises one error naming the failed
 conditions, <code>"warn"</code> and <code>"silent"</code> return the
-partial results. <code>$diagnostics</code> holds the return code of each
-condition.</p>
+partial results. <code>$diagnostics</code> contains the return code of
+each condition.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">limited</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ok  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>parms <span class="op">=</span> <span class="va">parms</span><span class="op">)</span>,</span>
 <span>                bad <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>parms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">1e8</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span>, maxsteps <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
@@ -198,16 +198,16 @@ condition.</p>
 <span><span class="co">#&gt;   0  -1</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">bad</span><span class="op">$</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">message</span></span>
 <span><span class="co">#&gt; [1] "Maximum number of steps exceeded (10)."</span></span></code></pre></div>
-<p><code>traceFile</code> writes the step trace of each condition, for a
-model built with <code>stepTrace = TRUE</code>.</p>
+<p>For a model generated with <code>stepTrace = TRUE</code>,
+<code>traceFile</code> writes the step trace of each condition.</p>
 </div>
 <div class="section level2">
 <h2 id="threads-and-blas">Threads and BLAS<a class="anchor" aria-label="anchor" href="#threads-and-blas"></a>
 </h2>
-<p><code>cores</code> sets the thread count. The default is the first of
-<code>getOption("cppDE.cores")</code>, <code>getOption("Ncpus")</code>
-and the number of physical cores that is set; <code>cores = 1</code>
-forces the serial loop.</p>
+<p><code>cores</code> specifies the thread count. The default is the
+first of <code>getOption("cppDE.cores")</code>,
+<code>getOption("Ncpus")</code> and the number of physical cores that is
+set; <code>cores = 1</code> enforces the serial loop.</p>
 <table class="table">
 <caption>Thread counts of a batch.</caption>
 <colgroup>
@@ -236,9 +236,10 @@ for fewer conditions (the team persists between calls)</td>
 </tr>
 </tbody>
 </table>
-<p><code>attr(, "threads")</code> reports the count used. <a href="../reference/batchAvailable.html"><code>batchAvailable()</code></a>
-reports whether a model solves batches in parallel: the batch entry
-point, OpenMP in cppDE and OpenMP in the shared object of the model.</p>
+<p><code>attr(, "threads")</code> reports the thread count used. <a href="../reference/batchAvailable.html"><code>batchAvailable()</code></a>
+reports whether a model solves batches in parallel, which requires the
+batch entry point, OpenMP in cppDE and OpenMP in the shared object of
+the model.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="../reference/batchAvailable.html">batchAvailable</a></span><span class="op">(</span><span class="va">chain</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      symbol      openmp modelOpenmp    parallel </span></span>
@@ -249,15 +250,16 @@ point, OpenMP in cppDE and OpenMP in the shared object of the model.</p>
 </h2>
 <p><a href="../reference/prepareBatch.html"><code>prepareBatch()</code></a>
 validates and converts the conditions once. <a href="../reference/solveBatch.html"><code>solveBatch()</code></a> then
-takes new numbers per condition, matched by position:
+accepts new numerical values per condition, matched by position:
 <code>parms</code>, <code>tangent</code>, <code>hessian</code>,
 <code>cotangent</code>, <code>curvature</code>, <code>adjoint</code> and
 <code>store</code>, each a list with one element per condition and of
-the prepared shape. Times, tolerances and every other argument need a
-new <code><a href="../reference/prepareBatch.html">prepareBatch()</a></code>, here also the grid of the third
-condition.</p>
-<p>A fit of <span class="math inline">\(k_1\)</span> and <span class="math inline">\(k_2\)</span>, shared by the three conditions, to
-noisy readings of <span class="math inline">\(B\)</span>:</p>
+the prepared shape. A change of the times, tolerances or any other
+argument requires a new <code><a href="../reference/prepareBatch.html">prepareBatch()</a></code>, here also for the
+grid of the third condition.</p>
+<p>The example estimates <span class="math inline">\(k_1\)</span> and
+<span class="math inline">\(k_2\)</span>, shared by the three
+conditions, from noisy measurements of <span class="math inline">\(B\)</span>:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">tdata</span> <span class="op">&lt;-</span> <span class="fl">0</span><span class="op">:</span><span class="fl">10</span></span>
@@ -284,11 +286,12 @@ noisy readings of <span class="math inline">\(B\)</span>:</p>
 <div class="section level2">
 <h2 id="reverse-mode-in-a-batch">Reverse mode in a batch<a class="anchor" aria-label="anchor" href="#reverse-mode-in-a-batch"></a>
 </h2>
-<p>A reverse-mode model takes one cotangent per condition. With
-<code>keepStore = TRUE</code> the forward passes keep their checkpoints;
-a prepared batch then runs the backward sweeps alone, from the stores
-and new cotangents. The gradient of the objective at the start values of
-the fit, from the residuals as cotangents:</p>
+<p>A reverse-mode model requires one cotangent per condition. With
+<code>keepStore = TRUE</code> the checkpoints of the forward passes are
+retained, and a prepared batch then performs only the backward sweeps
+from the stores and new cotangents. The gradient of the objective at the
+start values of the fit is computed with the cotangents given by the
+residuals:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">k0</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>k1 <span class="op">=</span> <span class="fl">1</span>, k2 <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="va">atK0</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">x0</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>parms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">k0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -304,8 +307,8 @@ the fit, from the residuals as cotangents:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu">objective</span><span class="op">(</span><span class="va">k0</span><span class="op">)</span>, <span class="st">"gradient"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         k1         k2 </span></span>
 <span><span class="co">#&gt;   1.058877 -50.678081</span></span></code></pre></div>
-<p>The two agree to the integration tolerance; <a href="guide-reverse.html">4. Reverse mode</a> describes stores and
-cotangents. Models from <a href="guide-cvode.html"><code>cvode()</code></a> have the same batch
+<p>The two gradients agree to the integration tolerance; <a href="guide-reverse.html">4. Reverse mode</a> describes stores and
+cotangents. Models from <a href="guide-cvode.html"><code>cvode()</code></a> provide the same batch
 entry.</p>
 <p><a href="guide-steady-states.html">← 5. Steady states</a> | <a href="guide-functions.html">7. Algebraic functions →</a></p>
 </div>

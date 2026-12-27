@@ -1,12 +1,11 @@
 # Prepare a Batch for Repeated Solving
 
-Validates and converts a set of conditions once, so that repeated solves
-with
+Validates and converts a set of conditions once. Repeated solves with
 [`solveBatch()`](https://dmodverse.github.io/cppDE/reference/solveBatch.md),
-an optimizer evaluating the same model at new parameters, only pass the
-numbers that changed.
+for instance in an optimization of the parameters, then pass only the
+changed values.
 [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md)
-repeats that work on every call.
+repeats the validation and conversion on every call.
 
 ## Usage
 
@@ -59,7 +58,7 @@ prepareBatch(
 
   Batch-wide `times` and `parms` as in
   [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md),
-  for the conditions that do not give their own. Default `NULL`.
+  for conditions without values of their own. Default `NULL`.
 
 - tangent:
 
@@ -69,27 +68,27 @@ prepareBatch(
 - hessian:
 
   Optional numeric array, the second derivative of the inputs; shapes in
-  Details. Needs a model with `attr(model, "deriv2")`. Default `NULL`:
-  the inputs are affine in \\\theta\\.
+  Details. Requires a model with `attr(model, "deriv2")`. Default
+  `NULL`: the inputs are affine in \\\theta\\.
 
 - fixed:
 
   Optional character vector, sensitivity names held fixed in this call,
   a subset of `attr(model, "dimNames")$sens`. Unlike `fixed` of
-  [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) it
-  changes without recompiling. Not with a full or partial `tangent`.
-  Default `NULL`.
+  [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md),
+  it can be changed without recompilation. Not available with a full or
+  partial `tangent`. Default `NULL`.
 
 - forcings:
 
   Named list of forcing data, one element per name in
   `attr(model, "forcings")`: a `data.frame` with columns `time` and
-  `value`, or a two-column matrix.
+  `value`, or a two-column matrix. The forcing names are declared in
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
-  and [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
-  take the forcing names, this argument the data. A forcing is the
-  monotone cubic Hermite interpolant (PCHIP) of the data points and
-  constant beyond the first and the last point, see
+  and [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md),
+  the data are supplied here. A forcing is the monotone cubic Hermite
+  interpolant (PCHIP) of the data points and constant beyond the first
+  and the last point, see
   [`forcingValues()`](https://dmodverse.github.io/cppDE/reference/forcingValues.md).
   Default `NULL`.
 
@@ -138,38 +137,39 @@ prepareBatch(
 
   Optional, `"forward-reverse"` only: the derivative of `cotangent`
   along the tangent, `[n_t, n_x, n_seed, n_s]`. For a cotangent that is
-  the gradient of a functional of the outputs, this is that functional's
-  Hessian applied to the output tangent. Default `NULL`: the cotangent
-  is constant in \\\theta\\.
+  the gradient of a functional of the outputs, this is the Hessian of
+  the functional applied to the output tangent. Default `NULL`: the
+  cotangent is constant in \\\theta\\.
 
 - keepStore:
 
   Logical, default `FALSE`. Return the checkpoints of a reverse solve as
-  `$store`, for a later solve to reuse through `store`. The `cotangent`
-  may then be omitted, and the solve returns the values alone. Only on a
+  `$store`, for reuse in a later solve through `store`. The `cotangent`
+  may then be omitted, and the solve returns only the values. Only on a
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
   model compiled with `derivMode = "reverse"`.
 
 - store:
 
   The `$store` of an earlier solve of the same model at the same `times`
-  and `parms`. The solve then integrates nothing and runs the backward
-  sweep alone. A store from a different point is an error. A store may
-  be reused any number of times. Default `NULL`.
+  and `parms`. The solve then performs only the backward sweep, without
+  a forward integration. A store from a different point is an error. A
+  store may be reused any number of times. Default `NULL`.
 
 - sensErrCon:
 
   Logical. Include the sensitivities, under
   `derivMode = "forward-reverse"` the tangents, in the error test and
-  the first step. Default `TRUE`. `FALSE` takes the steps and corrector
-  iterations of a value run, up to rounding: cheaper and less accurate,
-  the sensitivities are the derivative of the computed solution, as the
-  reverse mode of `"adams"` returns; that of `"bdf"` solves the
-  corrector equations instead. Under `"forward-reverse"` the step grid
-  does not depend on the directions of the tangent. Needs a model with
-  sensitivities, has no effect under `derivMode = "reverse"`; a
+  the first step. Default `TRUE`. With `FALSE`, the steps and corrector
+  iterations are those of a value run, up to rounding. This is cheaper
+  and less accurate. The sensitivities are then the derivative of the
+  computed solution, as in the reverse mode of `"adams"`; the reverse
+  mode of `"bdf"` solves the corrector equations instead. Under
+  `"forward-reverse"` the step grid then does not depend on the
+  directions of the tangent. Requires a model with sensitivities and has
+  no effect under `derivMode = "reverse"`; a
   [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
-  model takes `TRUE` only.
+  model accepts only `TRUE`.
 
 - adjoint:
 
@@ -182,8 +182,8 @@ prepareBatch(
 - maxOrder:
 
   Optional upper bound on the order of a multistep method, 1 to 5 for
-  `"bdf"` and 1 to 12 for `"adams"`. Default `NULL`, the method's own
-  maximum. An error on `"rb4"` and `"tsit5"`.
+  `"bdf"` and 1 to 12 for `"adams"`. Default `NULL`, the maximum of the
+  method. An error on `"rb4"` and `"tsit5"`.
 
 - stald:
 

@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,17 +110,18 @@
 
     
     
-<p><code><a href="../reference/cvode.html">cvode()</a></code> compiles a model against SUNDIALS CVODE/CVODES
-(<span class="math inline">\(\ge 6.0\)</span>) of the build host for the
-<code><a href="../reference/solveODE.html">solveODE()</a></code> interface of <code><a href="../reference/cppODE.html">cppODE()</a></code>. <a href="methods-overview.html#notation">Notation</a>; arguments
-<code>method</code>, <code>derivMode</code>, <code>asaCheckpoints</code>
-of <a href="../reference/cvode.html"><code>cvode()</code></a>,
+<p><code><a href="../reference/cvode.html">cvode()</a></code> provides SUNDIALS CVODES, the established
+implementation of BDF and Adams methods with forward and adjoint
+sensitivities, through the <code><a href="../reference/solveODE.html">solveODE()</a></code> interface of
+<code><a href="../reference/cppODE.html">cppODE()</a></code>. Symbols follow the <a href="methods-overview.html#notation">notation table</a>. The relevant
+arguments are <code>method</code>, <code>derivMode</code> and
+<code>asaCheckpoints</code> of <a href="../reference/cvode.html"><code>cvode()</code></a> and
 <code>gradtol</code> of <a href="../reference/adjointControl.html"><code>adjointControl()</code></a>.</p>
 <div class="section level2">
 <h2 id="comparison">Comparison with <code>cppODE()</code><a class="anchor" aria-label="anchor" href="#comparison"></a>
 </h2>
 <table class="table">
-<caption>The two ODE backends, with the same model arguments and
+<caption>The two ODE backends, which share the model arguments and
 <code><a href="../reference/solveODE.html">solveODE()</a></code>. JVP: Jacobian-vector product.</caption>
 <colgroup>
 <col width="21%">
@@ -165,11 +165,18 @@ of <a href="../reference/cvode.html"><code>cvode()</code></a>,
 <td align="left">continuous adjoint (CVODES ASA)</td>
 </tr>
 <tr class="odd">
+<td align="left"><code>sensErrCon</code></td>
+<td align="left">
+<code>TRUE</code> or <code>FALSE</code>
+</td>
+<td align="left"><code>TRUE</code></td>
+</tr>
+<tr class="even">
 <td align="left">second order</td>
 <td align="left">forward over forward, forward over reverse</td>
 <td align="left">none</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">reverse options</td>
 <td align="left">
 <code>keepStore</code>, <code>store</code>,
@@ -180,7 +187,7 @@ of <a href="../reference/cvode.html"><code>cvode()</code></a>,
 <code>adjointControl(gradtol = )</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">libraries</td>
 <td align="left">LAPACK; KLU optional</td>
 <td align="left">SUNDIALS <span class="math inline">\(\ge 6.0\)</span>;
@@ -192,22 +199,14 @@ KLU optional</td>
 <div class="section level2">
 <h2 id="shared-code-and-arguments">Shared code and arguments<a class="anchor" aria-label="anchor" href="#shared-code-and-arguments"></a>
 </h2>
-<p>Shared with <code><a href="../reference/cppODE.html">cppODE()</a></code>:</p>
+<p>The following components are shared with <code><a href="../reference/cppODE.html">cppODE()</a></code>:</p>
 <ul>
-<li>the code generator; <span class="math inline">\(J = \partial f /
-\partial x\)</span> formed on the <a href="methods-codegen.html#codegen">expression graph</a> and emitted
-with linear tables and loops;</li>
+<li>the code generator with <span class="math inline">\(J = \partial f /
+\partial x\)</span> from the <a href="methods-codegen.html#codegen">expression graph</a>, and the linear
+solvers, KLU or dense LAPACK;</li>
 <li>the arguments <code>events</code>, <code>forcings</code>,
-<code>rootfunc</code>, <code>fixed</code>, the returned object, and the
-column order, shapes (state-only, full, partial) and row names of
-<code>tangent</code> and <code>parms</code>;</li>
-<li>the chain rule <span class="math inline">\(S_\theta = S_p\,\partial
-p / \partial \theta\)</span> of <a href="methods-forward.html#eq-sensitivity-theta">Forward (2)</a>;</li>
-<li>the linear solver: KLU for <span class="math inline">\(n_x \ge
-8\)</span> and structural density of <span class="math inline">\(J\)</span> at most <span class="math inline">\(0.4\)</span> if SuiteSparse was found at install,
-dense LAPACK otherwise; <code>sparse = TRUE</code> requires KLU;</li>
-<li>PCHIP forcings, discontinuous event resets, root events at zero
-crossings of a user function.</li>
+<code>rootfunc</code>, <code>fixed</code> and the returned object;</li>
+<li>the shapes of <code>tangent</code> and the chain rule of <a href="methods-forward.html#eq-sensitivity-theta">Forward (2)</a>.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -216,16 +215,15 @@ crossings of a user function.</li>
 <p><strong>Sensitivity right-hand side.</strong> CVODES integrates <span id="eq-cvodes-sens"></span> <span class="math display">\[
   \dot S_k = J(x, p)\, S_k + \frac{\partial f}{\partial p_k},
   \qquad k = 1, \dots, n_p, \tag{1}
-\]</span> as one generated Jacobian-vector product of <span class="math inline">\(f\)</span> per direction <span class="math inline">\((S_k, \partial p/\partial\theta_k)\)</span>, in
-<code>double</code>, without <span class="math inline">\(J\)</span> and
-without tangent storage. <code><a href="../reference/cppODE.html">cppODE()</a></code> evaluates <span class="math inline">\(f\)</span> on dual-typed state, <a href="methods-forward.html#eq-sensitivity-p">Forward (1)</a>, for all
+\]</span> as one generated Jacobian-vector product of <span class="math inline">\(f\)</span> per direction <span class="math inline">\((S_k, \partial p/\partial\theta_k)\)</span>,
+without forming <span class="math inline">\(J\)</span>.
+<code><a href="../reference/cppODE.html">cppODE()</a></code> evaluates <span class="math inline">\(f\)</span>
+on a dual-typed state, <a href="methods-forward.html#eq-sensitivity-p">Forward (1)</a>, for all
 directions in one pass.</p>
-<p><strong>Methods.</strong> CVODE has only the multistep families (<a href="methods-stepping.html#stiffness-and-the-choice-of-method">stability</a>)
-and first-order sensitivities (no <code>deriv2 = TRUE</code>).</p>
-<p><strong>Events.</strong> Generated glue outside CVODES applies the
+<p><strong>Events.</strong> Generated code outside CVODES applies the
 first-order Heun transport <a href="methods-events.html#eq-fixed-heun">Events (2)</a> with the firing
-time <a href="methods-events.html#eq-dt-star-first">Events (4)</a>;
-CVODES re-initializes the sensitivities from it.</p>
+time <a href="methods-events.html#eq-dt-star-first">Events (4)</a>.
+CVODES re-initializes the sensitivities from the result.</p>
 </div>
 <div class="section level2">
 <h2 id="asa">Adjoint sensitivity analysis<a class="anchor" aria-label="anchor" href="#asa"></a>
@@ -233,64 +231,57 @@ CVODES re-initializes the sensitivities from it.</p>
 <p><code>cvode(..., derivMode = "reverse")</code> compiles the CVODES
 adjoint sensitivity analysis (ASA) instead of forward sensitivities and
 returns the <code>$cotangent</code> <a href="methods-reverse.html#eq-adjoint-contraction">Reverse (1)</a> of a
-native reverse solve, states first; the rest of the call, batch entry
-point included, is unchanged.</p>
+native reverse solve, with the states first. The remainder of the call,
+including the batch entry point, is unchanged.</p>
 <p><strong>Backward problem.</strong> CVODES integrates <a href="methods-reverse.html#eq-adjoint-ode">Reverse (2)</a> as a separate
-ODE <span class="citation"><a href="#ref-cao2003adjoint">[1]</a></span>,
-right-hand sides emitted as vector-Jacobian products of <span class="math inline">\(f\)</span> (<a href="methods-codegen.html#codegen">code generation</a>) without <span class="math inline">\(J\)</span>: <span id="eq-asa-system"></span> <span class="math display">\[
+ODE <span class="citation"><a href="#ref-cao2003adjoint">[1]</a></span>.
+The right-hand sides are generated as vector-Jacobian products of <span class="math inline">\(f\)</span> (<a href="methods-codegen.html#codegen">code generation</a>) without forming
+<span class="math inline">\(J\)</span>: <span id="eq-asa-system"></span>
+<span class="math display">\[
   \dot\lambda = -\left(\frac{\partial f}{\partial x}\right)^{\!\mathsf
 T}\!\lambda,
   \qquad
   \dot q = -\left(\frac{\partial f}{\partial p}\right)^{\!\mathsf
 T}\!\lambda, \tag{2}
-\]</span> the second the quadrature <a href="methods-reverse.html#eq-adjoint-quadrature">Reverse (5)</a> with
-<span class="math inline">\(q(T) = 0\)</span>. Both run from <span class="math inline">\(T\)</span> to <span class="math inline">\(t_0\)</span>, the minus signs canceling against
-the reversed limits, so <span class="math inline">\(\lambda(t_0)\)</span> and <span class="math inline">\(q(t_0)\)</span> are the state and parameter parts
-of the gradient. By default <span class="math inline">\(q\)</span> is
-outside the error test: gradient entries of very different scale would
-stall the backward step against <code>reltol</code> alone.
-<code>adjointControl(gradtol = )</code> adds it with
-<code>gradtol</code> as absolute tolerance, so the step size controls
+\]</span> where the second equation is the quadrature <a href="methods-reverse.html#eq-adjoint-quadrature">Reverse (5)</a> with
+<span class="math inline">\(q(T) = 0\)</span>. Both equations are
+integrated from <span class="math inline">\(T\)</span> to <span class="math inline">\(t_0\)</span>, and <span class="math inline">\(\lambda(t_0)\)</span> and <span class="math inline">\(q(t_0)\)</span> are the state and parameter parts
+of the gradient. The backward problem is solved by BDF at the tolerances
+of the call. By default, <span class="math inline">\(q\)</span> is
+excluded from the error test, since gradient entries of very different
+scales would stall the backward step if tested against
+<code>reltol</code> alone. <code>adjointControl(gradtol = )</code>
+includes <span class="math inline">\(q\)</span> with
+<code>gradtol</code> as absolute tolerance. The step size then controls
 the gradient error, as the <a href="methods-reverse-checks.html#refine">checked sweep</a> of the
-native mode does for discrete steps. The backward problem is a BDF solve
-at the tolerances and step budget of the call, with the forward linear
-solver (KLU for a sparse model) and the analytic Jacobian <span class="math inline">\(-J^{\mathsf T}\)</span>, formed from <span class="math inline">\(J\)</span> in the forward pattern.</p>
+native mode does for discrete steps.</p>
 <p><strong>Checkpoints.</strong> CVODES stores a checkpoint every
-<code>asaCheckpoints</code> accepted steps (default <span class="math inline">\(200\)</span>, trading memory against
-re-integration) and recovers <span class="math inline">\(x(t)\)</span>
-between checkpoints by re-integrating from the earlier one and
-interpolating. With interpolated states, the gradient is the derivative
-of no discretization performed, within <span class="math inline">\(O(\mathrm{tol})\)</span> of both the exact
-gradient and the derivative of the reported value.</p>
-<p><strong>Jumps at observations.</strong> <span class="math inline">\(\lambda\)</span> starts from the last cotangent
-row; at each earlier observation the sweep adds that row, the jump
-condition of <a href="methods-reverse.html#eq-adjoint-ode">Reverse
-(2)</a>. The problem restarts only at nonzero rows; at every output time
-it would reduce the method to first order at unobserved times.</p>
+<code>asaCheckpoints</code> accepted steps (default <span class="math inline">\(200\)</span>), a trade-off between memory and
+re-integration. Between checkpoints, <span class="math inline">\(x(t)\)</span> is recovered by re-integration from
+the earlier checkpoint and interpolation. Since the states are
+interpolated, the gradient is not the derivative of any discretization
+performed. It agrees with both the exact gradient and the derivative of
+the reported value to within <span class="math inline">\(O(\mathrm{tol})\)</span>.</p>
+<p><strong>Jumps at observations.</strong> <span class="math inline">\(\lambda\)</span> is initialized with the last
+cotangent row. At each earlier observation the corresponding row is
+added, which is the jump condition of <a href="methods-reverse.html#eq-adjoint-ode">Reverse (2)</a>.</p>
 <p><strong>Several cotangents.</strong> Cotangent columns share the
-checkpoints but need one backward integration each, where the native
-mode sweeps the stored checkpoints once per column.
-<code>keepStore</code>, <code>store</code> and the other
-<code><a href="../reference/adjointControl.html">adjointControl()</a></code> options have no counterpart: CVODES
-manages checkpoints and backward step size, and a continuous adjoint has
-no discrete steps with errors to estimate, weight or report.</p>
-<p><strong>Events.</strong> CVODES cannot be re-initialized within a
-recorded forward run, so a model with events is integrated in stretches
-between jumps (a single one without events), each stretch with a CVODES
-memory, checkpoints, root functions and linear solver, starting from the
-post-jump state. The sweep runs them last to first, each from the
-adjoint of the later one, with the jump transpose in between: for <span class="math inline">\(x^+ = R(x^-, p, t^{*})\)</span>, <span class="math inline">\(\lambda^- = (\partial_x R)^{\mathsf
-T}\lambda^+\)</span> and the gradient gains <span class="math inline">\((\partial_p R)^{\mathsf T}\lambda^+\)</span>, plus
-the terms of a firing time that moves with <span class="math inline">\(p\)</span> or, for a root <span class="math inline">\(h_e(x, t, p) = 0\)</span>, with the state, <span class="math inline">\(\delta t^{*} = -(\nabla_x h_e\,\delta x +
-\partial_p h_e\,\delta p)/\dot h_e\)</span>, as in <a href="methods-reverse-events.html#event-adjoint">the adjoint of an
-event</a> of the native mode. Root finding is off on a stretch before
-the sweep, since a root found again while CVODES recomputes the forward
-solution between checkpoints would label the stored data with that root
-time.</p>
-<p><strong>Restrictions.</strong> A reverse model has no forward
-sensitivities, and <code><a href="../reference/cvode.html">cvode()</a></code> has no second order; Hessians,
-or gradients consistent with the returned value, need the native
-backend.</p>
+checkpoints but require one backward integration each, whereas the
+native mode performs one sweep over the stored steps per column.</p>
+<p><strong>Events.</strong> A model with events is integrated in
+segments between the jumps. The sweep processes the segments in reverse
+order, each starting from the adjoint of the later one after application
+of the transposed jump. For <span class="math inline">\(x^+ = R(x^-, p,
+t^{*})\)</span>, the adjoint before the jump is <span class="math inline">\(\lambda^- = (\partial_x R)^{\mathsf
+T}\lambda^+\)</span>, and <span class="math inline">\((\partial_p
+R)^{\mathsf T}\lambda^+\)</span> is added to the gradient. Further terms
+arise from a firing time that depends on <span class="math inline">\(p\)</span> or, for a root event, on the state, as
+in <a href="methods-reverse-events.html#event-adjoint">the adjoint of an
+event</a> of the native mode.</p>
+<p><strong>Restrictions.</strong> A reverse model provides no forward
+sensitivities, and <code><a href="../reference/cvode.html">cvode()</a></code> provides no second-order
+derivatives. Hessians, or gradients consistent with the returned value,
+require the native backend.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

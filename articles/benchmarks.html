@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,44 +110,41 @@
 
     
     
-<p>The integrators of <code><a href="../reference/cppODE.html">cppODE()</a></code> and <code><a href="../reference/cvode.html">cvode()</a></code>
-(SUNDIALS CVODES) on <span class="math inline">\(43\)</span> problems.
-Both take right-hand side, Jacobian, events and linear solver from one
-expression graph; only the numerical cores differ. Results come from one
-saved run in <code>vignettes/articles/bench/</code>; the suite is in <a href="https://github.com/dModverse/cppDE/tree/master/benchmarks" class="external-link"><code>benchmarks/</code></a>.</p>
+<p>The integrators of <code><a href="../reference/cppODE.html">cppODE()</a></code> are compared with
+<code><a href="../reference/cvode.html">cvode()</a></code> (SUNDIALS CVODES) on <span class="math inline">\(43\)</span> problems. In both backends, the
+right-hand side, Jacobian, events and linear solver are derived from the
+same expressions; the numerical cores differ. All results originate from
+one saved run in <a href="https://github.com/dModverse/cppDE/tree/master/vignettes/articles/bench" class="external-link"><code>vignettes/articles/bench/</code></a>.</p>
 <div class="section level2">
 <h2 id="benchmark-setup">Benchmark setup<a class="anchor" aria-label="anchor" href="#benchmark-setup"></a>
 </h2>
 <ul>
 <li>
 <strong>Problems:</strong> <span class="math inline">\(33\)</span>
-models of the PEtab benchmark collection <span class="citation"><a href="#ref-hass2019benchmark">[1]</a>, <a href="#ref-schmiester2021petab">[2]</a></span> and <span class="math inline">\(10\)</span> classical test problems, <span class="math inline">\(n_x = 2\)</span> to <span class="math inline">\(504\)</span>.</li>
+models of the PEtab benchmark collection <span class="citation"><a href="#ref-hass2019benchmark">[1]</a>, <a href="#ref-schmiester2021petab">[2]</a></span> and <span class="math inline">\(10\)</span> classical test problems.</li>
 <li>
-<strong>Derivatives:</strong> forward sensitivities in up to <span class="math inline">\(M = 32\)</span> parameters, reverse on Lang and
-Chen (<span class="math inline">\(M \ge 120\)</span>);
-<code><a href="../reference/cppODE.html">cppODE()</a></code> by forward automatic differentiation,
-<code><a href="../reference/cvode.html">cvode()</a></code> by the CVODES sensitivity equations.</li>
+<strong>Derivatives:</strong> with respect to the estimated
+parameters in the ODE and estimated initial values, forward up to <span class="math inline">\(M = 32\)</span>, reverse on Lang and Chen (<span class="math inline">\(M \ge 120\)</span>).</li>
 <li>
-<strong>Solver:</strong> BDF/NDF, automatic linear solver, at <span class="math inline">\((\mathrm{rtol}, \mathrm{atol}) \in \{(10^{-4},
-10^{-6}),
-(10^{-7}, 10^{-9}), (10^{-10}, 10^{-12})\}\)</span>; shared output grid
-and initial values; no R calls during the solve.</li>
+<strong>Solver:</strong> BDF/NDF with automatic choice of the linear
+solver at <span class="math inline">\((\mathrm{rtol}, \mathrm{atol}) =
+(10^{-4}, 10^{-6})\)</span>, <span class="math inline">\((10^{-7},
+10^{-9})\)</span> and <span class="math inline">\((10^{-10},
+10^{-12})\)</span>.</li>
 <li>
-<strong>Timing:</strong> median of five batches of at least <span class="math inline">\(0.25\)</span> s, both backends of a problem in one
-single-core task on AMD EPYC 7513 nodes; ratios are geometric means over
-the tolerances.</li>
+<strong>Timing:</strong> median of five batches of at least <span class="math inline">\(0.25\)</span> s on one core (AMD EPYC 7513).
+Ratios are geometric means over the tolerances and, where they summarize
+several problems, over the problems.</li>
 <li>
-<strong>PEtab import:</strong> from SBML; a switch in time inside
-the simulated window becomes a time-triggered event with an
-undifferentiated switching time. Differentiated are the estimated
-parameters entering the ODE, initial values only if estimated.
-Trajectories start from the SBML initial values, without
-pre-equilibration.</li>
+<strong>PEtab models:</strong> a switch in time is an event with an
+undifferentiated switching time; no pre-equilibration.</li>
 </ul>
 <table class="table">
-<caption>Benchmark problems with their numbers of states <span class="math inline">\(n_x\)</span> and differentiated parameters <span class="math inline">\(M\)</span>. PEtab models are named by first author
-and year; † marks the classical test problems, van der Pol at <span class="math inline">\(\mu = 1000\)</span> and the one-dimensional
-Brusselator and FitzHugh-Nagumo systems on <span class="math inline">\(N\)</span> grid points.</caption>
+<caption>States <span class="math inline">\(n_x\)</span> and
+differentiated parameters <span class="math inline">\(M\)</span>. PEtab
+models are named by first author and year; † marks the classical test
+problems (van der Pol at <span class="math inline">\(\mu =
+1000\)</span>, Brusselator and FitzHugh-Nagumo on <span class="math inline">\(N\)</span> grid points).</caption>
 <colgroup>
 <col width="17%">
 <col width="7%">
@@ -344,135 +340,191 @@ Brusselator and FitzHugh-Nagumo systems on <span class="math inline">\(N\)</span
 <h2 id="comparison-with-cvodes">Comparison with CVODES<a class="anchor" aria-label="anchor" href="#comparison-with-cvodes"></a>
 </h2>
 <div class="figure">
-<img src="benchmarks_files/figure-html/speedup-1.png" class="r-plt" alt="Head-to-head ratio of the two backends, one marker per problem and mode; above the line `cppODE()` is faster. The plain solve is placed at the $M$ of the matching sensitivity run." width="100%"><p class="caption">
-Head-to-head ratio of the two backends, one marker per problem and mode;
-above the line <code><a href="../reference/cppODE.html">cppODE()</a></code> is faster. The plain solve is
-placed at the <span class="math inline">\(M\)</span> of the matching
-sensitivity run.
+<img src="benchmarks_files/figure-html/speedup-1.png" class="r-plt" alt="Time ratio of the two backends, one marker per problem and mode; above the line `cppODE()` is faster. A plain solve sits at the $M$ of the sensitivity run of the same problem." width="85%"><p class="caption">
+Time ratio of the two backends, one marker per problem and mode; above
+the line <code><a href="../reference/cppODE.html">cppODE()</a></code> is faster. A plain solve sits at the
+<span class="math inline">\(M\)</span> of the sensitivity run of the
+same problem.
 </p>
 </div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">solve</th>
+<th align="right">problems</th>
+<th align="right">
+<code><a href="../reference/cppODE.html">cppODE()</a></code> faster</th>
+<th align="right">mean ratio</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">without sensitivities</td>
+<td align="right">43</td>
+<td align="right">39</td>
+<td align="right">1.13</td>
+</tr>
+<tr class="even">
+<td align="left">with sensitivities</td>
+<td align="right">41</td>
+<td align="right">38</td>
+<td align="right">1.44</td>
+</tr>
+<tr class="odd">
+<td align="left"><span class="math inline">\(M \le 3\)</span></td>
+<td align="right">9</td>
+<td align="right">7</td>
+<td align="right">1.24</td>
+</tr>
+<tr class="even">
+<td align="left"><span class="math inline">\(4 \le M \le
+12\)</span></td>
+<td align="right">14</td>
+<td align="right">13</td>
+<td align="right">1.36</td>
+</tr>
+<tr class="odd">
+<td align="left"><span class="math inline">\(13 \le M \le
+32\)</span></td>
+<td align="right">18</td>
+<td align="right">18</td>
+<td align="right">1.63</td>
+</tr>
+</tbody>
+</table>
 <ul>
 <li>
-<strong>Plain solves:</strong> <code><a href="../reference/cppODE.html">cppODE()</a></code> is faster on
-<span class="math inline">\(39\)</span> of <span class="math inline">\(43\)</span> problems, by a geometric mean over the
-problems of <span class="math inline">\(1.13\)</span> (step ratio <span class="math inline">\(1.03\)</span>, right-hand-side evaluations <span class="math inline">\(1.06\)</span>). The model functions are inlined
-into the stepper; CVODE calls them through function pointers and
-dispatches vector operations through the <code>N_Vector</code>
-table.</li>
+<strong>Without sensitivities</strong>, both backends require nearly
+the same number of steps (ratio <span class="math inline">\(1.03\)</span>).</li>
 <li>
-<strong>Forward sensitivities:</strong> <code><a href="../reference/cppODE.html">cppODE()</a></code> is
-faster on <span class="math inline">\(38\)</span> of <span class="math inline">\(41\)</span> problems, by <span class="math inline">\(1.44\)</span>; Chen and Lang (<span class="math inline">\(M \ge 120\)</span>) take the adjoint, see <a href="#gradient-cost">Gradient cost</a>. By <span class="math inline">\(M\)</span>: <span class="math inline">\(1.24\)</span> for <span class="math inline">\(M
-\le 3\)</span>, <span class="math inline">\(1.36\)</span> for <span class="math inline">\(4 \le M \le 12\)</span>, <span class="math inline">\(1.63\)</span> for <span class="math inline">\(13
-\le M \le 32\)</span>. CVODES evaluates one Jacobian-vector product per
-parameter, <code><a href="../reference/cppODE.html">cppODE()</a></code> one dual evaluation of <span class="math inline">\(f\)</span> with all <span class="math inline">\(M\)</span> tangents (about one eleventh of the
-right-hand-side evaluations). The dual cost per state component does not
-depend on <span class="math inline">\(M\)</span>; the three slower
-problems are Salazar-Cavazos (<span class="math inline">\(n_x =
-75\)</span>, <span class="math inline">\(M = 6\)</span>, <span class="math inline">\(0.66\)</span>) and the Brusselator at <span class="math inline">\(N = 24\)</span> and <span class="math inline">\(64\)</span> (<span class="math inline">\(M =
-3\)</span>).</li>
+<strong>With sensitivities</strong>, CVODES evaluates one
+Jacobian-vector product per parameter, <code><a href="../reference/cppODE.html">cppODE()</a></code> one dual
+evaluation of <span class="math inline">\(f\)</span> with all <span class="math inline">\(M\)</span> tangents.</li>
+<li>
+<code><a href="../reference/cvode.html">cvode()</a></code> is faster with sensitivities on Salazar-Cavazos
+and both Brusselators.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="gradient-cost">Gradient cost<a class="anchor" aria-label="anchor" href="#gradient-cost"></a>
 </h2>
 <div class="figure">
-<img src="benchmarks_files/figure-html/gradient-1.png" class="r-plt" alt="Cost of one gradient by forward sensitivities in units of the plain solve of the same problem and backend, with least-squares lines." width="100%"><p class="caption">
+<img src="benchmarks_files/figure-html/gradient-1.png" class="r-plt" alt="Cost of one gradient by forward sensitivities in units of the plain solve of the same problem and backend. The curves are linear in $M$, fitted by least squares." width="85%"><p class="caption">
 Cost of one gradient by forward sensitivities in units of the plain
-solve of the same problem and backend, with least-squares lines.
+solve of the same problem and backend. The curves are linear in <span class="math inline">\(M\)</span>, fitted by least squares.
 </p>
 </div>
-<p>In units of a plain solve, a forward-sensitivity gradient costs <span class="math inline">\(1.4 + 0.52\,M\)</span> with <code><a href="../reference/cppODE.html">cppODE()</a></code>
-and <span class="math inline">\(1.2 + 0.78\,M\)</span> with CVODES
-(<span class="math inline">\(80\)</span> and <span class="math inline">\(119\)</span> at <span class="math inline">\(M =
-152\)</span>). The <a href="methods-reverse.html">discrete adjoint</a>
-costs <span class="math inline">\(3.6\)</span> on Chen and <span class="math inline">\(4.3\)</span> on Lang, independent of <span class="math inline">\(M\)</span>; the <a href="methods-cvode.html#asa">CVODES adjoint</a> costs <span class="math inline">\(29\)</span> on Lang, <span class="math inline">\(7.6\)</span> to <span class="math inline">\(12.1\)</span> times the discrete adjoint time.</p>
+<p>The table lists the cost of one gradient in units of the plain
+solve:</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">gradient</th>
+<th align="left"><code><a href="../reference/cppODE.html">cppODE()</a></code></th>
+<th align="left"><code><a href="../reference/cvode.html">cvode()</a></code></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">forward sensitivities, fitted</td>
+<td align="left"><span class="math inline">\(1.4 + 0.52\,M\)</span></td>
+<td align="left"><span class="math inline">\(1.2 + 0.78\,M\)</span></td>
+</tr>
+<tr class="even">
+<td align="left">adjoint, Lang (<span class="math inline">\(M =
+164\)</span>)</td>
+<td align="left"><span class="math inline">\(4.3\)</span></td>
+<td align="left"><span class="math inline">\(29\)</span></td>
+</tr>
+<tr class="odd">
+<td align="left">adjoint, Chen (<span class="math inline">\(M =
+152\)</span>)</td>
+<td align="left"><span class="math inline">\(3.6\)</span></td>
+<td align="left">no result</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="../reference/cppODE.html">cppODE()</a></code> uses the <a href="methods-reverse.html">discrete adjoint</a>, <code><a href="../reference/cvode.html">cvode()</a></code>
+the <a href="methods-cvode.html#asa">CVODES adjoint</a>.</p>
 <div class="figure">
-<img src="benchmarks_files/figure-html/adjoint-1.png" class="r-plt" alt="Time of one gradient by the CVODES adjoint over the time by the discrete adjoint, per model and tolerance; right of the line the discrete adjoint is faster." width="100%"><p class="caption">
-Time of one gradient by the CVODES adjoint over the time by the discrete
-adjoint, per model and tolerance; right of the line the discrete adjoint
-is faster.
+<img src="benchmarks_files/figure-html/adjoint-1.png" class="r-plt" alt="Time of the CVODES adjoint over the time of the discrete adjoint, per model and tolerance; right of the line the discrete adjoint is faster." width="85%"><p class="caption">
+Time of the CVODES adjoint over the time of the discrete adjoint, per
+model and tolerance; right of the line the discrete adjoint is faster.
 </p>
 </div>
-<p>On the six models with <span class="math inline">\(M \ge 40\)</span>
-(one core each), CVODES succeeds on four, with adjoint time ratios <span class="math inline">\(7.5\)</span> to <span class="math inline">\(14.2\)</span> on Lang, Lucarelli and Raimúndez and
-<span class="math inline">\(1.3\)</span> to <span class="math inline">\(1.7\)</span> on Zheng (<span class="math inline">\(n_x = 15\)</span>, about a millisecond per solve).
-The discrete adjoint reuses the forward steps; CVODES chooses new
-backward steps and recomputes the forward state between checkpoints. At
-<span class="math inline">\(\mathrm{rtol} = 10^{-10}\)</span> both
-gradients deviate from the reference by <span class="math inline">\(10^{-10}\)</span> to <span class="math inline">\(5
-\cdot 10^{-7}\)</span>.</p>
+<p>The figure shows the models with <span class="math inline">\(M \ge
+40\)</span> for which both adjoints yield results. The discrete adjoint
+is <span class="math inline">\(7.5\)</span> to <span class="math inline">\(14.2\)</span> times faster on Lang, Lucarelli and
+Raimúndez and <span class="math inline">\(1.3\)</span> to <span class="math inline">\(1.7\)</span> times on Zheng. The discrete adjoint
+reuses the forward steps, whereas CVODES selects new steps in the
+backward integration and recomputes the forward state between
+checkpoints.</p>
 </div>
 <div class="section level2">
 <h2 id="second-order-derivatives">Second-order derivatives<a class="anchor" aria-label="anchor" href="#second-order-derivatives"></a>
 </h2>
 <div class="figure">
-<img src="benchmarks_files/figure-html/hessian-1.png" class="r-plt" alt="Cost of one Hessian of the summed outputs in units of the plain solve. The lines are power laws fitted in log-log over $M &gt; 1$." width="100%"><p class="caption">
+<img src="benchmarks_files/figure-html/hessian-1.png" class="r-plt" alt="Cost of one Hessian of the summed outputs in units of the plain solve. The lines are power laws fitted over $M &gt; 1$." width="85%"><p class="caption">
 Cost of one Hessian of the summed outputs in units of the plain solve.
-The lines are power laws fitted in log-log over <span class="math inline">\(M &gt; 1\)</span>.
+The lines are power laws fitted over <span class="math inline">\(M &gt;
+1\)</span>.
 </p>
 </div>
-<p>Hessian of the summed outputs, <code><a href="../reference/cppODE.html">cppODE()</a></code> only, <span class="math inline">\(n_x \le 30\)</span>: <a href="methods-forward-reverse.html">forward over reverse</a> up to <span class="math inline">\(32\)</span> directions, forward over forward up to
-<span class="math inline">\(10\)</span> states and <span class="math inline">\(10\)</span> directions. Cost exponents are <span class="math inline">\(2.1\)</span> (forward over forward) and <span class="math inline">\(1.1\)</span> (forward over reverse); forward over
-reverse breaks even between <span class="math inline">\(M = 3\)</span>
-and <span class="math inline">\(M = 6\)</span> and is <span class="math inline">\(1.6\)</span> times faster at <span class="math inline">\(M = 6\)</span>, <span class="math inline">\(2.4\)</span> to <span class="math inline">\(8.6\)</span> at <span class="math inline">\(M = 9,
-10\)</span>. At <span class="math inline">\(\mathrm{rtol} =
-10^{-10}\)</span> the median deviation from the forward-over-forward
-reference Hessian is <span class="math inline">\(9.4 \cdot
-10^{-10}\)</span> (forward over forward) and <span class="math inline">\(7.7 \cdot 10^{-10}\)</span> (forward over
-reverse).</p>
+<p>Second-order derivatives are available in <code><a href="../reference/cppODE.html">cppODE()</a></code> only.
+The runs cover models with <span class="math inline">\(n_x \le
+30\)</span>; forward over forward is limited to models with up to <span class="math inline">\(10\)</span> states and <span class="math inline">\(10\)</span> parameters.</p>
+<ul>
+<li>The cost of <a href="methods-forward-reverse.html">forward over
+reverse</a> increases approximately linearly in <span class="math inline">\(M\)</span>, that of forward over forward
+quadratically.</li>
+<li>Forward over reverse is slower up to <span class="math inline">\(M =
+3\)</span> and faster from <span class="math inline">\(M = 6\)</span>:
+by <span class="math inline">\(1.6\)</span> at <span class="math inline">\(M = 6\)</span> and by <span class="math inline">\(2.4\)</span> to <span class="math inline">\(8.6\)</span> at <span class="math inline">\(M =
+9\)</span> and <span class="math inline">\(10\)</span>.</li>
+<li>Both modes attain the same accuracy: at <span class="math inline">\(\mathrm{rtol} = 10^{-10}\)</span> the median
+deviation from the reference Hessian is <span class="math inline">\(9.4
+\cdot 10^{-10}\)</span> (forward over forward) and <span class="math inline">\(7.7 \cdot 10^{-10}\)</span> (forward over
+reverse).</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="sparse-linear-solver">Sparse linear solver<a class="anchor" aria-label="anchor" href="#sparse-linear-solver"></a>
 </h2>
 <div class="figure">
-<img src="benchmarks_files/figure-html/sparse-1.png" class="r-plt" alt="Gain of the sparse over the dense linear solver, one marker per model and backend." width="65%"><p class="caption">
-Gain of the sparse over the dense linear solver, one marker per model
-and backend.
+<img src="benchmarks_files/figure-html/sparse-1.png" class="r-plt" alt="Time with the dense over time with the sparse linear solver, one marker per model and backend; above the line sparse is faster." width="85%"><p class="caption">
+Time with the dense over time with the sparse linear solver, one marker
+per model and backend; above the line sparse is faster.
 </p>
 </div>
-<p>On seventeen models with the linear solver pinned, sparse gains <span class="math inline">\(0.94\)</span> to <span class="math inline">\(1.28\)</span> with <code><a href="../reference/cppODE.html">cppODE()</a></code> and <span class="math inline">\(1.08\)</span> to <span class="math inline">\(1.75\)</span> with CVODE up to <span class="math inline">\(n_x = 36\)</span>, <span class="math inline">\(1.5\)</span> to <span class="math inline">\(3.8\)</span> from <span class="math inline">\(n_x
-= 48\)</span> to <span class="math inline">\(128\)</span> and <span class="math inline">\(8\)</span> at <span class="math inline">\(n_x =
-504\)</span>; the automatic selection chose sparse in every case.</p>
+<p>Seventeen models were solved with both linear solvers. Up to <span class="math inline">\(n_x = 36\)</span>, the choice has little effect on
+the solve time of <code><a href="../reference/cppODE.html">cppODE()</a></code> (ratio <span class="math inline">\(0.94\)</span> to <span class="math inline">\(1.28\)</span>). The sparse solver is faster by a
+factor of <span class="math inline">\(1.5\)</span> to <span class="math inline">\(3.8\)</span> for <span class="math inline">\(n_x =
+48\)</span> to <span class="math inline">\(128\)</span> and of <span class="math inline">\(8\)</span> at <span class="math inline">\(n_x =
+504\)</span>. The automatic choice selected the sparse solver for all of
+these models.</p>
 </div>
 <div class="section level2">
 <h2 id="accuracy-against-a-reference">Accuracy against a reference<a class="anchor" aria-label="anchor" href="#accuracy-against-a-reference"></a>
 </h2>
-<p>Error: largest deviation of a state from a CVODE reference (<span class="math inline">\(\mathrm{atol} = 10^{-14}\)</span>, <span class="math inline">\(\mathrm{rtol} = 10^{-12}\)</span>) over the
-largest reference value of the state. The median error ratio
-<code><a href="../reference/cppODE.html">cppODE()</a></code>/CVODE is <span class="math inline">\(1.00\)</span>
-without sensitivities (central <span class="math inline">\(90\,\%\)</span>: <span class="math inline">\(0.22\)</span> to <span class="math inline">\(2.45\)</span>) and <span class="math inline">\(0.88\)</span> with (<span class="math inline">\(0.21\)</span> to <span class="math inline">\(2.98\)</span>). The CVODE reference favors
-CVODE.</p>
-<div class="wide">
+<p>The error is defined as the largest deviation of a state from a
+reference solution computed by CVODE (<span class="math inline">\(\mathrm{rtol} = 10^{-12}\)</span>, <span class="math inline">\(\mathrm{atol} = 10^{-14}\)</span>), divided by the
+largest reference value of the state. At equal tolerances the two
+backends are equally accurate: the median error ratio
+<code><a href="../reference/cppODE.html">cppODE()</a></code>/<code><a href="../reference/cvode.html">cvode()</a></code> is <span class="math inline">\(1.00\)</span> without sensitivities and <span class="math inline">\(0.88\)</span> with.</p>
 <div class="figure">
-<img src="benchmarks_files/figure-html/work-precision-1.png" class="r-plt" alt="Work-precision of the plain solves, one panel per problem: scaled error against time per solve at the three tolerances; down and to the left is better." width="100%"><p class="caption">
-Work-precision of the plain solves, one panel per problem: scaled error
-against time per solve at the three tolerances; down and to the left is
-better.
+<img src="benchmarks_files/figure-html/work-precision-1.png" class="r-plt" alt="Scaled error against time per solve at the three tolerances, without sensitivities, with $n_x$ in parentheses; down and to the left is better. Sorted by $n_x$, the panels are the smallest, the largest and evenly spaced problems in between: six of the PEtab models, three of the classical stiff problems (†)." width="100%"><p class="caption">
+Scaled error against time per solve at the three tolerances, without
+sensitivities, with <span class="math inline">\(n_x\)</span> in
+parentheses; down and to the left is better. Sorted by <span class="math inline">\(n_x\)</span>, the panels are the smallest, the
+largest and evenly spaced problems in between: six of the PEtab models,
+three of the classical stiff problems (†).
 </p>
 </div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="failed-runs">Failed runs<a class="anchor" aria-label="anchor" href="#failed-runs"></a>
-</h2>
-<p>None of the <span class="math inline">\(1080\)</span> cells
-failed.</p>
 </div>
 <div class="section level2">
 <h2 id="running-the-suite">Running the suite<a class="anchor" aria-label="anchor" href="#running-the-suite"></a>
 </h2>
-<p>The suite fetches the PEtab collection once and runs in three tiers
-of increasing coverage. A full run takes hours on one machine, and about
-twenty minutes on a SLURM cluster with one task per problem and
-mode:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/fetch-models.R</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/run-benchmarks.R <span class="at">--tier</span> full <span class="at">--modes</span> nosens,sens1,sens2</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/run-on-cluster.R <span class="at">--submit</span> <span class="at">--machine</span> you@helix <span class="at">--split</span> cell <span class="dt">\</span></span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">--cores</span> 1 <span class="at">--bench-cores</span> 1 <span class="at">--mem-per-core</span> 8 <span class="at">--walltime</span> 01:00:00</span></code></pre></div>
-<p>A run writes <code>results.csv</code>, a README with configuration
-and tables, and the figures to
-<code>benchmarks/results/&lt;timestamp&gt;/</code>; options and cluster
-runs are in the README of <code>benchmarks/</code>.</p>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="ex">Rscript</span> benchmarks/run-benchmarks.R <span class="at">--tier</span> full <span class="at">--modes</span> nosens,sens1,sens2</span></code></pre></div>
+<p>A run writes <code>results.csv</code> and the figures to
+<code>benchmarks/results/&lt;timestamp&gt;/</code>. Tiers, options and
+cluster runs are documented in the <a href="https://github.com/dModverse/cppDE/tree/master/benchmarks" class="external-link">README</a>.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

@@ -1,37 +1,31 @@
 # Benchmarks
 
 The integrators of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) are
+compared with
 [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
-(SUNDIALS CVODES) on \\43\\ problems. Both take right-hand side,
-Jacobian, events and linear solver from one expression graph; only the
-numerical cores differ. Results come from one saved run in
-`vignettes/articles/bench/`; the suite is in
-[`benchmarks/`](https://github.com/dModverse/cppDE/tree/master/benchmarks).
+(SUNDIALS CVODES) on \\43\\ problems. In both backends, the right-hand
+side, Jacobian, events and linear solver are derived from the same
+expressions; the numerical cores differ. All results originate from one
+saved run in
+[`vignettes/articles/bench/`](https://github.com/dModverse/cppDE/tree/master/vignettes/articles/bench).
 
 ## Benchmark setup
 
 - **Problems:** \\33\\ models of the PEtab benchmark collection
   [\[1\]](#ref-hass2019benchmark), [\[2\]](#ref-schmiester2021petab) and
-  \\10\\ classical test problems, \\n_x = 2\\ to \\504\\.
-- **Derivatives:** forward sensitivities in up to \\M = 32\\ parameters,
-  reverse on Lang and Chen (\\M \ge 120\\);
-  [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) by
-  forward automatic differentiation,
-  [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) by
-  the CVODES sensitivity equations.
-- **Solver:** BDF/NDF, automatic linear solver, at \\(\mathrm{rtol},
-  \mathrm{atol}) \in \\(10^{-4}, 10^{-6}), (10^{-7}, 10^{-9}),
-  (10^{-10}, 10^{-12})\\\\; shared output grid and initial values; no R
-  calls during the solve.
-- **Timing:** median of five batches of at least \\0.25\\ s, both
-  backends of a problem in one single-core task on AMD EPYC 7513 nodes;
-  ratios are geometric means over the tolerances.
-- **PEtab import:** from SBML; a switch in time inside the simulated
-  window becomes a time-triggered event with an undifferentiated
-  switching time. Differentiated are the estimated parameters entering
-  the ODE, initial values only if estimated. Trajectories start from the
-  SBML initial values, without pre-equilibration.
+  \\10\\ classical test problems.
+- **Derivatives:** with respect to the estimated parameters in the ODE
+  and estimated initial values, forward up to \\M = 32\\, reverse on
+  Lang and Chen (\\M \ge 120\\).
+- **Solver:** BDF/NDF with automatic choice of the linear solver at
+  \\(\mathrm{rtol}, \mathrm{atol}) = (10^{-4}, 10^{-6})\\, \\(10^{-7},
+  10^{-9})\\ and \\(10^{-10}, 10^{-12})\\.
+- **Timing:** median of five batches of at least \\0.25\\ s on one core
+  (AMD EPYC 7513). Ratios are geometric means over the tolerances and,
+  where they summarize several problems, over the problems.
+- **PEtab models:** a switch in time is an event with an
+  undifferentiated switching time; no pre-equilibration.
 
 | problem | \\n_x\\ | \\M\\ | problem | \\n_x\\ | \\M\\ | problem | \\n_x\\ | \\M\\ |
 |:---|---:|---:|:---|---:|---:|:---|---:|---:|
@@ -51,158 +45,157 @@ numerical cores differ. Results come from one saved run in
 | Bruno 2016 | 7 | 7 | Pollution† | 20 | 25 |  |  |  |
 | Liu 2025 | 7 | 7 | Raimúndez 2020 | 22 | 32 |  |  |  |
 
-Benchmark problems with their numbers of states \\n_x\\ and
-differentiated parameters \\M\\. PEtab models are named by first author
-and year; † marks the classical test problems, van der Pol at \\\mu =
-1000\\ and the one-dimensional Brusselator and FitzHugh-Nagumo systems
-on \\N\\ grid points. {.table}
+States \\n_x\\ and differentiated parameters \\M\\. PEtab models are
+named by first author and year; † marks the classical test problems (van
+der Pol at \\\mu = 1000\\, Brusselator and FitzHugh-Nagumo on \\N\\ grid
+points). {.table}
 
 ## Comparison with CVODES
 
-![Head-to-head ratio of the two backends, one marker per problem and
-mode; above the line \`cppODE()\` is faster. The plain solve is placed
-at the \$M\$ of the matching sensitivity
-run.](benchmarks_files/figure-html/speedup-1.png)
+![Time ratio of the two backends, one marker per problem and mode; above
+the line \`cppODE()\` is faster. A plain solve sits at the \$M\$ of the
+sensitivity run of the same
+problem.](benchmarks_files/figure-html/speedup-1.png)
 
-Head-to-head ratio of the two backends, one marker per problem and mode;
-above the line
+Time ratio of the two backends, one marker per problem and mode; above
+the line
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) is
-faster. The plain solve is placed at the \\M\\ of the matching
-sensitivity run.
+faster. A plain solve sits at the \\M\\ of the sensitivity run of the
+same problem.
 
-- **Plain solves:**
-  [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) is
-  faster on \\39\\ of \\43\\ problems, by a geometric mean over the
-  problems of \\1.13\\ (step ratio \\1.03\\, right-hand-side evaluations
-  \\1.06\\). The model functions are inlined into the stepper; CVODE
-  calls them through function pointers and dispatches vector operations
-  through the `N_Vector` table.
-- **Forward sensitivities:**
-  [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) is
-  faster on \\38\\ of \\41\\ problems, by \\1.44\\; Chen and Lang (\\M
-  \ge 120\\) take the adjoint, see [Gradient cost](#gradient-cost). By
-  \\M\\: \\1.24\\ for \\M \le 3\\, \\1.36\\ for \\4 \le M \le 12\\,
-  \\1.63\\ for \\13 \le M \le 32\\. CVODES evaluates one Jacobian-vector
-  product per parameter,
+| solve | problems | [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) faster | mean ratio |
+|:---|---:|---:|---:|
+| without sensitivities | 43 | 39 | 1.13 |
+| with sensitivities | 41 | 38 | 1.44 |
+| \\M \le 3\\ | 9 | 7 | 1.24 |
+| \\4 \le M \le 12\\ | 14 | 13 | 1.36 |
+| \\13 \le M \le 32\\ | 18 | 18 | 1.63 |
+
+- **Without sensitivities**, both backends require nearly the same
+  number of steps (ratio \\1.03\\).
+- **With sensitivities**, CVODES evaluates one Jacobian-vector product
+  per parameter,
   [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
-  one dual evaluation of \\f\\ with all \\M\\ tangents (about one
-  eleventh of the right-hand-side evaluations). The dual cost per state
-  component does not depend on \\M\\; the three slower problems are
-  Salazar-Cavazos (\\n_x = 75\\, \\M = 6\\, \\0.66\\) and the
-  Brusselator at \\N = 24\\ and \\64\\ (\\M = 3\\).
+  one dual evaluation of \\f\\ with all \\M\\ tangents.
+- [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) is
+  faster with sensitivities on Salazar-Cavazos and both Brusselators.
 
 ## Gradient cost
 
 ![Cost of one gradient by forward sensitivities in units of the plain
-solve of the same problem and backend, with least-squares
-lines.](benchmarks_files/figure-html/gradient-1.png)
+solve of the same problem and backend. The curves are linear in \$M\$,
+fitted by least squares.](benchmarks_files/figure-html/gradient-1.png)
 
 Cost of one gradient by forward sensitivities in units of the plain
-solve of the same problem and backend, with least-squares lines.
+solve of the same problem and backend. The curves are linear in \\M\\,
+fitted by least squares.
 
-In units of a plain solve, a forward-sensitivity gradient costs \\1.4 +
-0.52\\M\\ with
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
-\\1.2 + 0.78\\M\\ with CVODES (\\80\\ and \\119\\ at \\M = 152\\). The
-[discrete
-adjoint](https://dmodverse.github.io/cppDE/articles/methods-reverse.md)
-costs \\3.6\\ on Chen and \\4.3\\ on Lang, independent of \\M\\; the
+The table lists the cost of one gradient in units of the plain solve:
+
+| gradient | [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) | [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) |
+|:---|:---|:---|
+| forward sensitivities, fitted | \\1.4 + 0.52\\M\\ | \\1.2 + 0.78\\M\\ |
+| adjoint, Lang (\\M = 164\\) | \\4.3\\ | \\29\\ |
+| adjoint, Chen (\\M = 152\\) | \\3.6\\ | no result |
+
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) uses
+the [discrete
+adjoint](https://dmodverse.github.io/cppDE/articles/methods-reverse.md),
+[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) the
 [CVODES
-adjoint](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#asa)
-costs \\29\\ on Lang, \\7.6\\ to \\12.1\\ times the discrete adjoint
-time.
+adjoint](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#asa).
 
-![Time of one gradient by the CVODES adjoint over the time by the
-discrete adjoint, per model and tolerance; right of the line the
-discrete adjoint is faster.](benchmarks_files/figure-html/adjoint-1.png)
+![Time of the CVODES adjoint over the time of the discrete adjoint, per
+model and tolerance; right of the line the discrete adjoint is
+faster.](benchmarks_files/figure-html/adjoint-1.png)
 
-Time of one gradient by the CVODES adjoint over the time by the discrete
-adjoint, per model and tolerance; right of the line the discrete adjoint
-is faster.
+Time of the CVODES adjoint over the time of the discrete adjoint, per
+model and tolerance; right of the line the discrete adjoint is faster.
 
-On the six models with \\M \ge 40\\ (one core each), CVODES succeeds on
-four, with adjoint time ratios \\7.5\\ to \\14.2\\ on Lang, Lucarelli
-and Raimúndez and \\1.3\\ to \\1.7\\ on Zheng (\\n_x = 15\\, about a
-millisecond per solve). The discrete adjoint reuses the forward steps;
-CVODES chooses new backward steps and recomputes the forward state
-between checkpoints. At \\\mathrm{rtol} = 10^{-10}\\ both gradients
-deviate from the reference by \\10^{-10}\\ to \\5 \cdot 10^{-7}\\.
+The figure shows the models with \\M \ge 40\\ for which both adjoints
+yield results. The discrete adjoint is \\7.5\\ to \\14.2\\ times faster
+on Lang, Lucarelli and Raimúndez and \\1.3\\ to \\1.7\\ times on Zheng.
+The discrete adjoint reuses the forward steps, whereas CVODES selects
+new steps in the backward integration and recomputes the forward state
+between checkpoints.
 
 ## Second-order derivatives
 
 ![Cost of one Hessian of the summed outputs in units of the plain solve.
-The lines are power laws fitted in log-log over \$M \>
+The lines are power laws fitted over \$M \>
 1\$.](benchmarks_files/figure-html/hessian-1.png)
 
 Cost of one Hessian of the summed outputs in units of the plain solve.
-The lines are power laws fitted in log-log over \\M \> 1\\.
+The lines are power laws fitted over \\M \> 1\\.
 
-Hessian of the summed outputs,
+Second-order derivatives are available in
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
-only, \\n_x \le 30\\: [forward over
-reverse](https://dmodverse.github.io/cppDE/articles/methods-forward-reverse.md)
-up to \\32\\ directions, forward over forward up to \\10\\ states and
-\\10\\ directions. Cost exponents are \\2.1\\ (forward over forward) and
-\\1.1\\ (forward over reverse); forward over reverse breaks even between
-\\M = 3\\ and \\M = 6\\ and is \\1.6\\ times faster at \\M = 6\\,
-\\2.4\\ to \\8.6\\ at \\M = 9, 10\\. At \\\mathrm{rtol} = 10^{-10}\\ the
-median deviation from the forward-over-forward reference Hessian is
-\\9.4 \cdot 10^{-10}\\ (forward over forward) and \\7.7 \cdot 10^{-10}\\
-(forward over reverse).
+only. The runs cover models with \\n_x \le 30\\; forward over forward is
+limited to models with up to \\10\\ states and \\10\\ parameters.
+
+- The cost of [forward over
+  reverse](https://dmodverse.github.io/cppDE/articles/methods-forward-reverse.md)
+  increases approximately linearly in \\M\\, that of forward over
+  forward quadratically.
+- Forward over reverse is slower up to \\M = 3\\ and faster from \\M =
+  6\\: by \\1.6\\ at \\M = 6\\ and by \\2.4\\ to \\8.6\\ at \\M = 9\\
+  and \\10\\.
+- Both modes attain the same accuracy: at \\\mathrm{rtol} = 10^{-10}\\
+  the median deviation from the reference Hessian is \\9.4 \cdot
+  10^{-10}\\ (forward over forward) and \\7.7 \cdot 10^{-10}\\ (forward
+  over reverse).
 
 ## Sparse linear solver
 
-![Gain of the sparse over the dense linear solver, one marker per model
-and backend.](benchmarks_files/figure-html/sparse-1.png)
+![Time with the dense over time with the sparse linear solver, one
+marker per model and backend; above the line sparse is
+faster.](benchmarks_files/figure-html/sparse-1.png)
 
-Gain of the sparse over the dense linear solver, one marker per model
-and backend.
+Time with the dense over time with the sparse linear solver, one marker
+per model and backend; above the line sparse is faster.
 
-On seventeen models with the linear solver pinned, sparse gains \\0.94\\
-to \\1.28\\ with
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
-\\1.08\\ to \\1.75\\ with CVODE up to \\n_x = 36\\, \\1.5\\ to \\3.8\\
-from \\n_x = 48\\ to \\128\\ and \\8\\ at \\n_x = 504\\; the automatic
-selection chose sparse in every case.
+Seventeen models were solved with both linear solvers. Up to \\n_x =
+36\\, the choice has little effect on the solve time of
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
+(ratio \\0.94\\ to \\1.28\\). The sparse solver is faster by a factor of
+\\1.5\\ to \\3.8\\ for \\n_x = 48\\ to \\128\\ and of \\8\\ at \\n_x =
+504\\. The automatic choice selected the sparse solver for all of these
+models.
 
 ## Accuracy against a reference
 
-Error: largest deviation of a state from a CVODE reference
-(\\\mathrm{atol} = 10^{-14}\\, \\\mathrm{rtol} = 10^{-12}\\) over the
-largest reference value of the state. The median error ratio
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)/CVODE
-is \\1.00\\ without sensitivities (central \\90\\\\\\: \\0.22\\ to
-\\2.45\\) and \\0.88\\ with (\\0.21\\ to \\2.98\\). The CVODE reference
-favors CVODE.
+The error is defined as the largest deviation of a state from a
+reference solution computed by CVODE (\\\mathrm{rtol} = 10^{-12}\\,
+\\\mathrm{atol} = 10^{-14}\\), divided by the largest reference value of
+the state. At equal tolerances the two backends are equally accurate:
+the median error ratio
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)/[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
+is \\1.00\\ without sensitivities and \\0.88\\ with.
 
-![Work-precision of the plain solves, one panel per problem: scaled
-error against time per solve at the three tolerances; down and to the
-left is better.](benchmarks_files/figure-html/work-precision-1.png)
+![Scaled error against time per solve at the three tolerances, without
+sensitivities, with \$n_x\$ in parentheses; down and to the left is
+better. Sorted by \$n_x\$, the panels are the smallest, the largest and
+evenly spaced problems in between: six of the PEtab models, three of the
+classical stiff problems
+(†).](benchmarks_files/figure-html/work-precision-1.png)
 
-Work-precision of the plain solves, one panel per problem: scaled error
-against time per solve at the three tolerances; down and to the left is
-better.
-
-## Failed runs
-
-None of the \\1080\\ cells failed.
+Scaled error against time per solve at the three tolerances, without
+sensitivities, with \\n_x\\ in parentheses; down and to the left is
+better. Sorted by \\n_x\\, the panels are the smallest, the largest and
+evenly spaced problems in between: six of the PEtab models, three of the
+classical stiff problems (†).
 
 ## Running the suite
-
-The suite fetches the PEtab collection once and runs in three tiers of
-increasing coverage. A full run takes hours on one machine, and about
-twenty minutes on a SLURM cluster with one task per problem and mode:
 
 ``` sh
 Rscript benchmarks/fetch-models.R
 Rscript benchmarks/run-benchmarks.R --tier full --modes nosens,sens1,sens2
-Rscript benchmarks/run-on-cluster.R --submit --machine you@helix --split cell \
-  --cores 1 --bench-cores 1 --mem-per-core 8 --walltime 01:00:00
 ```
 
-A run writes `results.csv`, a README with configuration and tables, and
-the figures to `benchmarks/results/<timestamp>/`; options and cluster
-runs are in the README of `benchmarks/`.
+A run writes `results.csv` and the figures to
+`benchmarks/results/<timestamp>/`. Tiers, options and cluster runs are
+documented in the
+[README](https://github.com/dModverse/cppDE/tree/master/benchmarks).
 
 ## References
 

@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -171,12 +170,12 @@ pseudo-transient continuation</a></td>
 </tr>
 </tbody>
 </table>
-<p><code><a href="../reference/cppODE.html">cppODE()</a></code> and <code><a href="../reference/cvode.html">cvode()</a></code> take the same model
+<p><code><a href="../reference/cppODE.html">cppODE()</a></code> and <code><a href="../reference/cvode.html">cvode()</a></code> accept the same model
 arguments (<code>rhs</code>, <code>events</code>, <code>rootfunc</code>,
 <code>fixed</code>, <code>forcings</code>) and return the same object
-for <code><a href="../reference/solveODE.html">solveODE()</a></code> (<a href="methods-cvode.html#comparison">comparison</a>).
-<code><a href="../reference/cppFUN.html">cppFUN()</a></code> derivatives are <code>"forward"</code> (second
-order with <code>deriv2 = TRUE</code>), <code>"reverse"</code> or
+for <code><a href="../reference/solveODE.html">solveODE()</a></code> (<a href="methods-cvode.html#comparison">comparison</a>). The derivative
+modes of <code><a href="../reference/cppFUN.html">cppFUN()</a></code> are <code>"forward"</code> (second order
+with <code>deriv2 = TRUE</code>), <code>"reverse"</code> or
 <code>"forward-reverse"</code>.</p>
 </div>
 <div class="section level2">
@@ -222,9 +221,8 @@ test.</li>
 <a href="methods-coefficients.html">Method coefficients</a>:
 appendix.</li>
 </ol>
-<p>Batches of conditions: <a href="guide-batches.html">Batches of
-conditions</a>. <a href="benchmarks.html">Benchmarks</a> compares the
-integrators and the derivative modes.</p>
+<p>The evaluation of several conditions is described in <a href="guide-batches.html">Batches of conditions</a>. <a href="benchmarks.html">Benchmarks</a> compares the integrators and the
+derivative modes.</p>
 </div>
 <div class="section level2">
 <h2 id="notation">Notation<a class="anchor" aria-label="anchor" href="#notation"></a>
@@ -378,7 +376,7 @@ time</td>
 <tr class="even">
 <td align="left"><span class="math inline">\(\delta t^{*} = t^{*} -
 t_*^{(0)}\)</span></td>
-<td align="left">firing-time residual: zero in value, holds the
+<td align="left">firing-time residual: zero in value, contains the
 derivatives of <span class="math inline">\(t^{*}\)</span>
 </td>
 </tr>

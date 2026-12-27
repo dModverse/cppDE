@@ -8,9 +8,9 @@ shared libraries (`.so` or `.dll`) using `R CMD SHLIB`. The compile-time
 flags stored in an object's `"compileArgs"` attribute apply to the
 source of that object only, also when `output` links several sources
 into one library; flags passed through `args` apply to every source.
-Every object is compiled anew, with the makefiles of `R CMD SHLIB`, so a
-user Makevars (`R_MAKEVARS_USER` or `~/.R/Makevars`) reaches the compile
-of each object as well as the link.
+Every object is recompiled with the makefiles of `R CMD SHLIB`, so a
+user Makevars (`R_MAKEVARS_USER` or `~/.R/Makevars`) applies to
+compilation and linking.
 
 ## Usage
 
@@ -41,7 +41,7 @@ compile(..., output = NULL, args = NULL, cores = 1, verbose = FALSE)
 - cores:
 
   Number of parallel compilation jobs: separate libraries, or the
-  objects of a combined `output`, are built side by side. Default `1`.
+  objects of a combined `output`, are built in parallel. Default `1`.
 
 - verbose:
 
@@ -55,18 +55,18 @@ Invisibly returns `TRUE` on successful compilation.
 
 The compiler package exports a function of the same name,
 [`compiler::compile()`](https://rdrr.io/r/compiler/compile.html); where
-both are attached, qualify the call.
+both are attached, the call must be qualified.
 
 ## Environment variables
 
 `CPPDE_EXTRA_CXXFLAGS` is appended to the compiler flags of every model
-compiled in the session, after `"compileArgs"` and `args`. Use it to
-apply a define, an `-march` setting or a sanitizer to a whole run
-without touching the call sites. Exporting `PKG_CXXFLAGS` has no effect:
-`compile()` sets that variable itself.
+compiled in the session, after `"compileArgs"` and `args`. It applies a
+define, an `-march` setting or a sanitizer to a whole run without
+changes to the individual calls. Exporting `PKG_CXXFLAGS` has no effect,
+since `compile()` sets that variable.
 
 `CPPDE_EXTRA_LIBS` is the linker counterpart, appended last to
-`PKG_LIBS`. A sanitizer needs both: `CPPDE_EXTRA_CXXFLAGS` and
+`PKG_LIBS`. A sanitizer requires both: `CPPDE_EXTRA_CXXFLAGS` and
 `CPPDE_EXTRA_LIBS` set to `-fsanitize=thread` builds and links the
 generated models under ThreadSanitizer.
 

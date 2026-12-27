@@ -10,12 +10,12 @@ SuiteSparse and
 SUNDIALS, builds them, and installs
 them into a per-user cache directory. This is the alternative to
 installing them as system packages, for machines without administrator
-rights or with versions too old to be useful."><meta property="og:description" content="Downloads pinned upstream releases of
+rights or with outdated package versions."><meta property="og:description" content="Downloads pinned upstream releases of
 SuiteSparse and
 SUNDIALS, builds them, and installs
 them into a per-user cache directory. This is the alternative to
 installing them as system packages, for machines without administrator
-rights or with versions too old to be useful."></head><body>
+rights or with outdated package versions."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -31,8 +31,7 @@ rights or with versions too old to be useful."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -95,7 +94,7 @@ rights or with versions too old to be useful."></head><body>
 <a href="https://github.com/LLNL/sundials" class="external-link">SUNDIALS</a>, builds them, and installs
 them into a per-user cache directory. This is the alternative to
 installing them as system packages, for machines without administrator
-rights or with versions too old to be useful.</p>
+rights or with outdated package versions.</p>
     </div>
 
     <div class="section level2">
@@ -147,14 +146,14 @@ confirmation before downloading and writing to <code>dir</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The two libraries serve different features and can be installed
+    <p>The two libraries support different features and can be installed
 independently:</p><ul><li><p><code>"suitesparse"</code> installs SuiteSparse/KLU, which the sparse Jacobian
 path of <code><a href="cppODE.html">cppODE()</a></code> and <code><a href="cvode.html">cvode()</a></code> requires. It does not involve
 SUNDIALS.</p></li>
 <li><p><code>"sundials"</code> installs SUNDIALS/CVODES for the <code><a href="cvode.html">cvode()</a></code> backend.
 SUNDIALS links the sparse solver wrappers against an external KLU when
-SUNDIALS is built, so this installs SuiteSparse as well.</p></li>
-</ul><p>The build needs network access and runs for several minutes. It is never
+SUNDIALS is built, so SuiteSparse is installed as well.</p></li>
+</ul><p>The build requires network access and takes several minutes. It is never
 started as part of installing cppDE unless explicitly requested; see
 the section below.</p>
 <p>cppDE records library paths at install time, so <strong>cppDE must be
@@ -171,39 +170,39 @@ variable before installing and repeat the same install command.
 immediately:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CPPDE_BUILD_SUNDIALS <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>      <span class="co"># or CPPDE_BUILD_SUITESPARSE</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install</span><span class="op">(</span><span class="op">)</span></span></code></pre><p></p></div>
-<p>The variable is only needed for the build itself. <code>configure</code> scans the
-cache on every run, so later re-installs and upgrades find an existing
+<p>The variable is only required for the build itself. <code>configure</code> scans the
+cache on every run, so later re-installs and upgrades detect an existing
 build without it.</p>
-<p>The trade-off is that R holds a lock on the package library for the
-duration of the build. Interrupting it leaves a stale <code>00LOCK-cppDE</code>
-which the next install refuses to overwrite; remove it with
+<p>In this case R holds a lock on the package library for the duration of the
+build. An interrupted build leaves a stale <code>00LOCK-cppDE</code>, which the next
+install refuses to overwrite; it is removed with
 <code>unlink(file.path(.libPaths()[1], "00LOCK-cppDE"), recursive = TRUE)</code>.
-Calling this function first and installing afterwards avoids that, since
-only the short install then holds the lock. Passing
-<code>args = "--no-lock"</code> to the install avoids it as well, at the cost of
-the backup R would otherwise keep of the previous version.</p>
+Calling this function before the installation avoids the problem, since the
+lock is then held only during the short install. The install argument
+<code>args = "--no-lock"</code> avoids the lock as well, but R then keeps no backup of
+the previous version.</p>
 <p>An interrupted build is safe to repeat: each library is marked complete
-only after it has been installed and verified, so a half-finished one is
-neither used nor kept, and a rerun resumes with what is missing.</p>
+only after it has been installed and verified, so an incomplete one is
+neither used nor kept, and a rerun builds only the missing libraries.</p>
     </div>
     <div class="section level2">
     <h2 id="removing-the-libraries">Removing the libraries<a class="anchor" aria-label="anchor" href="#removing-the-libraries"></a></h2>
 
 
-<p>Everything lives in one directory; no system paths are written and no
-system packages are touched. Deleting it is the complete uninstall:</p>
+<p>All files are stored in one directory; system paths and system packages are
+not modified. Deleting the directory removes the libraries completely:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu">tools</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/tools/userdir.html" class="external-link">R_user_dir</a></span><span class="op">(</span><span class="st">"cppDE"</span>, <span class="st">"cache"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre><p></p></div>
-<p>Re-install cppDE afterwards. Until then the installed package still
-points at the deleted directory and affected models fail to load.</p>
+<p>cppDE must be re-installed afterwards. Until then the installed package
+refers to the deleted directory and affected models fail to load.</p>
     </div>
     <div class="section level2">
     <h2 id="what-gets-built">What gets built<a class="anchor" aria-label="anchor" href="#what-gets-built"></a></h2>
 
 
-<p>Only the components cppDE calls: the <code>klu</code> module of SuiteSparse with
+<p>Only the components required by cppDE: the <code>klu</code> module of SuiteSparse with
 the <code>amd</code>, <code>colamd</code> and <code>btf</code> dependencies, and CVODES plus the dense
 and KLU sparse linear solvers of SUNDIALS. MPI and OpenMP are disabled
-and no examples are built. The prefix is keyed by the version pair, so
+and no examples are built. The prefix is specific to the version pair, so
 changing either version produces a separate build.</p>
 <p>Requires <code>cmake</code> (&gt;= 3.18) and one of <code>curl</code>, <code>wget</code> or <code>git</code>.</p>
     </div>

@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -117,11 +116,11 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"dModverse/cppDE"</span><span class="op">)</span></span></code></pre></div>
-<p>Code generation at run time needs a C++17 compiler (on Windows <a href="https://cran.r-project.org/bin/windows/Rtools/" class="external-link">Rtools</a>) and
+<p>Code generation at run time requires a C++17 compiler (on Windows <a href="https://cran.r-project.org/bin/windows/Rtools/" class="external-link">Rtools</a>) and
 Python with SymPy, which reticulate provides on first use if none is
 configured. <code><a href="../reference/codegenAvailable.html">codegenAvailable()</a></code> checks both without
-installing anything, <code>codegenAvailable("cvode")</code> also
-SUNDIALS.</p>
+installing anything; <code>codegenAvailable("cvode")</code> additionally
+checks SUNDIALS.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/codegenAvailable.html">codegenAvailable</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -132,8 +131,8 @@ SUNDIALS.</p>
 <div class="section level2">
 <h2 id="optional-system-libraries">Optional system libraries<a class="anchor" aria-label="anchor" href="#optional-system-libraries"></a>
 </h2>
-<p>Three independent features need a system library, detected by
-<code>./configure</code> at install time:</p>
+<p>Three independent features require a system library or toolchain,
+which is detected by <code>./configure</code> at install time:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -168,7 +167,7 @@ instructions</td>
 </tr>
 </tbody>
 </table>
-<p><code><a href="../reference/cppODE.html">cppODE()</a></code> uses KLU without SUNDIALS.</p>
+<p>KLU is available to <code><a href="../reference/cppODE.html">cppODE()</a></code> without SUNDIALS.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -207,15 +206,16 @@ instructions</td>
 <h3 id="library-build-by-installlibs">Library build by installLibs()<a class="anchor" aria-label="anchor" href="#library-build-by-installlibs"></a>
 </h3>
 <p><code><a href="../reference/installLibs.html">installLibs()</a></code> builds pinned releases into a per-user
-cache, for missing administrator rights or outdated system versions:</p>
+cache. It is intended for systems without administrator rights or with
+outdated library versions:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">cppDE</span><span class="fu">::</span><span class="fu"><a href="../reference/installLibs.html">installLibs</a></span><span class="op">(</span><span class="st">"sundials"</span><span class="op">)</span>         <span class="co"># SUNDIALS and SuiteSparse</span></span>
 <span><span class="fu">cppDE</span><span class="fu">::</span><span class="fu"><a href="../reference/installLibs.html">installLibs</a></span><span class="op">(</span><span class="st">"suitesparse"</span><span class="op">)</span>      <span class="co"># SuiteSparse/KLU only</span></span></code></pre></div>
-<p>The build needs <code>cmake</code> (&gt;= 3.18) and network access.
-cppDE records library paths at install time and is then reinstalled
-(<code><a href="../reference/installLibs.html">installLibs()</a></code> prints the command);
-<code>./configure</code> finds the cache on every later install.
-<code><a href="../reference/installLibs.html">?installLibs</a></code> covers <code>CPPDE_BUILD_SUNDIALS</code>,
+<p>The build requires <code>cmake</code> (&gt;= 3.18) and network
+access. cppDE records library paths at install time and must be
+reinstalled afterwards (<code><a href="../reference/installLibs.html">installLibs()</a></code> prints the command);
+<code>./configure</code> detects the cache on every later installation.
+<code><a href="../reference/installLibs.html">?installLibs</a></code> documents <code>CPPDE_BUILD_SUNDIALS</code>,
 <code>CPPDE_BUILD_SUITESPARSE</code>, CMake options and removal of the
 cache.</p>
 </div>
@@ -224,9 +224,9 @@ cache.</p>
 </h3>
 <p><code>./configure</code> enables OpenMP with R’s
 <code>SHLIB_OPENMP_CXXFLAGS</code> if a test program links. Apple’s
-clang needs <code>libomp</code> (<code>brew install libomp</code>);
-Linux compilers and Rtools have OpenMP. Without it,
-<code><a href="../reference/batchAvailable.html">batchAvailable()</a></code> is <code>FALSE</code>.</p>
+clang requires <code>libomp</code> (<code>brew install libomp</code>);
+Linux compilers and Rtools include OpenMP. Without OpenMP,
+<code><a href="../reference/batchAvailable.html">batchAvailable()</a></code> returns <code>FALSE</code>.</p>
 </div>
 <div class="section level3">
 <h3 id="detected-configuration">Detected configuration<a class="anchor" aria-label="anchor" href="#detected-configuration"></a>
@@ -247,15 +247,16 @@ Linux compilers and Rtools have OpenMP. Without it,
 <span><span class="co">#&gt; openmp_cxxflags: -fopenmp</span></span>
 <span><span class="co">#&gt; openmp_libs: -fopenmp</span></span></code></pre></div>
 <p><code>available</code>, <code>klu_available</code> and
-<code>openmp_available</code> report the three features, the other
-fields the compile and link flags of generated models.</p>
+<code>openmp_available</code> report the three features; the other
+fields contain the compile and link flags of generated models.</p>
 </div>
 <div class="section level3">
 <h3 id="compiler-flags">Compiler flags<a class="anchor" aria-label="anchor" href="#compiler-flags"></a>
 </h3>
 <p><code><a href="../reference/compile.html">compile()</a></code> appends <code>CPPDE_EXTRA_CXXFLAGS</code> and
 <code>CPPDE_EXTRA_LIBS</code> to the compiler and linker flags of every
-model, for instance for <code>-march</code> or a sanitizer:</p>
+model, for example to set <code>-march</code> or to enable a
+sanitizer:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>CPPDE_EXTRA_CXXFLAGS <span class="op">=</span> <span class="st">"-march=native"</span><span class="op">)</span></span></code></pre></div>
 <p><code>PKG_CXXFLAGS</code> has no effect, since <code><a href="../reference/compile.html">compile()</a></code>
@@ -317,20 +318,20 @@ compile; <code>compile(verbose = TRUE)</code> shows the commands</td>
 <div class="section level3">
 <h3 id="solver-failures">Solver failures<a class="anchor" aria-label="anchor" href="#solver-failures"></a>
 </h3>
-<p>The solver stops after <code>maxsteps</code> steps (code
+<p>The solver terminates after <code>maxsteps</code> steps (code
 <code>-1</code>) or <code>maxattempts</code> consecutive attempts
-without progress (<code>-4</code>). <code><a href="../reference/solveODE.html">solveODE()</a></code> then stops
-with the solver message; <code>onFailure = "warn"</code> or
+without progress (<code>-4</code>). <code><a href="../reference/solveODE.html">solveODE()</a></code> then raises
+an error with the solver message; <code>onFailure = "warn"</code> or
 <code>"silent"</code> returns the partial result.
 <code><a href="../reference/diagnostics.html">diagnostics()</a></code> prints the solver statistics:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">traced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, modelname <span class="op">=</span> <span class="st">"traced"</span>, stepTrace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">traced</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="va">parms</span>, maxsteps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">chain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, modelname <span class="op">=</span> <span class="st">"chain"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="va">parms</span>, maxsteps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Solver did not complete: Maximum number of steps exceeded (5).</span></span>
 <span><span class="co">#&gt;   Reached t = 0 (1 of 11 time points).</span></span>
 <span></span>
-<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">traced</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="va">parms</span>, maxsteps <span class="op">=</span> <span class="fl">5</span>, onFailure <span class="op">=</span> <span class="st">"warn"</span><span class="op">)</span></span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">10</span>, <span class="va">parms</span>, maxsteps <span class="op">=</span> <span class="fl">5</span>, onFailure <span class="op">=</span> <span class="st">"warn"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Solver did not complete: Maximum number of steps exceeded (5).</span></span>
 <span><span class="co">#&gt;   Reached t = 0 (1 of 11 time points).</span></span>
 <span><span class="co">#&gt;   Returning partial results.</span></span>
@@ -352,20 +353,11 @@ with the solver message; <code>onFailure = "warn"</code> or
 <div class="section level3">
 <h3 id="step-trace-and-timing-profile">Step trace and timing profile<a class="anchor" aria-label="anchor" href="#step-trace-and-timing-profile"></a>
 </h3>
-<p>With <code>stepTrace = TRUE</code>, <code>$trace</code> has one row
-per step attempt (columns in <code><a href="../reference/solveODE.html">?solveODE</a></code>);
-<code>traceFile</code> writes it to CSV.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">trace</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nst"</span>, <span class="st">"t"</span>, <span class="st">"h"</span>, <span class="st">"q"</span>, <span class="st">"dsm"</span>, <span class="st">"newton_conv"</span>, <span class="st">"setup_reason"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   nst            t            h q          dsm newton_conv setup_reason</span></span>
-<span><span class="co">#&gt; 1   0 1.085376e-08 1.085376e-08 1 3.458854e-11           1       no_jac</span></span>
-<span><span class="co">#&gt; 2   1 1.085484e-04 1.085376e-04 1 3.458728e-03           1        DGMAX</span></span>
-<span><span class="co">#&gt; 3   2 1.193924e-03 1.085376e-03 2 9.747118e-02           1        DGMAX</span></span>
-<span><span class="co">#&gt; 4   3 2.279300e-03 1.085376e-03 2 4.255788e-02           1             </span></span>
-<span><span class="co">#&gt; 5   4 3.990112e-03 1.710812e-03 2 2.779881e-02           1        DGMAX</span></span>
-<span><span class="co">#&gt; 6   5 7.098073e-03 3.107962e-03 2 1.760033e-02           1        DGMAX</span></span></code></pre></div>
-<p>With <code>profile = TRUE</code>, each solve prints the time per
-category to standard error. Both options slow every step.</p>
+<p>With <code>stepTrace = TRUE</code>, <code>$trace</code> contains one
+row per step attempt (<a href="guide-model.html#diagnostics">Diagnostics</a>);
+<code>traceFile</code> writes it to a CSV file. With
+<code>profile = TRUE</code>, each solve prints the time per category to
+standard error. Both options increase the cost of every step.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

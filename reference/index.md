@@ -2,8 +2,8 @@
 
 ## Models
 
-Generate and compile the solver of an ODE model, natively or against
-SUNDIALS CVODES.
+Generation and compilation of ODE solvers, native or based on SUNDIALS
+CVODES.
 
 - [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) :
   Generate and Compile a C++ ODE Solver
@@ -16,8 +16,8 @@ SUNDIALS CVODES.
 
 ## Solving
 
-Solve a compiled model with sensitivities, read forcings and solver
-statistics.
+Solution of compiled models with sensitivities, evaluation of forcings,
+and solver statistics.
 
 - [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
   : Run a Compiled ODE Model
@@ -28,8 +28,8 @@ statistics.
 
 ## Reverse mode
 
-Control the backward sweep and free the checkpoints of a kept forward
-pass.
+Control of the backward sweep and release of the checkpoints of a stored
+forward pass.
 
 - [`adjointControl()`](https://dmodverse.github.io/cppDE/reference/adjointControl.md)
   : Controls of a Reverse Solve
@@ -38,7 +38,7 @@ pass.
 
 ## Batches of conditions
 
-Many conditions of one model in one call, in parallel.
+Parallel solution of many conditions of one model in a single call.
 
 - [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md)
   : Solve Many Conditions in One Call
@@ -61,16 +61,16 @@ by pseudo-transient continuation.
 
 ## Setup
 
-Check the toolchain and the optional libraries, build them, and manage
-threads and native symbols.
+Checks of the toolchain, installation of the optional libraries, and
+management of threads and native symbols.
 
 - [`codegenAvailable()`](https://dmodverse.github.io/cppDE/reference/codegenAvailable.md)
-  : Can Code Be Generated and Compiled Here?
+  : Check Whether Models Can Be Generated and Compiled
 - [`batchAvailable()`](https://dmodverse.github.io/cppDE/reference/batchAvailable.md)
-  : Will a Batch Run in Parallel?
+  : Check Whether a Batch Runs in Parallel
 - [`blasThreads()`](https://dmodverse.github.io/cppDE/reference/blasThreads.md)
   : BLAS Thread Count
 - [`installLibs()`](https://dmodverse.github.io/cppDE/reference/installLibs.md)
   : Build the Optional Solver Libraries from Source
 - [`clearNativeSymbols()`](https://dmodverse.github.io/cppDE/reference/clearNativeSymbols.md)
-  : Forget Which Shared Object Exports Which Entry Point
+  : Clear the Cached Entry Points of Shared Objects

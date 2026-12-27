@@ -1,10 +1,10 @@
 # 2. Events, switches and forcings
 
-Discontinuities of the decay chain: resets of a state at a time or at a
-root, switches of the right-hand side, a terminating root, and input
-data. The sensitivities take every jump, also where a parameter moves
-the time of the jump. Mechanism and transport of the sensitivities:
-[Events, switches and
+The chapter covers discontinuities of the decay chain: resets of a state
+at a time or at a root, switches of the right-hand side, a terminating
+root, and input data. The sensitivities account for every jump,
+including jumps whose time depends on a parameter. The mechanism and the
+transport of the sensitivities are described in [Events, switches and
 saltation](https://dmodverse.github.io/cppDE/articles/methods-events.md).
 
 ``` r
@@ -27,10 +27,10 @@ data frame with one row per event:
 | `value` | the value, a number or an expression of states, parameters and `time` |
 | `method` | `"replace"` (default), `"add"` or `"multiply"` |
 
-Each row has exactly one of `time` and `root`, the other `NA`. Below, a
-dose of \\A\\ at `t_e`, a loss of \\B\\ by the factor `f` at
-`t_e + delay`, and a refill of \\A\\ by `dose` whenever \\A\\ falls to
-`Amin`.
+Each row specifies exactly one of `time` and `root`, the other is `NA`.
+The example comprises a dose of \\A\\ at `t_e`, a reduction of \\B\\ by
+the factor `f` at `t_e + delay`, and a refill of \\A\\ by `dose`
+whenever \\A\\ decreases to `Amin`.
 
 ``` r
 
@@ -48,12 +48,12 @@ halved <- cppODE(eqns, events = data.frame(var = "B", time = "t_e", value = "B/2
                  modelname = "g2_halved", compile = FALSE)
 ```
 
-`rootfunc`, a vector of expressions, ends the solve at the first zero
-crossing of any of them. A switch is a comparison on a state or on
+`rootfunc`, a vector of expressions, terminates the solve at the first
+zero crossing of any of them. A switch is a comparison on a state or on
 `time` in the right-hand side, also inside `piecewise()`,
 [`ifelse()`](https://rdrr.io/r/base/ifelse.html), `Heaviside()` or
-[`sign()`](https://rdrr.io/r/base/sign.html). `forcings` names input
-data.
+[`sign()`](https://rdrr.io/r/base/sign.html). `forcings` declares the
+names of input data.
 
 ``` r
 
@@ -74,8 +74,8 @@ attr(dosed, "parameters")
 The symbols of the event columns are parameters of the model. `maxroot`
 of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-caps the firings per root event (default 1), `roottol` is the tolerance
-of the root location.
+limits the number of firings per root event (default 1), and `roottol`
+is the tolerance of the root location.
 
 ``` r
 
@@ -85,7 +85,8 @@ outE <- solveODE(dosed, times, pE, maxroot = 3)
 ggplot(longFormat(outE, sens = FALSE), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y") +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-events_files/figure-html/events-1.png)
@@ -107,8 +108,8 @@ cbind(time = outE$time, outE$variable)[sort(c(before, before + 1)), ]
 #> [4,] 7.967156 1.3 0.9895994
 ```
 
-The sensitivities in the event parameters include the shift of the event
-times:
+The sensitivities with respect to the event parameters include the shift
+of the event times:
 
 ``` r
 
@@ -119,7 +120,8 @@ outE$tangent[nrow(outE$variable), , c("t_e", "delay", "dose", "f", "Amin")]
 #>        B 0.005718182 -0.02807061 1.030995 0.3749164  0.5796254
 ```
 
-A `value` may read the states: `"B/2"` with `"replace"` halves \\B\\.
+A `value` can depend on the states: `"B/2"` with `"replace"` halves
+\\B\\.
 
 ``` r
 
@@ -129,13 +131,14 @@ outH$variable[outH$time == 2, ]
 #> 0.3678790 0.2520342
 ```
 
-A time event at the first output time applies before the solve starts;
-one before the first or at or after the last output time is ignored.
+A time event at the first output time is applied before the integration
+starts. Time events before the first or at or after the last output time
+are ignored.
 
 ## Terminating root
 
-The solve ends at the first zero of a `rootfunc` expression, here when
-\\B\\ reaches `Bmax`.
+The solve terminates at the first zero of a `rootfunc` expression, here
+when \\B\\ reaches `Bmax`.
 
 ``` r
 
@@ -146,16 +149,17 @@ tail(cbind(time = outR$time, outR$variable), 2)
 #> [14,] 1.218811 0.5436739 0.4000000
 ```
 
-`rootfunc = "equilibrate"` ends at a steady state instead ([chapter
+`rootfunc = "equilibrate"` terminates at a steady state instead
+([chapter
 5](https://dmodverse.github.io/cppDE/articles/guide-steady-states.md)).
 
 ## Switches
 
 The solver locates every switch of the right-hand side as a root and
-continues on the other branch, so a short pulse is not stepped over. A
+continues on the other branch, so that short pulses are not missed. A
 switch adds no output row and does not count towards `maxroot`. The
-sensitivities in `t1` and `t2` come from the jump of the right-hand
-side.
+sensitivities with respect to `t1` and `t2` result from the jump of the
+right-hand side.
 
 ``` r
 
@@ -164,17 +168,19 @@ outP <- solveODE(pulse, times, c(A = 0, B = 0, k1 = 0.5, k2 = 0.2, u = 1, t1 = 1
 ggplot(longFormat(outP, "B"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y", ncol = 4) +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-events_files/figure-html/pulse-1.png)
 
-Where both branches point onto the switching surface, the solution
-slides along it
+If the vector fields of both branches point towards the switching
+surface, the solution slides along it
 ([sliding](https://dmodverse.github.io/cppDE/articles/methods-events.html#sliding)).
-Above `xc` the state decays, below it grows towards `p/k`; it reaches
-`xc` and stays, and depends on `xc` alone from then on. \\\partial
-x/\partial p\\ is zero throughout and left out.
+Above `xc` the state decays, below it the state increases towards `p/k`.
+After reaching `xc`, the state remains there and depends on `xc` alone.
+\\\partial x/\partial p\\ is identically zero and omitted from the
+figure.
 
 ``` r
 
@@ -183,7 +189,8 @@ outS <- solveODE(slide, times, c(x = 2, k = 1, p = 3, xc = 1))
 ggplot(subset(longFormat(outS), panel != "∂x/∂p"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y", ncol = 4) +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-events_files/figure-html/slide-1.png)
@@ -191,21 +198,21 @@ ggplot(subset(longFormat(outS), panel != "∂x/∂p"), aes(time, value)) +
 [`floor()`](https://rdrr.io/r/base/Round.html),
 [`round()`](https://rdrr.io/r/base/Round.html),
 [`abs()`](https://rdrr.io/r/base/MathFun.html),
-[`max()`](https://rdrr.io/r/base/Extremes.html) and the other kinks and
-steps take parameters and forcings only: on a state or on the time they
-are an error, since no root locates them. Write such a step with
-comparisons, see
+[`max()`](https://rdrr.io/r/base/Extremes.html) and the other functions
+with kinks or steps accept parameters and forcings only. Applied to a
+state or to the time they raise an error, since no root locates the kink
+or step. Such a step has to be formulated with comparisons, see
 [expressions](https://dmodverse.github.io/cppDE/reference/expressions.md).
 
 ## Forcings
 
-A forcing is input data, given to
+A forcing is input data, passed to
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
 as a named list of data frames with columns `time` and `value`. The
-model sees the monotone cubic Hermite interpolant of the points,
-constant outside them;
+model uses the monotone cubic Hermite interpolant of the points, which
+is constant outside their range;
 [`forcingValues()`](https://dmodverse.github.io/cppDE/reference/forcingValues.md)
-evaluates it the same way.
+evaluates the same interpolant.
 
 ``` r
 
@@ -220,7 +227,8 @@ ggplot(rbind(input, longFormat(outF, sens = FALSE)), aes(time, value)) +
   geom_line() +
   geom_point(data = transform(u$u, panel = "u"), size = 1) +
   facet_wrap(~panel, scales = "free_y") +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-events_files/figure-html/forcings-1.png)

@@ -14,14 +14,15 @@ generator](https://dmodverse.github.io/cppDE/articles/methods-codegen.md).
 {.table}
 
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
-[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) take
+[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) accept
 the same model arguments (`rhs`, `events`, `rootfunc`, `fixed`,
 `forcings`) and return the same object for
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
 ([comparison](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#comparison)).
-[`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md)
-derivatives are `"forward"` (second order with `deriv2 = TRUE`),
-`"reverse"` or `"forward-reverse"`.
+The derivative modes of
+[`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md) are
+`"forward"` (second order with `deriv2 = TRUE`), `"reverse"` or
+`"forward-reverse"`.
 
 ## Order of the articles
 
@@ -65,7 +66,7 @@ derivatives are `"forward"` (second order with `deriv2 = TRUE`),
     coefficients](https://dmodverse.github.io/cppDE/articles/methods-coefficients.md):
     appendix.
 
-Batches of conditions: [Batches of
+The evaluation of several conditions is described in [Batches of
 conditions](https://dmodverse.github.io/cppDE/articles/guide-batches.md).
 [Benchmarks](https://dmodverse.github.io/cppDE/articles/benchmarks.md)
 compares the integrators and the derivative modes.
@@ -97,7 +98,7 @@ compares the integrators and the derivative modes.
 | \\h_e(x, t, \theta)\\ | root function of an event or switch |
 | \\t_e(\theta)\\ | firing time of a time-triggered event, an expression |
 | \\t^{\*}\\, \\t\_\*^{(0)}\\ | firing time; the value of \\t^{\*}\\ without derivatives, the grid time |
-| \\\delta t^{\*} = t^{\*} - t\_\*^{(0)}\\ | firing-time residual: zero in value, holds the derivatives of \\t^{\*}\\ |
+| \\\delta t^{\*} = t^{\*} - t\_\*^{(0)}\\ | firing-time residual: zero in value, contains the derivatives of \\t^{\*}\\ |
 | \\\dot h_e = \partial h_e/\partial t + \nabla_x h_e \cdot f\\ | rate of the root function along the trajectory |
 | \\R(x, t)\\ | reset map of an event |
 | \\x^{-}\\, \\x^{+}\\; \\f^{-}\\, \\f^{+}\\ | state and right-hand side before and after an event |

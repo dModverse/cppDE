@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,23 +110,23 @@
 
     
     
-<p>The chapter builds the decay chain <span class="math inline">\(A \to
-B \to \emptyset\)</span> of <a href="cppDE.html">Get started</a> with
-several integrators, compiles the variants together and reads the result
-of <code><a href="../reference/solveODE.html">solveODE()</a></code>.</p>
+<p>The chapter defines the decay chain <span class="math inline">\(A \to
+B \to \emptyset\)</span> for several integrators, compiles the variants
+jointly and describes the output of <code><a href="../reference/solveODE.html">solveODE()</a></code>. Code
+generation requires a C++17 compiler and Python with SymPy (<a href="installation.html">Installation</a>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="model-definition">Model definition<a class="anchor" aria-label="anchor" href="#model-definition"></a>
 </h2>
-<p><a href="../reference/cppODE.html"><code>cppODE()</code></a> takes
-the right-hand sides as a named character vector, the names being the
-states. Every other symbol is a parameter. <code>modelname</code> names
-the source file and the exported C symbols, <code>outdir</code> the
-directory of the source (default <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>). With
-<code>compile = FALSE</code> the source is written and nothing is
-compiled.</p>
+<p><a href="../reference/cppODE.html"><code>cppODE()</code></a> accepts
+the right-hand sides as a named character vector, whose names define the
+states. Every other symbol is a parameter. <code>modelname</code>
+specifies the name of the source file and of the exported C symbols,
+<code>outdir</code> the directory of the source (default
+<code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>). With <code>compile = FALSE</code> the source is
+written but not compiled.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eqns</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="st">"-k1*A"</span>, B <span class="op">=</span> <span class="st">"k1*A - k2*B"</span><span class="op">)</span></span>
 <span><span class="va">parms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span>
@@ -140,7 +139,7 @@ compiled.</p>
 <span><span class="co">#&gt; [1] "k1" "k2"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">chain</span>, <span class="st">"srcfile"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "g1_chain.cpp"</span></span></code></pre></div>
-<p><code>method</code> selects the integrator,
+<p><code>method</code> selects the integrator, and
 <code>stepTrace = TRUE</code> records every step attempt (see <a href="#diagnostics">Diagnostics</a>).</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adams</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, method <span class="op">=</span> <span class="st">"adams"</span>, modelname <span class="op">=</span> <span class="st">"g1_adams"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -148,10 +147,10 @@ compiled.</p>
 <span><span class="va">tsit5</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, method <span class="op">=</span> <span class="st">"tsit5"</span>, modelname <span class="op">=</span> <span class="st">"g1_tsit5"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">traced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, deriv <span class="op">=</span> <span class="cn">FALSE</span>, stepTrace <span class="op">=</span> <span class="cn">TRUE</span>, modelname <span class="op">=</span> <span class="st">"g1_traced"</span>,</span>
 <span>                 compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<p>Further arguments of <code><a href="../reference/cppODE.html">cppODE()</a></code>: <code>events</code>,
+<p>Further arguments of <code><a href="../reference/cppODE.html">cppODE()</a></code> are <code>events</code>,
 <code>forcings</code> and <code>rootfunc</code> (<a href="guide-events.html">chapter 2</a>, <a href="guide-steady-states.html">chapter 5</a>); <code>deriv</code>,
-<code>deriv2</code> and <code>fixed</code> (<a href="guide-sensitivities.html">chapter 3</a>); <code>derivMode</code>
-(<a href="guide-reverse.html">chapter 4</a>);
+<code>deriv2</code> and <code>fixed</code> (<a href="guide-sensitivities.html">chapter 3</a>); and
+<code>derivMode</code> (<a href="guide-reverse.html">chapter 4</a>).
 <code>profile = TRUE</code> compiles timers that print a summary per
 category to the standard error stream after each solve;
 <code>verbose = TRUE</code> reports the steps of code generation.</p>
@@ -160,38 +159,40 @@ category to the standard error stream after each solve;
 <h2 id="expression-language">Expression language<a class="anchor" aria-label="anchor" href="#expression-language"></a>
 </h2>
 <p>Right-hand sides, event values, roots and the equations of
-<code><a href="../reference/cppFUN.html">cppFUN()</a></code> share one <a href="../reference/expressions.html">expression language</a>: R syntax
-with <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>,
-<code>^</code>, the common elementary functions, comparisons and logical
-operators that give 1 or 0, and the switches <code>piecewise()</code>,
-<code><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse()</a></code>, <code>Heaviside()</code> and <code><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign()</a></code>.
-<code>time</code> is the independent variable and <code>pi</code> the
-number.</p>
+<code><a href="../reference/cppFUN.html">cppFUN()</a></code> share one <a href="../reference/expressions.html">expression language</a>. It
+comprises R syntax with <code>+</code>, <code>-</code>, <code>*</code>,
+<code>/</code>, <code>^</code>, the common elementary functions,
+comparisons and logical operators that evaluate to 1 or 0, and the
+switches <code>piecewise()</code>, <code><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse()</a></code>,
+<code>Heaviside()</code> and <code><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign()</a></code>. <code>time</code>
+denotes the independent variable and <code>pi</code> the mathematical
+constant.</p>
 </div>
 <div class="section level2">
 <h2 id="joint-compilation">Joint compilation<a class="anchor" aria-label="anchor" href="#joint-compilation"></a>
 </h2>
 <p><a href="../reference/compile.html"><code>compile()</code></a> builds
-the generated sources. With <code>output</code> they link into one
-shared object in the directory of the first source; <code>cores</code>
-runs the compiler jobs in parallel, <code>args</code> appends compiler
-flags, <code>verbose = TRUE</code> shows the commands.</p>
+the generated sources. With <code>output</code>, they are linked into
+one shared object in the directory of the first source.
+<code>cores</code> specifies the number of parallel compiler jobs,
+<code>args</code> appends compiler flags, and
+<code>verbose = TRUE</code> prints the commands.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">adams</span>, <span class="va">rb4</span>, <span class="va">tsit5</span>, <span class="va">traced</span>, output <span class="op">=</span> <span class="st">"guide1"</span>, cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p>The flags of a model, such as the step trace, apply to the source of
-that model only.</p>
+<p>The flags of a model, such as the step trace, apply only to the
+source of that model.</p>
 <p>The environment variables <code>CPPDE_EXTRA_CXXFLAGS</code> and
 <code>CPPDE_EXTRA_LIBS</code> add flags to every compilation of the
-session. A model recompiled into a shared object of another name needs
-<a href="../reference/clearNativeSymbols.html"><code>clearNativeSymbols()</code></a>;
-<code><a href="../reference/compile.html">compile()</a></code> calls it itself.</p>
+session. Recompilation of a model into a shared object of another name
+requires a call of <a href="../reference/clearNativeSymbols.html"><code>clearNativeSymbols()</code></a>,
+which <code><a href="../reference/compile.html">compile()</a></code> performs automatically.</p>
 </div>
 <div class="section level2">
 <h2 id="solution-and-output">Solution and output<a class="anchor" aria-label="anchor" href="#solution-and-output"></a>
 </h2>
 <p><a href="../reference/solveODE.html"><code>solveODE()</code></a>
-takes the model, the output times and a named vector of initial values
-and parameters.</p>
+requires the model, the output times and a named vector of initial
+values and parameters.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">times</span>, <span class="va">parms</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">out</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"variable"</span>, <span class="st">"tangent"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -258,10 +259,10 @@ and parameters.</p>
 </tr>
 </tbody>
 </table>
-<p>The initial values hold at time 0. With
-<code>includeTimeZero = TRUE</code> (default of <code><a href="../reference/cppODE.html">cppODE()</a></code>)
-the time 0 is added to the output grid, so a grid that starts later
-still starts from them.</p>
+<p>The initial values refer to time 0. With
+<code>includeTimeZero = TRUE</code> (default of <code><a href="../reference/cppODE.html">cppODE()</a></code>),
+time 0 is added to the output grid, so that the integration starts from
+the initial values even if the grid starts later.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, <span class="va">parms</span><span class="op">)</span><span class="op">$</span><span class="va">time</span></span>
 <span><span class="co">#&gt; [1]  0  5 10</span></span></code></pre></div>
@@ -271,12 +272,13 @@ still starts from them.</p>
 </h2>
 <p><code>abstol</code> and <code>reltol</code> (default
 <code>1e-6</code>) bound the local error of every step.
-<code>hini</code> sets the first step (default <code>0</code>,
-estimated), <code>maxsteps</code> the total number of steps,
-<code>maxattempts</code> the number of attempts without progress.
-<code>onFailure</code> decides what an unsuccessful solve returns:
-<code>"stop"</code> (default) is an error, <code>"warn"</code> and
-<code>"silent"</code> return the rows up to the time reached.</p>
+<code>hini</code> specifies the first step (default <code>0</code>,
+estimated), <code>maxsteps</code> the maximum total number of steps, and
+<code>maxattempts</code> the maximum number of attempts without
+progress. <code>onFailure</code> determines the behavior after an
+unsuccessful solve: <code>"stop"</code> (default) raises an error,
+<code>"warn"</code> and <code>"silent"</code> return the rows up to the
+time reached.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">part</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">times</span>, <span class="va">parms</span>, maxsteps <span class="op">=</span> <span class="fl">20</span>, onFailure <span class="op">=</span> <span class="st">"warn"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Solver did not complete: Maximum number of steps exceeded (20).</span></span>
@@ -293,7 +295,7 @@ estimated), <code>maxsteps</code> the total number of steps,
 <h2 id="diagnostics">Diagnostics<a class="anchor" aria-label="anchor" href="#diagnostics"></a>
 </h2>
 <p><a href="../reference/diagnostics.html"><code>diagnostics()</code></a>
-prints the statistics of a solve; the list itself is
+prints the statistics of a solve, which are stored as a list in
 <code>$diagnostics</code>.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/diagnostics.html">diagnostics</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
@@ -312,8 +314,8 @@ prints the statistics of a solve; the list itself is
 <span><span class="co">#&gt; ---------------------------------------------------------------------</span></span></code></pre></div>
 <p>A model compiled with <code>stepTrace = TRUE</code> returns one row
 per step attempt as <code>$trace</code>, with step size <code>h</code>,
-order <code>q</code> and error test value <code>dsm</code>;
-<code>traceFile</code> writes the same to a CSV file.</p>
+order <code>q</code> and error test value <code>dsm</code>.
+<code>traceFile</code> writes the same data to a CSV file.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">traced</span>, <span class="va">times</span>, <span class="va">parms</span><span class="op">)</span><span class="op">$</span><span class="va">trace</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">tr</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"h"</span>, <span class="st">"q"</span>, <span class="st">"dsm"</span>, <span class="st">"mode"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span>
@@ -327,18 +329,19 @@ order <code>q</code> and error test value <code>dsm</code>;
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time"</span>, y <span class="op">=</span> <span class="st">"step size"</span>, color <span class="op">=</span> <span class="st">"order"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-model_files/figure-html/trace-1.png" class="r-plt" alt="" width="100%"></p>
-<p>The first step of <code>"bdf"</code> and <code>"adams"</code> follows
-CVODES: a state that starts at zero with a non-zero rate bounds it by
-about <code>abstol</code> over that rate, here <span class="math inline">\(B\)</span>. From there the step grows by up to a
-factor of <span class="math inline">\(10^4\)</span>, so the small start
-costs two or three steps (<a href="methods-stepping.html#the-first-step">the first step</a>).</p>
+<p><img src="guide-model_files/figure-html/trace-1.png" class="r-plt" alt="" width="75%"></p>
+<p>The first step of <code>"bdf"</code> and <code>"adams"</code> is
+determined as in CVODES: a state with initial value zero and non-zero
+rate, here <span class="math inline">\(B\)</span>, bounds the step by
+about <code>abstol</code> divided by that rate. The step size
+subsequently grows by a factor of up to <span class="math inline">\(10^4\)</span>, so the small initial step costs two
+or three additional steps (<a href="methods-stepping.html#the-first-step">the first step</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="integration-methods">Integration methods<a class="anchor" aria-label="anchor" href="#integration-methods"></a>
 </h2>
-<p>The chain is solved with every method, once as given and once stiff,
-with <code>k1 = 1000</code>.</p>
+<p>The chain is solved with every method for the original parameters and
+for a stiff variant with <code>k1 = 1000</code>.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>bdf <span class="op">=</span> <span class="va">chain</span>, adams <span class="op">=</span> <span class="va">adams</span>, rb4 <span class="op">=</span> <span class="va">rb4</span>, tsit5 <span class="op">=</span> <span class="va">tsit5</span><span class="op">)</span></span>
 <span><span class="va">stiff</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/replace.html" class="external-link">replace</a></span><span class="op">(</span><span class="va">parms</span>, <span class="st">"k1"</span>, <span class="fl">1000</span><span class="op">)</span></span>
@@ -361,20 +364,20 @@ with <code>k1 = 1000</code>.</p>
 <code>maxOrder</code> bounds the order of <code>"bdf"</code> (1 to
 5) and <code>"adams"</code> (1 to 12).</li>
 <li>
-<code>stald = TRUE</code> lowers the BDF order when the step leaves
+<code>stald = TRUE</code> reduces the BDF order when the step leaves
 the stability region of the order.</li>
 <li>
-<code>useNDF = FALSE</code> (in <code><a href="../reference/cppODE.html">cppODE()</a></code>) takes the
-classical BDF coefficients instead of the NDF ones.</li>
+<code>useNDF = FALSE</code> (in <code><a href="../reference/cppODE.html">cppODE()</a></code>) selects the
+classical BDF coefficients instead of the NDF coefficients.</li>
 <li>
-<code>sparse</code> (in <code><a href="../reference/cppODE.html">cppODE()</a></code>) chooses sparse LU by
-KLU (<code>TRUE</code>), dense LU (<code>FALSE</code>) or decides from
-the sparsity of the Jacobian (<code>NULL</code>, default). KLU is
+<code>sparse</code> (in <code><a href="../reference/cppODE.html">cppODE()</a></code>) selects sparse LU by
+KLU (<code>TRUE</code>), dense LU (<code>FALSE</code>) or a choice based
+on the sparsity of the Jacobian (<code>NULL</code>, default). KLU is
 optional at install time, <a href="installation.html">Installation</a>.</li>
 <li>
-<code>useDenseOutput = FALSE</code> (in <code><a href="../reference/cppODE.html">cppODE()</a></code>) makes
-<code>"rb4"</code> and <code>"tsit5"</code> land on every output time
-instead of interpolating.</li>
+<code>useDenseOutput = FALSE</code> (in <code><a href="../reference/cppODE.html">cppODE()</a></code>)
+forces <code>"rb4"</code> and <code>"tsit5"</code> to step onto every
+output time instead of interpolating.</li>
 </ul>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="kw">function</span><span class="op">(</span><span class="va">q</span><span class="op">)</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">times</span>, <span class="va">parms</span>, maxOrder <span class="op">=</span> <span class="va">q</span><span class="op">)</span><span class="op">$</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">accepted</span><span class="op">)</span></span>
@@ -446,7 +449,8 @@ control</a></td>
 </tr>
 </tbody>
 </table>
-<p><a href="cppDE.html">← Get started</a> | <a href="guide-events.html">2. Events, switches and forcings →</a></p>
+<p><a href="guide-events.html">2. Events, switches and forcings
+→</a></p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

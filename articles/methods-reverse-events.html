@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,22 +110,20 @@
 
     
     
-<p>Adjoint of an event to first and second order, with the transpose of
-the Heun transport <a href="methods-events.html#eq-fixed-heun">Events
-(2)</a>. <a href="methods-overview.html#notation">Notation</a>;
-arguments <code>events</code> and <code>derivMode = "reverse"</code> or
-<code>"forward-reverse"</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a>,
+<p>This article describes the adjoint of an event to first and second
+order. Symbols follow the <a href="methods-overview.html#notation">notation table</a>. The relevant
+arguments are <code>events</code> and <code>derivMode = "reverse"</code>
+or <code>"forward-reverse"</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a> and
 <code>cotangent</code> of <a href="../reference/solveODE.html"><code>solveODE()</code></a>.
-Derivatives are in <span class="math inline">\(\theta = (x_0,
-p)\)</span>; event times <span class="math inline">\(t_e\)</span> and
-root functions <span class="math inline">\(h_e\)</span> depend on <span class="math inline">\(\theta\)</span> through <span class="math inline">\(p\)</span>.</p>
+Derivatives are taken with respect to <span class="math inline">\(\theta
+= (x_0, p)\)</span>; event times <span class="math inline">\(t_e\)</span> and root functions <span class="math inline">\(h_e\)</span> depend on <span class="math inline">\(\theta\)</span> through <span class="math inline">\(p\)</span>.</p>
 <div class="section level2">
 <h2 id="event-adjoint">Adjoint of an event<a class="anchor" aria-label="anchor" href="#event-adjoint"></a>
 </h2>
 <p>An event is a separate map between two steps. The <a href="methods-events.html#time-triggered-events">Heun transport</a>
 shifts to the event surface, resets, and shifts back to the grid time,
-each shift over the firing-time residual <span class="math inline">\(\delta t^{*}\)</span>, zero in value with nonzero
-derivatives. It reduces to the saltation relation <span id="eq-saltation"></span> <span class="math display">\[
+each shift over the firing-time residual <span class="math inline">\(\delta t^{*}\)</span>, which is zero in value with
+nonzero derivatives. It reduces to the saltation relation <span id="eq-saltation"></span> <span class="math display">\[
   \mathrm{d}x^{+} = J_R\!\left(\mathrm{d}x^{-} + f^{-}\, \delta
 t^{*}\right)
               - f^{+}\, \delta t^{*}, \tag{1}
@@ -138,7 +135,7 @@ Jacobian. For a root event <span class="math inline">\(h_e(x, t, p) =
 h_e\)</span> by the implicit function theorem; for a time-triggered
 event at <span class="math inline">\(t^{*} = t_e(p)\)</span>, <span class="math inline">\(\delta t^{*} = (\partial t_e/\partial p)\cdot
 \mathrm{d}p\)</span>.</p>
-<p>Contracted with the cotangent <span class="math inline">\(\lambda^{+}\)</span> after the jump, the <span class="math inline">\(\delta t^{*}\)</span> terms of the linear map <a href="#eq-saltation">(1)</a> collect into one scalar <span class="math inline">\(\eta\)</span>, <span id="eq-saltation-adjoint"></span> <span class="math display">\[
+<p>Contracted with the cotangent <span class="math inline">\(\lambda^{+}\)</span> after the jump, the <span class="math inline">\(\delta t^{*}\)</span> terms of the linear map <a href="#eq-saltation">(1)</a> combine into one scalar <span class="math inline">\(\eta\)</span>, <span id="eq-saltation-adjoint"></span> <span class="math display">\[
   \eta = \left(\lambda^{+}\right)^{\mathsf T}
            \left(J_R f^{-} - f^{+}\right),
   \qquad
@@ -146,8 +143,9 @@ event at <span class="math inline">\(t^{*} = t_e(p)\)</span>, <span class="math 
     = J_R^{\mathsf T}\lambda^{+}
     + \eta \left(\frac{\partial\, \delta t^{*}}{\partial
 x}\right)^{\!\mathsf T}, \tag{2}
-\]</span> and the parameter cotangent gains <span class="math inline">\(\eta\,(\partial\, \delta t^{*}/\partial
-p)^{\mathsf T}\)</span>:</p>
+\]</span> and <span class="math inline">\(\eta\,(\partial\, \delta
+t^{*}/\partial p)^{\mathsf T}\)</span> is added to the parameter
+cotangent:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -177,21 +175,32 @@ p\)</span></td>
 </table>
 <p><span class="math inline">\(J_R^{\mathsf T}\)</span> is applied reset
 by reset, in reverse order: a replacement removes the component
-cotangent, an addition keeps it, a multiplication by <span class="math inline">\(v\)</span> scales it by <span class="math inline">\(v\)</span>, plus the derivatives of a state- or
-parameter-dependent <span class="math inline">\(v\)</span>. The adjoint
-of a jump needs <span class="math inline">\(f\)</span> at both ends,
-<span class="math inline">\(\nabla_x h_e\)</span>, <span class="math inline">\(\dot h_e\)</span> and the derivatives of reset and
-event-time expressions; no Jacobian of <span class="math inline">\(f\)</span>, since every shift term has the
-residual as a factor.</p>
-<p>Multistep methods restart after a jump from <span class="math inline">\(z_0 = x\)</span>, <span class="math inline">\(z_1
-= h\, f(x, t)\)</span>, other slots zero, <span class="math inline">\(h\)</span> the first step size, so the history
-cotangent <span class="math inline">\(\bar z_j\)</span> collapses onto
-<span class="math inline">\(x\)</span>: <span id="eq-restart-collapse"></span> <span class="math display">\[
+cotangent, an addition preserves it, and a multiplication by <span class="math inline">\(v\)</span> scales it by <span class="math inline">\(v\)</span>, plus the derivatives of a state- or
+parameter-dependent <span class="math inline">\(v\)</span>. To first
+order, the jump requires no Jacobian of <span class="math inline">\(f\)</span>.</p>
+<p><strong>Time-dependent resets.</strong> A reset value <span class="math inline">\(v\)</span> with explicit time dependence is
+applied at <span class="math inline">\(t^{*}\)</span> and varies with
+the firing time, which results in a first-order contribution to <span class="math inline">\(\eta\)</span>: <span id="eq-reset-clock"></span>
+<span class="math display">\[
+  \frac{\partial x^{*}_{+}}{\partial t^{*}} \;\supset\; c\,
+  \frac{\partial v}{\partial t}, \qquad
+  c = \begin{cases} 1 &amp; \text{add,} \\ 1 &amp; \text{replace,} \\
+x^{*}_{k} &amp;
+  \text{multiply,}\end{cases} \tag{3}
+\]</span> with <span class="math inline">\(x^{*}\)</span> and <span class="math inline">\(x^{*}_{+}\)</span> the states at <span class="math inline">\(t^{*}\)</span> before and after the reset and
+<span class="math inline">\(k\)</span> the reset component. Such a value
+depends directly on <span class="math inline">\(t^{*}\)</span> and is
+accurate to the root tolerance, not to the integration tolerance.</p>
+<p><strong>Restart.</strong> Multistep methods restart after a jump from
+<span class="math inline">\(z_0 = x\)</span>, <span class="math inline">\(z_1 = h\, f(x, t)\)</span>, with all other slots
+zero and <span class="math inline">\(h\)</span> the first step size. The
+history cotangent <span class="math inline">\(\bar z_j\)</span>
+therefore collapses onto <span class="math inline">\(x\)</span>: <span id="eq-restart-collapse"></span> <span class="math display">\[
   \bar x = \bar z_0 + h\, J^{\mathsf T} \bar z_1,
   \qquad
   \bar p = h \left(\frac{\partial f}{\partial p}\right)^{\!\mathsf T}
-\bar z_1, \tag{3}
-\]</span> and higher slots nothing, as at the start of the
+\bar z_1, \tag{4}
+\]</span> and higher slots do not contribute, as at the start of the
 trajectory.</p>
 </div>
 <div class="section level2">
@@ -205,143 +214,59 @@ with a nonzero first derivative, so <span id="eq-dt-squared"></span>
 t^{*} = 0,
   \qquad
   \mathrm{d}^{2}(\delta t^{*})^{2} = 2\,(\mathrm{d}\,\delta t^{*})^{2}
-\neq 0 , \tag{4}
-\]</span> so terms of order <span class="math inline">\((\delta
-t^{*})^{2}\)</span> drop from the gradient but not from the Hessian.
-Three such terms enter a jump, for time-triggered events (<span class="math inline">\(\delta t^{*} = t_e -
-\mathrm{scalar}(t_e)\)</span>) as for root events: both use the same
-transport, transposed as a reversed program. If the jump height moves
-with a parameter, <a href="#eq-saltation">(1)</a> alone is exact in
-value but wrong in the tangents: the backward shift <span class="math inline">\(\bar x^{*}_{+} = \bigl(I - \delta t^{*}\,
-J(x^{*}_{+})\bigr)^{\mathsf T}\bar x^{+}\)</span> multiplies <span class="math inline">\(\delta t^{*}\)</span> by a factor nonzero in
-value.</p>
+\neq 0 : \tag{5}
+\]</span> terms of order <span class="math inline">\((\delta
+t^{*})^{2}\)</span> vanish in the gradient but not in the Hessian. The
+Hessian of <code>"forward-reverse"</code> therefore transposes the full
+transport <a href="methods-events.html#eq-fixed-heun">Events (2)</a>,
+assignment by assignment, not the saltation relation <a href="#eq-saltation">(1)</a>. Four contributions appear only at second
+order.</p>
 <p><strong>Curvature of the shift.</strong> Each half of the transport
 is a Heun step, <span id="eq-heun-curvature"></span> <span class="math display">\[
   x^{*} = x^{-} + f^{-}\, \delta t^{*}
            + \tfrac{1}{2}\, \kappa^{-}\, (\delta t^{*})^{2},
   \qquad
   \kappa = \frac{\partial f}{\partial x} f + \frac{\partial f}{\partial
-t}, \tag{5}
-\]</span> with <span class="math inline">\(\kappa\,\delta t^{*}\)</span>
-the difference of the two right-hand sides the step evaluates, so no
-Jacobian.</p>
-<p><strong>Post-jump state.</strong> The checkpoint keeps only <span class="math inline">\(x^{-}\)</span>. A reconstruction of <span class="math inline">\(x^{+}\)</span> by the bare reset would give <span class="math inline">\(\partial x^{+} / \partial t^{*} = 0\)</span>,
-whereas <span id="eq-post-jump-motion"></span> <span class="math display">\[
+t} . \tag{6}
+\]</span></p>
+<p><strong>Motion of the post-jump state.</strong> The transpose
+evaluates <span class="math inline">\(f^{+}\)</span> at the state after
+the event. The derivative of this state with respect to the firing time
+is the factor of <span class="math inline">\(\delta t^{*}\)</span> in <a href="#eq-saltation">(1)</a>, <span id="eq-post-jump-motion"></span>
+<span class="math display">\[
   \frac{\partial x^{+}}{\partial t^{*}}
-    = f^{-} - f^{+} , \tag{6}
-\]</span> so the reconstruction runs the transport, not the reset.</p>
-<p><strong>Quadrature.</strong> The parameter cotangent <span id="eq-quadrature-split"></span> <span class="math display">\[
-  \bar p_{k} = \int_{t_0}^{T} q_{k}\,\mathrm{d}t
-             = \int_{t_0}^{t^{*}} q_{k}\,\mathrm{d}t
-             + \int_{t^{*}}^{T} q_{k}\,\mathrm{d}t,
-  \qquad
-  q_{k} = \left(\frac{\partial f}{\partial p_{k}}\right)^{\!\mathsf
-T}\!\lambda, \tag{7}
-\]</span> is split at <span class="math inline">\(t^{*}\)</span>, where
-<span class="math inline">\(q_{k}\)</span> jumps; the moving split point
+    = J_R f^{-} - f^{+} . \tag{7}
+\]</span></p>
+<p><strong>Quadrature.</strong> The integrand <span class="math inline">\(q_{k} = (\partial f/\partial p_{k})^{\mathsf
+T}\lambda\)</span> of the parameter cotangent <span class="math inline">\(\bar p_k\)</span> jumps at <span class="math inline">\(t^{*}\)</span>, and the moving split point
 contributes <span id="eq-quadrature-jump"></span> <span class="math display">\[
   \frac{\partial \bar p_{k}}{\partial \theta}
   \;\supset\;
   \Big( q_{k}(t^{*-}) - q_{k}(t^{*+}) \Big)\,
-  \frac{\partial t^{*}}{\partial \theta} . \tag{8}
-\]</span> Only parameters whose <span class="math inline">\(\partial f /
-\partial p_{k}\)</span> depends on a reset state contribute.</p>
-<p>All three are scaled by the residual, zero in value with tangent
-<span class="math inline">\(\partial t^{*} / \partial \theta\)</span>,
-and leave the gradient unchanged. The root-event residual is <span id="eq-root-residual"></span> <span class="math display">\[
-  \delta t^{*} = -\,\frac{h_e - \mathrm{scalar}(h_e)}{\dot h_e},
-  \qquad
-  \dot h_e = \frac{\partial h_e}{\partial t} + \nabla_x h_e \cdot f ,
-\tag{9}
-\]</span> read at the checkpointed state, which holds <span class="math inline">\(\partial x / \partial \theta\)</span> at a fixed
-time since localization ignores tangents; <span class="math inline">\(\nabla_x h_e\)</span> contracts it to the firing
-time.</p>
-</div>
-<div class="section level2">
-<h2 id="root-sandwich">Transpose of the root transport<a class="anchor" aria-label="anchor" href="#root-sandwich"></a>
-</h2>
-<p>With the names of <a href="methods-events.html#eq-fixed-heun">Events
-(2)</a>, the jump is the composition <span id="eq-root-sandwich"></span>
-<span class="math display">\[
-\begin{aligned}
-  x_{E} &amp;= x^{-} + f_{1}\, \delta t^{*}, &amp;
-  x^{*} &amp;= x^{-} + \tfrac{1}{2}(f_{1} + f_{2})\, \delta t^{*}, &amp;
-  x^{*}_{+} &amp;= R(x^{*}, t^{*}), \\
-  x_{B} &amp;= x^{*}_{+} - \tilde f_{1}\, \delta t^{*}, &amp;
-  x^{+} &amp;= x^{*}_{+} - \tfrac{1}{2}(\tilde f_{1} + \tilde f_{2})\,
-\delta t^{*}, &amp;
-\end{aligned} \tag{10}
-\]</span> with <span class="math inline">\(f_{2} = f(x_{E},
-t^{*})\)</span>, <span class="math inline">\(\tilde f_{1} = f(x^{*}_{+},
-t^{*})\)</span> and <span class="math inline">\(f_{1}\)</span>, <span class="math inline">\(\tilde f_{2}\)</span> at the grid time <span class="math inline">\(t_*^{(0)}\)</span>. The program is transposed
-assignment by assignment. A closed form pruned by order in <span class="math inline">\(\delta t^{*}\)</span> is valid for the gradient
-but, by <a href="#eq-dt-squared">(4)</a>, not for the Hessian.</p>
-<p>Every assignment containing the residual contributes to it, two
-through the <span class="math inline">\(\theta\)</span>-dependent <span class="math inline">\(t^{*}\)</span> in <span class="math inline">\(f_{2}\)</span> and <span class="math inline">\(\tilde f_{1}\)</span>: <span id="eq-shift-clock"></span> <span class="math display">\[
-  \overline{\delta t^{*}} \;\supset\;
-    \left(\frac{\partial f}{\partial t}\right)_{\!(x^{*}_{+},
-t^{*})}\!\!\cdot \bar{\tilde f}_{1}
-    + \left(\frac{\partial f}{\partial t}\right)_{\!(x_{E},
-t^{*})}\!\!\cdot \bar f_{2} . \tag{11}
-\]</span> Both cotangents have a factor <span class="math inline">\(\delta t^{*}\)</span>: <a href="#eq-shift-clock">(11)</a> is absent from the gradient, at full
-strength in the Hessian, zero for autonomous <span class="math inline">\(f\)</span>, and missing from a pruned form.</p>
-<p>The forward correction <span class="math inline">\(-\tfrac{1}{2}(\ddot h_e / \dot h_e)\,(\delta
-t^{*})^{2}\)</span> of the residual, <a href="methods-events.html#eq-dt-star-second">Events (6)</a>, has the
-chain factor <span class="math inline">\(1 + 2 c_{2}\, \delta
-t^{*}\)</span>, <span class="math inline">\(c_{2} = -\ddot h_e / (2\dot
-h_e)\)</span>, one in value with a second-order tangent; the transpose
-applies it to <span class="math inline">\(\partial\, \delta t^{*} /
-\partial x\)</span>.</p>
-<p>The sweep binds the tangent storage of every buffer it passes to a
-generated contraction (<a href="methods-forward-reverse.html">forward
-over reverse</a>). Jump-transpose reads of such a buffer are multiplied
-by <span class="math inline">\(\delta t^{*}\)</span>, so an unbound
-buffer leaves value and gradient correct and the Hessian wrong by a
-rank-one term.</p>
-<p><strong>Derivative of the residual.</strong> Since <span class="math inline">\(\dot h_e\)</span> depends on the state, <span id="eq-root-quotient"></span> <span class="math display">\[
+  \frac{\partial t^{*}}{\partial \theta} , \tag{8}
+\]</span> which is nonzero only for parameters whose <span class="math inline">\(\partial f / \partial p_{k}\)</span> depends on a
+reset state.</p>
+<p><strong>Residual of a root event.</strong> Since <span class="math inline">\(\dot h_e = \partial h_e/\partial t + \nabla_x h_e
+\cdot f\)</span> depends on the state, <span id="eq-root-quotient"></span> <span class="math display">\[
   \frac{\partial\, \delta t^{*}}{\partial x}
     = -\frac{\nabla_x h_e}{\dot h_e}
       - \frac{\delta t^{*}}{\dot h_e}\, \nabla_x \dot h_e ,
   \qquad
   \nabla_x \dot h_e = \nabla_x \frac{\partial h_e}{\partial t}
                 + \left(\nabla_x^{2} h_e\right) f + J^{\mathsf
-T}\nabla_x h_e , \tag{12}
-\]</span> with the second term absent from the gradient and at full
-strength in the Hessian. The generator differentiates <span class="math inline">\(\dot h_e\)</span> as one expression, so all three
-terms of <span class="math inline">\(\nabla_x \dot h_e\)</span> are
-present, also those vanishing for a time-independent <span class="math inline">\(h_e\)</span> linear in the state; in <span class="math inline">\(\theta\)</span> it gives <span class="math inline">\(\partial^{2} h_e/\partial\theta\,\partial
-t\)</span>, <span class="math inline">\((\partial \nabla_x
-h_e/\partial\theta)\cdot f\)</span> and <span class="math inline">\((\partial f/\partial\theta)^{\mathsf T}\nabla_x
-h_e\)</span>. A forcing in <span class="math inline">\(h_e\)</span> is
-differentiated in <span class="math inline">\(t\)</span> through a rate
-leaf on the expression graph, printed as the derivative of the PCHIP
-interpolant.</p>
-<p><strong>Time-dependent resets.</strong> A reset value <span class="math inline">\(v\)</span> with explicit time dependence is
-applied at <span class="math inline">\(t^{*}\)</span>: <span id="eq-reset-clock"></span> <span class="math display">\[
-  \frac{\partial x^{*}_{+}}{\partial t^{*}} \;\supset\; c\,
-  \frac{\partial v}{\partial t}, \qquad
-  c = \begin{cases} 1 &amp; \text{add,} \\ 1 &amp; \text{replace,} \\
-x^{*}_{k} &amp;
-  \text{multiply,}\end{cases} \tag{13}
-\]</span> with <span class="math inline">\(k\)</span> the reset
-component, a first-order contribution to <span class="math inline">\(\eta\)</span> of <a href="#eq-saltation-adjoint">(2)</a>: without it the gradient is wrong.
-The transposed reset therefore receives <span class="math inline">\(t^{*}\)</span> as a dual, so <span class="math inline">\(\partial v/\partial\theta\)</span> includes <span class="math inline">\(\partial t^{*}/\partial\theta\)</span>. Such a
-value evaluates <span class="math inline">\(t^{*}\)</span> directly and
-is accurate to the root tolerance, not the integration tolerance; for a
-value depending only on the state at <span class="math inline">\(t^{*}\)</span>, the smooth trajectory damps the
-localization error.</p>
-<p>With <span class="math inline">\(R = \mathrm{id}\)</span>, <a href="#eq-root-sandwich">(10)</a> is the identity and the transpose
-cancels term by term. Tests compare the transpose with a nested-dual
-evaluation of the transport, and the second order over a trajectory with
-forward over forward on the same steps.</p>
+T}\nabla_x h_e , \tag{9}
+\]</span> where the second term vanishes in the gradient but contributes
+fully to the Hessian.</p>
 </div>
 <div class="section level2">
 <h2 id="moving-event-rows">Moving event rows<a class="anchor" aria-label="anchor" href="#moving-event-rows"></a>
 </h2>
 <p>If <span class="math inline">\(t^{*}\)</span> depends on a parameter,
-the row at the firing time moves with it. A functional <span class="math inline">\(w^{\mathsf T} x\)</span> seeded on that row
-compares states at different times for different parameters and has no
-derivative; a cotangent on the requested output times is well posed.</p>
+the time of the output row at the firing time varies with this
+parameter. A functional <span class="math inline">\(w^{\mathsf T}
+x\)</span> seeded on that row compares states at different times for
+different parameters and has no derivative, whereas a cotangent on the
+requested output times is well posed.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

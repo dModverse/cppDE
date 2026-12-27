@@ -1,10 +1,11 @@
 # 3. Sensitivities
 
-Forward sensitivities of the decay chain, the derivatives of the states
-in the initial values and parameters, of first and second order, and
-their seeding by a tangent. The generated code evaluates the right-hand
-side on dual numbers, the sensitivities are integrated together with the
-states ([Forward
+Forward sensitivities are the derivatives of the states with respect to
+the initial values and parameters. The chapter computes them for the
+decay chain in first and second order and describes the seeding by a
+tangent. The generated code evaluates the right-hand side on dual
+numbers, and the sensitivities are integrated together with the states
+([Forward
 sensitivities](https://dmodverse.github.io/cppDE/articles/methods-forward.md)).
 
 ``` r
@@ -17,9 +18,10 @@ library(ggplot2)
 
 `deriv = TRUE` (default of
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md))
-builds first-order sensitivities in every state and parameter not named
-in `fixed`. `deriv2 = TRUE`, or `derivMode = "forward-forward"`, adds
-the second order; `deriv = FALSE` builds the states alone.
+generates first-order sensitivities with respect to every state and
+parameter not named in `fixed`. `deriv2 = TRUE`, or
+`derivMode = "forward-forward"`, adds the second order; `deriv = FALSE`
+generates the states alone.
 
 ``` r
 
@@ -58,9 +60,9 @@ out$tangent[101, , ]
 
 `fixed` of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-holds sensitivities fixed in one call, without recompiling; `fixed` of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
-leaves them out of the generated code.
+excludes sensitivities from a single call without recompilation; `fixed`
+of [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
+excludes them from the generated code.
 
 ``` r
 
@@ -73,9 +75,9 @@ dimnames(solveODE(chain, times, parms, fixed = c("A", "B"))$tangent)$sens
 `tangent` of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
 is the Jacobian \\\partial(x_0, p)/\partial\theta\\ of a
-reparameterization. The result is then \\\partial x/\partial\theta\\,
-one column per direction, and the cost grows with the number of columns.
-Three shapes are told apart by the rows:
+reparameterization. The result is then \\\partial x/\partial\theta\\
+with one column per direction, and the cost increases with the number of
+columns. Three shapes are distinguished by the rows:
 
 | rows | meaning |
 |:---|:---|
@@ -83,8 +85,8 @@ Three shapes are told apart by the rows:
 | all states and parameters, states first | full: the whole Jacobian of the reparameterization |
 | the states only | state-only: the parameter rows are the identity on the sensitivities |
 
-A partial tangent with the unit vectors of `k1` and `k2` gives the
-reduced sensitivities, a single column a directional derivative.
+A partial tangent with the unit vectors of `k1` and `k2` yields the
+reduced sensitivities, a single column yields a directional derivative.
 
 ``` r
 
@@ -105,11 +107,14 @@ out$tangent[101, , "k1"] - out$tangent[101, , "k2"]
 #> -0.06737644  1.36768686
 ```
 
-The two directional results agree to the integration tolerance: the step
-grid follows the tangent, see [`sensErrCon`](#error-control).
+The two directional results agree only to the integration tolerance,
+since the step grid depends on the tangent, see
+[`sensErrCon`](#error-control).
 
 A full tangent of the rate constants on the log scale, \\k_i =
-e^{\theta_i}\\, has the column \\\partial k_i/\partial \theta_i = k_i\\.
+e^{\theta_i}\\, has the entries \\\partial k_i/\partial \theta_i =
+k_i\\. `longFormat()` ([listing](#helper-for-the-figures)) converts the
+result to the format of the figure.
 
 ``` r
 
@@ -120,15 +125,16 @@ outL <- solveODE(chain, times, parms, tangent = Tlog)
 ggplot(longFormat(outL, "B"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y") +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-sensitivities_files/figure-html/log-scale-1.png)
 
-A state-only tangent is the shape of `out$tangent[t, , ]`, so one solve
-continues another, sensitivities included. The chain is autonomous, so
-two solves over five time units agree with one over ten to the
-integration tolerance.
+A state-only tangent has the shape of `out$tangent[t, , ]`, so that a
+solve, including the sensitivities, can be continued by a second one.
+The chain is autonomous, and two consecutive solves over five time units
+agree with one over ten to the integration tolerance.
 
 ``` r
 
@@ -140,9 +146,35 @@ max(abs(then$tangent[51, , ] - out$tangent[101, , ]))
 #> [1] 5.918106e-06
 ```
 
+## Gradient of an objective
+
+The gradient of a least-squares objective is computed from the
+sensitivities, here with respect to \\k_1\\ and \\k_2\\ for noisy
+measurements of \\B\\. The output includes \\t = 0\\, so the data grid
+starts there.
+
+``` r
+
+set.seed(1)
+tdata <- c(0, 1:10)
+data  <- out$variable[match(tdata, times), "B"] + rnorm(length(tdata), sd = 0.01)
+
+objective <- function(k) {
+  sol <- solveODE(chain, tdata, c(A = 1, B = 0, k))
+  res <- sol$variable[, "B"] - data
+  structure(sum(res^2), gradient = 2 * colSums(res * sol$tangent[, "B", names(k)]))
+}
+fit <- optim(c(k1 = 1, k2 = 0.1), function(k) objective(k),
+             function(k) attr(objective(k), "gradient"), method = "BFGS")
+fit$par
+#>        k1        k2 
+#> 0.4985936 0.1972220
+```
+
 ## Solving without sensitivities
 
-A model built with `deriv = FALSE` returns states and diagnostics only.
+A model generated with `deriv = FALSE` returns only states and
+diagnostics.
 
 ``` r
 
@@ -156,10 +188,11 @@ max(abs(outV$variable - out$variable))
 ## Error control of the sensitivities
 
 With `sensErrCon = TRUE` (default) the sensitivities enter the error
-test and the first step, so they are resolved to the tolerance like the
-states. `sensErrCon = FALSE` takes the steps of a value run: cheaper,
-less accurate, and the sensitivities are the exact derivative of the
-computed solution, as in the [reverse
+test and the choice of the first step, so they are resolved to the
+tolerance like the states. With `sensErrCon = FALSE` the steps are those
+of a solve without sensitivities. This reduces cost and accuracy, and
+the sensitivities are the exact derivative of the computed solution, as
+in the [reverse
 mode](https://dmodverse.github.io/cppDE/articles/guide-reverse.md).
 
 ``` r
@@ -177,9 +210,8 @@ c(on = max(abs(out$tangent - ref$tangent)), off = max(abs(off$tangent - ref$tang
 
 ## Second-order sensitivities
 
-A model built with `deriv2 = TRUE` returns `$hessian`,
-`[time, state, sensitivity, sensitivity]`, the second derivatives of
-every state.
+A model generated with `deriv2 = TRUE` returns the second derivatives of
+every state as `$hessian`, `[time, state, sensitivity, sensitivity]`.
 
 ``` r
 
@@ -198,8 +230,8 @@ out2$hessian[101, "B", , ]
 `hessian` of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
 is the second derivative of the reparameterization, with the rows of
-`tangent` and two dimensions of directions; the default treats the
-inputs as affine in \\\theta\\. On the log scale \\\partial^2
+`tangent` and two dimensions of directions. By default, the inputs are
+treated as affine in \\\theta\\. On the log scale, \\\partial^2
 k_i/\partial\theta_i^2 = k_i\\:
 
 ``` r
@@ -215,8 +247,8 @@ solveODE(chain2, times, parms, tangent = Tlog, hessian = Hlog)$hessian[101, "B",
 ```
 
 The diagonal agrees to the integration tolerance with
-\\k_i^2\\\partial^2 B/\partial k_i^2 + k_i\\\partial B/\partial k_i\\
-from the plain Hessian:
+\\k_i^2\\\partial^2 B/\partial k_i^2 + k_i\\\partial B/\partial k_i\\,
+computed from the untransformed Hessian:
 
 ``` r
 
@@ -227,9 +259,31 @@ k^2 * diag(out2$hessian[101, "B", c("k1", "k2"), c("k1", "k2")]) +
 #> 0.03393653 0.18302684
 ```
 
-The Hessian of one objective in many parameters is cheaper by forward
-over reverse ([chapter
+For a single objective with many parameters, the Hessian is computed at
+lower cost by forward over reverse ([chapter
 4](https://dmodverse.github.io/cppDE/articles/guide-reverse.md)).
+
+## Helper for the figures
+
+``` r
+
+# states and sensitivities of a solveODE() result in long format, one panel per quantity
+longFormat <- function(out, states = colnames(out$variable), sens = TRUE) {
+  nt <- length(out$time)
+  value <- data.frame(time = out$time, panel = rep(states, each = nt),
+                      value = as.vector(out$variable[, states]))
+  if (!sens) return(value)
+  tangent <- out$tangent[, states, , drop = FALSE]
+  grid <- expand.grid(time = out$time, state = states,
+                      par = dimnames(tangent)[[3]], stringsAsFactors = FALSE)
+  panels <- c(states, sprintf("∂%s/∂%s", grid$state, grid$par))
+  long <- rbind(value, data.frame(time = grid$time,
+                                  panel = sprintf("∂%s/∂%s", grid$state, grid$par),
+                                  value = as.vector(tangent)))
+  long$panel <- factor(long$panel, levels = unique(panels))
+  long
+}
+```
 
 [← 2. Events, switches and
 forcings](https://dmodverse.github.io/cppDE/articles/guide-events.md) \|

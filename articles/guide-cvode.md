@@ -1,21 +1,21 @@
 # 8. SUNDIALS backend
 
-[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) offers
-SUNDIALS CVODES [\[1\]](#ref-hindmarsh2005sundials),
+In addition to the integrators of
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md),
+[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
+provides SUNDIALS CVODES [\[1\]](#ref-hindmarsh2005sundials),
 [\[2\]](#ref-serban2005cvodes), the long-established implementation of
-BDF and Adams methods with forward and adjoint sensitivities, next to
-the integrators of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md). It
-generates the model from the same equations and links it against CVODES;
-the result is solved by
+BDF and Adams methods with forward and adjoint sensitivities. The model
+is generated from the same equations and linked against CVODES. It is
+solved by
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md),
 [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md)
 and
 [`prepareBatch()`](https://dmodverse.github.io/cppDE/reference/prepareBatch.md)
-as a model from
+in the same way as a model from
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md).
-Forward sensitivities come from the CVODES sensitivity solver, reverse
-mode from the CVODES adjoint, a continuous adjoint.
+Forward sensitivities are computed by the CVODES sensitivity solver,
+reverse-mode gradients by the CVODES adjoint, a continuous adjoint.
 
 ``` r
 
@@ -26,7 +26,7 @@ library(ggplot2)
 ## Availability of SUNDIALS
 
 `codegenAvailable("cvode")` reports whether the SUNDIALS libraries were
-found when cppDE was installed.
+detected during the installation of cppDE.
 
 ``` r
 
@@ -34,15 +34,15 @@ codegenAvailable("cvode")
 #> [1] TRUE
 ```
 
-Without SUNDIALS (\\\ge 6.0\\) from the system,
+If the system does not provide SUNDIALS (\\\ge 6.0\\),
 [`installLibs()`](https://dmodverse.github.io/cppDE/reference/installLibs.md)
 downloads and builds SUNDIALS and SuiteSparse into a per-user cache;
 `installLibs("suitesparse")` builds only KLU, the sparse linear solver
 of `sparse = TRUE` in
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
 [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md). cppDE
-records the library paths at install time, so it is installed again
-afterwards
+records the library paths at install time and must therefore be
+reinstalled afterwards
 ([Installation](https://dmodverse.github.io/cppDE/articles/installation.md)).
 
 ``` r
@@ -55,14 +55,14 @@ remotes::install_github("dModverse/cppDE")    # links the new libraries
 
 The arguments `events`, `rootfunc`, `fixed`, `forcings`, `sparse`,
 `includeTimeZero`, `stepTrace`, `compile`, `modelname`, `outdir` and
-`verbose` are those of
+`verbose` are identical to those of
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md).
-`method` is `"bdf"` (default) or `"adams"`. Sensitivities are off by
-default: `deriv = TRUE` selects first-order forward sensitivities,
+`method` is `"bdf"` (default) or `"adams"`. Sensitivities are disabled
+by default: `deriv = TRUE` selects first-order forward sensitivities,
 `derivMode = "reverse"` the CVODES adjoint with a checkpoint every
-`asaCheckpoints` steps. There are no second-order sensitivities.
+`asaCheckpoints` steps. Second-order sensitivities are not available.
 
-The native models for comparison:
+The native models for comparison are defined as follows:
 
 ``` r
 
@@ -77,7 +77,8 @@ chainR <- cppODE(eqns, derivMode = "reverse", modelname = "g8_chainR", compile =
 compile(chain, dosed, chainR, output = "guide8", cores = 2)
 ```
 
-The same models on CVODES, compiled into a shared object of their own:
+The same models are generated for CVODES and compiled into a separate
+shared object:
 
 ``` r
 
@@ -93,21 +94,18 @@ attr(chainC, "backend")
 
 ## Comparison with `cppODE()`
 
-|  | [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) | [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) |
-|:---|:---|:---|
-| `method` | `"bdf"`, `"adams"`, `"rb4"`, `"tsit5"` | `"bdf"`, `"adams"` |
-| sensitivities | on by default; first and second order | `deriv = TRUE`; first order |
-| reverse mode | discrete adjoint of the computed steps | continuous adjoint (CVODES) |
-| reverse options | `keepStore`, `store`, [`adjointControl()`](https://dmodverse.github.io/cppDE/reference/adjointControl.md) | `asaCheckpoints`, `adjointControl(gradtol = )` |
-| `sensErrCon` | `TRUE` or `FALSE` | `TRUE` |
-| libraries | LAPACK; KLU optional | SUNDIALS; KLU optional |
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
+additionally provides the single-step methods and second-order
+sensitivities. The reverse mode is the discrete adjoint of the computed
+steps in
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
+a continuous adjoint in
+[`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md). The
+[comparison](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#comparison)
+lists the arguments of both.
 
-The two backends; details in [cvode() and the CVODES
-adjoint](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#comparison).
-{.table}
-
-At tight tolerances the two backends agree in states and sensitivities
-to the tolerance, with different step sequences.
+At tight tolerances the states and sensitivities of the two backends
+agree to the tolerance, although the step sequences differ.
 
 ``` r
 
@@ -132,10 +130,10 @@ sapply(list(cvode = outC, cppODE = outN),
 
 ## Events
 
-Events, switches and forcings behave as in
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md); the
-sensitivities jump with the states, also in the dose and in the event
-time.
+Events, switches and forcings are treated as in
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md). The
+sensitivities jump together with the states, including those with
+respect to the dose and the event time.
 
 ``` r
 
@@ -150,25 +148,28 @@ rbind(cvode  = outE$tangent[101, "B", ],
 
 ``` r
 
-ggplot(longFormat(outE, "A"), aes(time, value)) +
+shown <- c("A", "∂A/∂k1", "∂A/∂dose", "∂A/∂t_e")
+ggplot(subset(longFormat(outE, "A"), panel %in% shown), aes(time, value)) +
   geom_line() +
-  facet_wrap(~panel, scales = "free_y", ncol = 4) +
-  scale_x_continuous(n.breaks = 3)
+  facet_wrap(~panel, scales = "free_y", ncol = 2) +
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-cvode_files/figure-html/events-plot-1.png)
 
 ## Adjoint sensitivities
 
-`derivMode = "reverse"` integrates the adjoint equations backward, one
-backward solve per cotangent column, and interpolates the forward state
-between checkpoints. The result is the derivative of the exact solution
-up to the tolerance; the reverse mode of
-[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) is
-the exact derivative of the computed solution ([continuous and discrete
+`derivMode = "reverse"` integrates the adjoint equations backward, with
+one backward solve per cotangent column, and interpolates the forward
+state between checkpoints. The result is the derivative of the exact
+solution up to the tolerance, whereas the reverse mode of
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md)
+yields the exact derivative of the computed solution ([continuous and
+discrete
 adjoint](https://dmodverse.github.io/cppDE/articles/methods-cvode.html#asa)).
-`adjointControl(gradtol = )` sets the tolerance of the quadrature of the
-gradient.
+`adjointControl(gradtol = )` specifies the tolerance of the quadrature
+of the gradient.
 
 ``` r
 
@@ -190,7 +191,7 @@ cbind(cvode   = solveODE(adjC, times, parms, cotangent = w, abstol = 1e-10, relt
 ## Batches of conditions
 
 A [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
-model has the batch entry of [6. Batches of
+model provides the batch entry described in [6. Batches of
 conditions](https://dmodverse.github.io/cppDE/articles/guide-batches.md).
 
 ``` r

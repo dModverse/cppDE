@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -113,34 +112,32 @@
     
 <p><a href="../reference/cppFUN.html"><code>cppFUN()</code></a> compiles
 a system of algebraic equations <span class="math inline">\(y = g(x,
-p)\)</span>, evaluated on the rows of a matrix of variables <span class="math inline">\(x\)</span> with parameters <span class="math inline">\(p\)</span> shared by all rows, with first and
-second derivatives. Typical uses are observation functions and
-reparameterizations of the inputs of <code><a href="../reference/solveODE.html">solveODE()</a></code>. The
-equations follow the <a href="../reference/expressions.html">expression
-language</a> of <code><a href="../reference/cppODE.html">cppODE()</a></code>; the generated code is described
-in <a href="methods-cppfun.html">Derivative directions of
-cppFUN()</a>.</p>
+p)\)</span> with first and second derivatives. The system is evaluated
+on the rows of a matrix of variables <span class="math inline">\(x\)</span> with parameters <span class="math inline">\(p\)</span> shared by all rows. Typical
+applications are observation functions and reparameterizations of the
+inputs of <code><a href="../reference/solveODE.html">solveODE()</a></code>. The equations follow the <a href="../reference/expressions.html">expression language</a> of
+<code><a href="../reference/cppODE.html">cppODE()</a></code>; the generated code is described in <a href="methods-cppfun.html">Derivative directions of cppFUN()</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="function-definition">Function definition<a class="anchor" aria-label="anchor" href="#function-definition"></a>
 </h2>
-<p><code>variables</code> are given per row, <code>parameters</code>
+<p><code>variables</code> are specified per row, <code>parameters</code>
 once; <code>variables</code> defaults to all symbols of the equations
 not in <code>parameters</code> (<a href="../reference/getSymbols.html"><code>getSymbols()</code></a>).
-<code>derivMode</code> names the derivative products built, any of
-<code>"forward"</code> (default: <code>jac</code>, <code>hess</code>,
-<code>evaluate</code>, <code>evaluateBatch</code>),
+<code>derivMode</code> selects the derivative products to be generated,
+any of <code>"forward"</code> (default: <code>jac</code>,
+<code>hess</code>, <code>evaluate</code>, <code>evaluateBatch</code>),
 <code>"reverse"</code> (<code>vjp</code>) and
-<code>"forward-reverse"</code> (<code>vjp</code> with curvature);
+<code>"forward-reverse"</code> (<code>vjp</code> with curvature).
 <code>deriv2 = TRUE</code> adds the second derivatives,
-<code>deriv = FALSE</code> builds <code>func</code> alone, and
+<code>deriv = FALSE</code> generates <code>func</code> alone, and
 <code>fixed</code> excludes symbols from differentiation at compile
 time. As with <code><a href="../reference/cppODE.html">cppODE()</a></code>, <code>compile = FALSE</code> (here
 the default) writes the source to <code>outdir</code> for a joint
 <code><a href="../reference/compile.html">compile()</a></code>.</p>
-<p>The guide uses an observable <span class="math inline">\(y = s(A +
+<p>The examples are an observable <span class="math inline">\(y = s(A +
 B)\)</span> of the decay chain and the fraction <span class="math inline">\(z = B/(A + B)\)</span>, a reparameterization <span class="math inline">\(k_i = \exp(\lambda_i)\)</span>, and an error model
 <span class="math inline">\(\sigma = \sqrt{a^2 + b^2 B^2}\)</span>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -166,18 +163,18 @@ B)\)</span> of the decay chain and the fraction <span class="math inline">\(z = 
 <div class="section level2">
 <h2 id="values-and-derivatives">Values and derivatives<a class="anchor" aria-label="anchor" href="#values-and-derivatives"></a>
 </h2>
-<p>The returned list holds <code>func</code>, <code>jac</code>,
+<p>The returned list contains <code>func</code>, <code>jac</code>,
 <code>hess</code>, <code>evaluate</code>, <code>evaluateBatch</code> and
-<code>vjp</code>, each <code>NULL</code> when not built. They take the
-inputs as named arguments, a variable as a vector with one element per
-row. <code>func</code> returns the outputs, [row, output].</p>
+<code>vjp</code>, each <code>NULL</code> if not generated. The inputs
+are passed as named arguments, a variable as a vector with one element
+per row. <code>func</code> returns the outputs, [row, output].</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span><span class="op">$</span><span class="fu">func</span><span class="op">(</span>A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.2</span>, <span class="fl">0.1</span><span class="op">)</span>, B <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.4</span><span class="op">)</span>, s <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        y         z</span></span>
 <span><span class="co">#&gt; [1,] 1.4 0.7142857</span></span>
 <span><span class="co">#&gt; [2,] 1.0 0.8000000</span></span></code></pre></div>
 <p><code>jac</code> returns the first derivatives, [row, output,
-direction], by default in the variables and the parameters;
+direction], by default with respect to the variables and the parameters;
 <code>fixed</code> excludes parameters at run time.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span><span class="op">$</span><span class="fu">jac</span><span class="op">(</span>A <span class="op">=</span> <span class="fl">0.2</span>, B <span class="op">=</span> <span class="fl">0.5</span>, s <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>, , <span class="op">]</span></span>
@@ -187,8 +184,9 @@ direction], by default in the variables and the parameters;
 <span><span class="fu"><a href="https://rdrr.io/r/base/dimnames.html" class="external-link">dimnames</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="fu">jac</span><span class="op">(</span>A <span class="op">=</span> <span class="fl">0.2</span>, B <span class="op">=</span> <span class="fl">0.5</span>, s <span class="op">=</span> <span class="fl">2</span>, fixed <span class="op">=</span> <span class="st">"s"</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="co">#&gt; [1] "A" "B"</span></span></code></pre></div>
 <p><code>hess</code> returns the second derivatives, [row, output,
-direction, direction]; <code>evaluate</code> returns value, first and,
-with <code>deriv2 = TRUE</code>, second derivatives from one pass.</p>
+direction, direction]. <code>evaluate</code> computes the value, the
+first and, with <code>deriv2 = TRUE</code>, the second derivatives in
+one pass.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span><span class="op">$</span><span class="fu">hess</span><span class="op">(</span>A <span class="op">=</span> <span class="fl">0.2</span>, B <span class="op">=</span> <span class="fl">0.5</span>, s <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>, <span class="st">"z"</span>, , <span class="op">]</span></span>
 <span><span class="co">#&gt;           A          B s</span></span>
@@ -205,12 +203,12 @@ with <code>deriv2 = TRUE</code>, second derivatives from one pass.</p>
 <code>tangentP</code>, [parameter, direction], are the derivatives of
 the inputs in the directions <span class="math inline">\(\theta\)</span>; <code>hessianX</code> and
 <code>hessianP</code> are the second derivatives. The results are then
-derivatives in <span class="math inline">\(\theta\)</span>. With the
-sensitivities of the chain as <code>tangentX</code> and a unit row for
-<span class="math inline">\(s\)</span> as <code>tangentP</code>,
-<code>evaluate</code> returns the observables with their derivatives in
-<span class="math inline">\(\theta = (A_0, B_0, k_1, k_2,
-s)\)</span>:</p>
+derivatives with respect to <span class="math inline">\(\theta\)</span>.
+With the sensitivities of the chain as <code>tangentX</code> and a unit
+row for <span class="math inline">\(s\)</span> as <code>tangentP</code>,
+<code>evaluate</code> returns the observables with their derivatives
+with respect to <span class="math inline">\(\theta = (A_0, B_0, k_1,
+k_2, s)\)</span>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">times</span>, <span class="va">parms</span><span class="op">)</span></span>
 <span><span class="va">theta</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dimnames.html" class="external-link">dimnames</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">tangent</span><span class="op">)</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span>, <span class="st">"s"</span><span class="op">)</span></span>
@@ -230,20 +228,20 @@ s)\)</span>:</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">traj</span>, <span class="st">"y"</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-functions_files/figure-html/observables-plot-1.png" class="r-plt" alt="" width="100%"></p>
-<p>A tangent not given as an argument is taken from attribute
-<code>"deriv"</code> of the variables or parameters, a second derivative
-from attribute <code>"deriv2"</code>.</p>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-functions_files/figure-html/observables-plot-1.png" class="r-plt" alt="" width="85%"></p>
+<p>If a tangent is not passed as an argument, it is read from the
+attribute <code>"deriv"</code> of the variables or parameters; a second
+derivative is read from the attribute <code>"deriv2"</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="reparameterization">Reparameterization<a class="anchor" aria-label="anchor" href="#reparameterization"></a>
 </h2>
 <p>A function of the parameters alone has no variables and one row. The
-Jacobian, rows named by the outputs, is a partial <code>tangent</code>
-of <code><a href="../reference/solveODE.html">solveODE()</a></code>: the sensitivities are then derivatives in
-the logarithms <span class="math inline">\(\lambda_i\)</span> of the
-rate constants.</p>
+Jacobian, with rows named by the outputs, is a partial
+<code>tangent</code> of <code><a href="../reference/solveODE.html">solveODE()</a></code>. The resulting
+sensitivities are derivatives with respect to the logarithms <span class="math inline">\(\lambda_i\)</span> of the rate constants.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">k</span> <span class="op">&lt;-</span> <span class="va">trafo</span><span class="op">$</span><span class="fu">evaluate</span><span class="op">(</span>lk1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span>, lk2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">k</span><span class="op">$</span><span class="va">y</span></span>
@@ -263,10 +261,12 @@ rate constants.</p>
 <p><code>vjp</code> contracts a cotangent of the outputs, [row, output]
 or [row, output, seed], with the Jacobian in one reverse sweep. It
 returns <code>cotangentX</code>, [row, variable, seed], and
-<code>cotangentP</code>, [parameter, seed], summed over the rows because
-the parameters are shared. <code>cotangentX</code> is the cotangent of
-the states for a reverse-mode <code><a href="../reference/solveODE.html">solveODE()</a></code>, so the gradient
-of <span class="math inline">\(\sum_t y(t)\)</span> in <span class="math inline">\(\theta\)</span> takes two backward sweeps:</p>
+<code>cotangentP</code>, [parameter, seed], which is summed over the
+rows because the parameters are shared. <code>cotangentX</code> is the
+cotangent of the states for a reverse-mode <code><a href="../reference/solveODE.html">solveODE()</a></code>, so
+the gradient of <span class="math inline">\(\sum_t y(t)\)</span> with
+respect to <span class="math inline">\(\theta\)</span> requires two
+backward sweeps:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="va">out</span><span class="op">$</span><span class="va">variable</span></span>
 <span><span class="va">v</span> <span class="op">&lt;-</span> <span class="va">g</span><span class="op">$</span><span class="fu">vjp</span><span class="op">(</span>vars <span class="op">=</span> <span class="va">x</span>, params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>s <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, cotangent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, z <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
@@ -277,12 +277,12 @@ of <span class="math inline">\(\sum_t y(t)\)</span> in <span class="math inline"
 <span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">obsOut</span><span class="op">$</span><span class="va">tangent</span><span class="op">[</span>, <span class="st">"y"</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          A          B         k1         k2          s </span></span>
 <span><span class="co">#&gt;  118.84416   87.60469  -52.92081 -236.89013   59.42208</span></span></code></pre></div>
-<p>Under <code>"forward-reverse"</code>, <code>vjp</code> also takes
+<p>Under <code>"forward-reverse"</code>, <code>vjp</code> also accepts
 <code>tangentX</code>, <code>tangentP</code> and <code>curvature</code>,
-the derivative of the cotangent along the tangent, and returns
+the derivative of the cotangent along the tangent. It then returns
 <code>curvatureX</code> and <code>curvatureP</code>, the derivative of
 the contraction along the tangent (<a href="methods-forward-reverse.html">forward over reverse</a>). These
-seeds are positional. Along <span class="math inline">\(k_1\)</span>:</p>
+seeds are matched by position. The derivative along <span class="math inline">\(k_1\)</span> is:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vk</span> <span class="op">&lt;-</span> <span class="va">g</span><span class="op">$</span><span class="fu">vjp</span><span class="op">(</span>vars <span class="op">=</span> <span class="va">x</span>, params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>s <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, cotangent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, z <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
 <span>            tangentX <span class="op">=</span> <span class="va">tangX</span><span class="op">[</span>, , <span class="st">"k1"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, tangentP <span class="op">=</span> <span class="va">tangP</span><span class="op">[</span>, <span class="st">"k1"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
@@ -295,11 +295,12 @@ seeds are positional. Along <span class="math inline">\(k_1\)</span>:</p>
 <h2 id="matrix-interface">Matrix interface<a class="anchor" aria-label="anchor" href="#matrix-interface"></a>
 </h2>
 <p>With <code>convenient = FALSE</code>, <code>func</code>,
-<code>jac</code>, <code>hess</code> and <code>evaluate</code> take a
-matrix <code>vars</code>, columns named by the variables, and a named
-vector <code>params</code>; <code>evaluateBatch</code> and
-<code>vjp</code> always do. <code>attach.input = TRUE</code> appends the
-inputs that are neither variables nor parameters to the result.</p>
+<code>jac</code>, <code>hess</code> and <code>evaluate</code> accept a
+matrix <code>vars</code>, with columns named by the variables, and a
+named vector <code>params</code>; <code>evaluateBatch</code> and
+<code>vjp</code> always use this interface.
+<code>attach.input = TRUE</code> appends the inputs that are neither
+variables nor parameters to the result.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gM</span><span class="op">$</span><span class="fu">func</span><span class="op">(</span>vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span>, time <span class="op">=</span> <span class="va">out</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span>, params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>s <span class="op">=</span> <span class="fl">2</span>, dose <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>        attach.input <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -311,11 +312,12 @@ inputs that are neither variables nor parameters to the result.</p>
 <div class="section level2">
 <h2 id="argument-sets-in-one-call">Argument sets in one call<a class="anchor" aria-label="anchor" href="#argument-sets-in-one-call"></a>
 </h2>
-<p><code>evaluateBatch(sets, cores, deriv2)</code> runs
-<code>evaluate</code> over a list of argument sets, each with
-<code>vars</code>, <code>params</code> and optionally the seeds,
-<code>fixed</code> and <code>attach.input</code>, in one call and on
-<code>cores</code> threads. Here the observables at three scales:</p>
+<p><code>evaluateBatch(sets, cores, deriv2)</code> applies
+<code>evaluate</code> to a list of argument sets in one call and on
+<code>cores</code> threads. Each set contains <code>vars</code>,
+<code>params</code> and optionally the seeds, <code>fixed</code> and
+<code>attach.input</code>. The example evaluates the observables at
+three scales:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>vars <span class="op">=</span> <span class="va">x</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">11</span>, <span class="fl">51</span>, <span class="fl">101</span><span class="op">)</span>, <span class="op">]</span>, params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>s <span class="op">=</span> <span class="va">s</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="fu">evaluateBatch</span><span class="op">(</span><span class="va">sets</span>, cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="va">r</span><span class="op">$</span><span class="va">y</span><span class="op">[</span>, <span class="st">"y"</span><span class="op">]</span><span class="op">)</span></span>

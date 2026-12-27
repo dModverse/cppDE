@@ -1,25 +1,13 @@
 # Fitting magnetization dynamics
 
-A Landau-Lifshitz-Gilbert model fitted to the pump-probe measurements of
-Zhang et al. [\[1\]](#ref-zhang2025ultrafast). Likelihood, noise model
-and optimizer are in
-[`fitCoPt/fitTools.R`](https://github.com/dModverse/cppDE/blob/master/vignettes/articles/fitCoPt/fitTools.R);
-multi-start fits and profiles are read from `fitCoPt/*.rds`, computed if
-absent.
-
-|        |                                                              |
-|:-------|:-------------------------------------------------------------|
-| sample | \[Co (0.5 nm) / Pt (0.9 nm)\]₅, perpendicular anisotropy     |
-| pump   | 80 fs, 1500 nm                                               |
-| probe  | anomalous Hall conductivity by THz pulse, delays up to 80 ps |
-| field  | 1 to 3 T, seven values, about 30 degrees from the normal     |
-
-The signal rises within 0.5 ps (ultrafast demagnetization), recovers
-within picoseconds and precesses at 40 to 100 GHz; the seven traces are
-fitted jointly. Data: Fig. 3 of Zhang et al.
-[\[1\]](#ref-zhang2025ultrafast), CC BY 4.0,
-[doi:10.5281/zenodo.17333041](https://doi.org/10.5281/zenodo.17333041);
-see `inst/COPYRIGHTS`.
+A Landau-Lifshitz-Gilbert model is fitted to the pump-probe measurements
+of Zhang et al. [\[1\]](#ref-zhang2025ultrafast) with
+[`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md) and
+a Gauss-Newton optimizer written in R. The Jacobian of the residuals is
+computed from the sensitivities of the solver by the chain rule. The
+optimizer, the noise model and the profile computation are implemented
+in
+[`fitCoPt/fitTools.R`](https://github.com/dModverse/cppDE/blob/master/vignettes/articles/fitCoPt/fitTools.R).
 
 ``` r
 
@@ -27,11 +15,17 @@ library(cppDE)
 library(ggplot2)
 
 source("fitCoPt/fitTools.R")
-
 cores <- if (.Platform$OS.type == "windows") 1L else min(10L, parallel::detectCores())
 ```
 
-## Measured traces
+## Data
+
+An 80 fs laser pulse heats the film \[Co (0.5 nm) / Pt (0.9 nm)\]₅ in a
+field of 1 to 3 T, about 30 degrees from the normal. The anomalous Hall
+signal rises within 0.5 ps, recovers within picoseconds and precesses at
+40 to 100 GHz. The data are those of Fig. 3 of Zhang et al., CC BY 4.0,
+[doi:10.5281/zenodo.17333041](https://doi.org/10.5281/zenodo.17333041);
+see `inst/COPYRIGHTS`.
 
 ``` r
 
@@ -39,32 +33,14 @@ raw    <- read.csv(system.file("extdata", "zhang2025_precession.csv",
                                package = "cppDE"))
 fields <- sort(unique(raw$field_kOe))
 
-# The first picosecond (ultrafast demagnetization) is not described by the
-# model and is left out of the fit.
-obs      <- lapply(split(raw, raw$field_kOe), function(tr) tr[tr$time_ps >= 1, ])
-measured <- do.call(rbind, obs)
-kOe      <- as_labeller(function(x) paste(x, "kOe"))
-
-# y axis linear near zero and logarithmic above.
-signalAxis <- scale_y_continuous(
-  trans  = scales::pseudo_log_trans(sigma = 0.005, base = 10),
-  breaks = c(-0.01, 0, 0.01, 0.03, 0.1, 0.3, 1))
-
-  ggplot(raw, aes(time_ps, signal)) +
-    geom_point() +
-    signalAxis +
-    facet_wrap(~field_kOe, ncol = 4, labeller = kOe) +
-    scale_x_continuous(n.breaks = 3) +
-    labs(x = "pump-probe delay [ps]", y = "normalized Hall signal",
-         title = "Measured traces")
+# The model does not describe the first picosecond, the demagnetization.
+obs <- lapply(split(raw, raw$field_kOe), function(tr) tr[tr$time_ps >= 1, ])
 ```
 
-![](fitCoPt_files/figure-html/unnamed-chunk-2-1.png)
-
-## Model formulation
+## Model
 
 The magnetization direction \\\mathbf m\\, \\\|\mathbf m\| = 1\\,
-follows the Landau-Lifshitz-Gilbert equation in Landau-Lifshitz form
+satisfies the Landau-Lifshitz-Gilbert equation in Landau-Lifshitz form
 
 \\ \dot{\mathbf m} = -\frac{\gamma}{1+\alpha^2} \left\[\mathbf
 m\times\mathbf h + \alpha\\\mathbf m\times(\mathbf m\times\mathbf
@@ -77,7 +53,7 @@ z}\\, plus the anisotropy field \\H_a\\:
 \\ \mathbf h = H\\(\sin\phi,\\0,\\\cos\phi) + H_a\\\bigl(1 -
 k(t)\bigr)\\m_z\\\hat{\mathbf z}. \\
 
-Heating lowers \\H_a\\ by \\k(t) = K\\\kappa(t)\\, \\\kappa(0) = 1\\,
+Heating reduces \\H_a\\ by \\k(t) = K\\\kappa(t)\\, \\\kappa(0) = 1\\,
 \\\dot\kappa = -\kappa/\tau_K\\. Before the pump, \\\mathbf m\\ rests at
 the zero-torque direction \\\mathbf m_0 = (\sin\theta_0, 0,
 \cos\theta_0)\\,
@@ -85,15 +61,14 @@ the zero-torque direction \\\mathbf m_0 = (\sin\theta_0, 0,
 \\ H\sin(\theta_0-\phi) + H_a\sin\theta_0\cos\theta_0 = 0 , \\
 
 with \\\mathbf h(\mathbf m_0) = \lambda\\\mathbf m_0\\, \\\lambda =
-H\cos(\theta_0-\phi) + H_a\cos^2\theta_0\\. The drop of \\H_a\\ moves
-the equilibrium; \\\mathbf m\\ precesses about it while \\H_a\\
-recovers.
+H\cos(\theta_0-\phi) + H_a\cos^2\theta_0\\. The reduction of \\H_a\\
+shifts the equilibrium, and \\\mathbf m\\ precesses about it while
+\\H_a\\ recovers.
 
 The states are \\\boldsymbol\xi = (\mathbf m - \mathbf m_0)/K\\ and
-\\\kappa\\. Since \\\mathbf m_0\times\mathbf h(\mathbf m_0) = 0\\, the
-right-hand side is a polynomial in \\K\\ without constant term: exact
-for any \\K\\, linearized at \\K\to 0\\, and free of the cancellation in
-\\m\_{z0} - m_z\\.
+\\\kappa\\. In these variables, the right-hand side is a polynomial in
+\\K\\ and avoids the cancellation in \\m_z - m\_{z0}\\ at small
+amplitudes.
 
 ``` r
 
@@ -141,39 +116,34 @@ model <- cppODE(llg, fixed = c("xi_x", "xi_y", "xi_z", "kap"),
 
 ## Observation and noise model
 
-The anomalous Hall conductivity is proportional to the out-of-plane
-magnetization; two exponentials per measurement describe the
-demagnetization recovery:
+The signal is proportional to the out-of-plane magnetization. Two
+exponentials per trace describe the recovery from the demagnetization:
 
 \\ y(t) = A_1 e^{-t/\tau_1} + A_2 e^{-t/\tau_2} + S\\\bigl\[m\_{z0} -
 m_z(t)\bigr\] = A_1 e^{-t/\tau_1} + A_2 e^{-t/\tau_2} - S\\K\\\xi_z(t).
 \\
 
-Shared by all fields: \\\alpha\\, \\g\\, \\H_a\\, \\\tau_K\\, \\S\\,
-\\K\\, \\\phi\\. Per measurement: background and noise level. \\H\\ is
-the set field, \\\mu_B/\hbar\\ the only fixed constant. cppDE returns
-\\\partial\boldsymbol\xi/\partial p\\; \\\theta_0\\ and \\\lambda\\
-depend on \\H_a\\ and \\\phi\\ by the implicit function theorem,
+| parameter  | meaning                      | start values     |
+|:-----------|:-----------------------------|:-----------------|
+| \\\alpha\\ | Gilbert damping              | 0.005 to 1       |
+| \\g\\      | g-factor                     | 1.5 to 3         |
+| \\H_a\\    | anisotropy field             | 100 to 5000 mT   |
+| \\\tau_K\\ | recovery time of \\H_a\\     | 2 to 500 ps      |
+| \\S\\      | signal per change of \\m_z\\ | 0.1 to 50        |
+| \\K\\      | relative drop of \\H_a\\     | 0.01 to 0.9      |
+| \\\phi\\   | field angle                  | 10 to 60 degrees |
 
-\\ \frac{\partial\theta_0}{\partial H_a} =
--\frac{\sin\theta_0\cos\theta_0}{D},\qquad
-\frac{\partial\theta_0}{\partial\phi} =
-\frac{H\cos(\theta_0-\phi)}{D},\qquad D = H\cos(\theta_0-\phi) + H_a\cos
-2\theta_0 , \\
+These parameters are shared by all fields, whereas the background and
+the noise level \\\sigma\\ are specific to each trace. Since
+\\\theta_0\\ and \\\lambda\\ depend on \\H_a\\ and \\\phi\\,
+`equilibrium()` also computes their derivatives by the implicit function
+theorem.
 
-and the chain rule completes the sensitivities in \\H_a\\ and \\\phi\\.
-The residual autocorrelation decays within five samples (about one
-picosecond), so the noise is a moving average [\[2\]](#ref-box2015time),
-
-\\ u_t = \eta_t + \sum\_{j=1}^{5} w_j\\\eta\_{t-j},\qquad
-\eta_t\sim\mathcal N(0,\sigma^2), \\
-
-with shared kernel \\w\\ and \\\sigma\\ per measurement. Without
-correlation beyond five samples, the noise model cannot absorb the
-precession. The likelihood, the conditional sum of squares of the
-innovations \\\eta_t\\ with \\\log\sigma\\ as a pseudo-residual, stays
-least squares. The Ljung-Box test [\[3\]](#ref-ljung1978measure) checks
-the innovations for remaining correlation.
+The noise is correlated over about five samples and is modeled as a
+moving average of order five [\[2\]](#ref-box2015time), too short to
+absorb the precession. The residuals are the whitened, independent
+innovations \\\eta_t/\sigma\\, with \\\log\sigma\\ as an additional
+residual.
 
 ``` r
 
@@ -264,43 +234,11 @@ residuals <- withPrior(likelihood, prior, priorSd)
 
 ## Multi-start fit
 
-Gauss-Newton trust region with exact subproblem (More-Sorensen), 100
-random starts. Positive parameters are fitted in \\\log\_{10}\\, the
+The fit consists of 100 random starts of a Gauss-Newton trust region
+method. Positive parameters are estimated as \\\log\_{10}\\, the
 fractions \\K\\ and \\\phi/90^\circ\\ as
-\\\log\_{10}\bigl(x/(1-x)\bigr)\\. Physics parameters have a Gaussian
-prior of three decades standard deviation, centered on orders of
-magnitude and the nominal field angle.
-
-``` r
-
-set.seed(2)
-nStart <- 100
-perTrace <- do.call(cbind, lapply(fields, function(f) {
-  tail <- obs[[as.character(f)]]$signal[obs[[as.character(f)]]$time_ps > 30]
-  m <- cbind(runif(nStart, log10(0.3),  log10(3)),
-             runif(nStart, log10(0.5),  log10(5)),
-             runif(nStart, log10(0.05), log10(2)),
-             runif(nStart, log10(2),    log10(30)),
-             log(sd(diff(tail))) + runif(nStart, -0.5, 0.5))
-  colnames(m) <- c(bgNames(f), sigmaName(f))
-  m
-}))
-
-# Geometrically decaying kernels are invertible, so every start can be
-# whitened.
-decay <- runif(nStart, 0.2, 0.8)
-kernelStarts <- outer(decay, seq_along(kernel), `^`)
-colnames(kernelStarts) <- kernel
-phiStart <- runif(nStart, 10, 60) / 90
-starts <- cbind(log10Alpha = runif(nStart, log10(0.005), 0),
-                log10G     = runif(nStart, log10(1.5),   log10(3)),
-                log10Ha    = runif(nStart, 2,            log10(5000)),
-                log10TauK  = runif(nStart, log10(2),     log10(500)),
-                log10S     = runif(nStart, -1,           log10(50)),
-                logit10K   = runif(nStart, -2, 1),
-                logit10Phi = log10(phiStart / (1 - phiStart)),
-                kernelStarts, perTrace)
-```
+\\\log\_{10}\bigl(x/(1-x)\bigr)\\. The seven shared parameters of the
+table have a Gaussian prior with a standard deviation of three decades.
 
 ``` r
 
@@ -309,20 +247,25 @@ ms <- multistart(residuals, starts, cores)
 
 ``` r
 
-table(ms$status)
-#> 
-#> global  local 
-#>     58     42
-plotWaterfall(ms)
-```
-
-![](fitCoPt_files/figure-html/unnamed-chunk-7-1.png)
-
-``` r
-
-
 fit <- ms$best
+nObs <- sum(sapply(obs, nrow))
+# maResiduals() adds 100 per observation to keep the residual of log(sigma) real.
+waterfall <- data.frame(start = order(ms$value), objective = sort(ms$value) - 100 * nObs)
+waterfall$status <- ms$status[waterfall$start]
+
+ggplot(waterfall, aes(seq_along(objective), objective, color = status)) +
+  geom_point() +
+  labs(x = "Fit rank", y = "Objective value", color = NULL)
 ```
+
+![Final objective of the 100 fits, sorted: minus two log-likelihood plus
+prior, up to the constant \$n\log
+2\pi\$.](fitCoPt_files/figure-html/waterfall-1.png)
+
+Final objective of the 100 fits, sorted: minus two log-likelihood plus
+prior, up to the constant \\n\log 2\pi\\.
+
+58 of the 100 starts reach the best optimum.
 
 ## Fit and residuals
 
@@ -333,84 +276,51 @@ fitted <- do.call(rbind, lapply(seq_along(fields), function(k) {
   data.frame(field_kOe = fields[k], time_ps = tt,
              signal = traceSignal(fit$par, k, tt)$y)
 }))
+kOe <- as_labeller(function(x) paste(x, "kOe"))
 
-  ggplot(raw, aes(time_ps, signal)) +
-    geom_point(alpha = 0.6) +
-    geom_line(data = fitted, color = "#b2182b", linewidth = 0.7) +
-    signalAxis +
-    facet_wrap(~field_kOe, ncol = 4, labeller = kOe) +
-    scale_x_continuous(n.breaks = 3) +
-    labs(x = "pump-probe delay [ps]", y = "normalized Hall signal",
-         title = "Fit", subtitle = "points measured, line fitted")
+ggplot(raw, aes(time_ps, signal)) +
+  geom_point(size = 0.8, color = "gray50") +
+  geom_line(data = fitted, color = "#C5000B", linewidth = 0.7) +
+  scale_y_continuous(trans = scales::pseudo_log_trans(sigma = 0.005, base = 10),
+                     breaks = c(-0.01, 0, 0.01, 0.1, 1)) +
+  scale_x_continuous(breaks = c(0, 30, 60)) +
+  facet_wrap(~field_kOe, ncol = 4, labeller = kOe) +
+  labs(x = "pump-probe delay [ps]", y = "normalized Hall signal") +
+  theme(aspect.ratio = 1)
 ```
 
-![](fitCoPt_files/figure-html/unnamed-chunk-8-1.png)
+![Measured traces (points) and fit (line), on a scale linear near zero
+and logarithmic above.](fitCoPt_files/figure-html/fit-1.png)
+
+Measured traces (points) and fit (line), on a scale linear near zero and
+logarithmic above.
+
+![Innovations \$\eta_t/\sigma\$ of the fit; gray lines at \$\pm
+2\$.](fitCoPt_files/figure-html/residuals-1.png)
+
+Innovations \\\eta_t/\sigma\\ of the fit; gray lines at \\\pm 2\\.
+
+The largest residuals occur at the first samples of each trace. The
+Ljung-Box test [\[3\]](#ref-ljung1978measure) detects no remaining
+correlation at the 5 percent level:
 
 ``` r
 
-
-# The whitened residuals, the innovations, with the Ljung-Box test and their
-# autocorrelation.
-res <- likelihood(fit$par)$innovations
-
-  ggplot(data.frame(field_kOe = measured$field_kOe, time_ps = measured$time_ps,
-                    r = unlist(res)),
-         aes(time_ps, r)) +
-    geom_hline(yintercept = c(-2, 2), color = "gray70") +
-    geom_hline(yintercept = 0, color = "gray40") +
-    geom_line(color = "#2166ac", linewidth = 0.4) +
-    facet_wrap(~field_kOe, ncol = 4, labeller = kOe) +
-    scale_x_continuous(n.breaks = 3) +
-    labs(x = "pump-probe delay [ps]", y = "whitened residual",
-         title = "Residuals")
-```
-
-![](fitCoPt_files/figure-html/unnamed-chunk-8-2.png)
-
-``` r
-
-
-signif(residualCheck(res), 3)
-#>          n chi2_per_point     lag1 LjungBox      p
-#> 10 kOe 286              1 -0.00928    17.40 0.0654
-#> 14 kOe 215              1 -0.07440     9.44 0.4910
-#> 15 kOe 215              1  0.02710     8.08 0.6210
-#> 20 kOe 215              1 -0.08720     4.09 0.9430
-#> 25 kOe 215              1 -0.00731     4.72 0.9090
-#> 28 kOe 215              1  0.09600    10.40 0.4030
-#> 30 kOe 215              1  0.04600    11.40 0.3270
-plotResidualACF(res)
-```
-
-![](fitCoPt_files/figure-html/unnamed-chunk-8-3.png)
-
-``` r
-
-
-labels <- c(log10Alpha = "alpha", log10G = "g", log10Ha = "Ha [mT]",
-            log10TauK = "tauK [ps]", log10S = "S", logit10K = "anisotropy drop",
-            logit10Phi = "phi / 90 deg")
-estimates <- natural(fit$par[physics])
-names(estimates) <- labels[physics]
-signif(estimates, 4)
-#>           alpha               g         Ha [mT]       tauK [ps]               S 
-#>         0.09411         2.10600       414.50000        39.06000       329.20000 
-#> anisotropy drop    phi / 90 deg 
-#>         0.01983         0.13470
-
-noiseLevel <- setNames(exp(fit$par[sigmaName(fields)]), paste(fields, "kOe"))
-signif(noiseLevel, 3)
-#>  10 kOe  14 kOe  15 kOe  20 kOe  25 kOe  28 kOe  30 kOe 
-#> 0.00323 0.00470 0.00341 0.00356 0.00330 0.00434 0.00386
-signif(fit$par[kernel], 3)
-#>    w1    w2    w3    w4    w5 
-#> 0.967 0.708 0.444 0.256 0.136
+signif(residualCheck(likelihood(fit$par)$innovations), 3)[, c("n", "LjungBox", "p")]
+#>          n LjungBox      p
+#> 10 kOe 286    17.40 0.0654
+#> 14 kOe 215     9.44 0.4910
+#> 15 kOe 215     8.08 0.6210
+#> 20 kOe 215     4.09 0.9430
+#> 25 kOe 215     4.72 0.9090
+#> 28 kOe 215    10.40 0.4030
+#> 30 kOe 215    11.40 0.3270
 ```
 
 ## Profile likelihood
 
-Refit with the prior recentered on the best fit, standard deviation 10
-decades.
+The prior is centered on the best fit, and the standard deviation is
+increased to 10 decades.
 
 ``` r
 
@@ -427,39 +337,42 @@ prof <- profiles(residuals, wide$par, which = physics, range = 4,
                  maxSteps = 100, cores = cores)
 ```
 
-``` r
-
-plotProfiles(prof, labels = labels)
-```
-
-![](fitCoPt_files/figure-html/unnamed-chunk-11-1.png)
+The 95 percent intervals are computed from the data part of the
+profiles:
 
 ``` r
 
-
-# 95 percent intervals from the data part of the profiles.
-intervals <- profileIntervals(prof)
-rownames(intervals) <- labels[rownames(intervals)]
-signif(intervals, 4)
-#>                     lower    upper
-#> alpha             0.07732   0.1135
-#> g                 2.04500   2.1910
-#> Ha [mT]         353.40000 526.7000
-#> tauK [ps]        32.66000  46.7900
-#> S                12.54000      Inf
-#> anisotropy drop   0.00000   0.1503
-#> phi / 90 deg      0.00000   0.4194
-cat(sprintf("field angle between %.0f and %.0f degrees\n",
-            90 * intervals["phi / 90 deg", "lower"],
-            90 * intervals["phi / 90 deg", "upper"]))
-#> field angle between 0 and 38 degrees
+labels <- c(log10Alpha = "alpha", log10G = "g", log10Ha = "Ha [mT]",
+            log10TauK = "tauK [ps]", log10S = "S", logit10K = "K",
+            logit10Phi = "phi / 90 deg")
+estimates <- setNames(natural(fit$par[physics]), labels[physics])
+signif(cbind(estimate = estimates, profileIntervals(prof)), 3)
+#>              estimate    lower   upper
+#> alpha          0.0941   0.0773   0.114
+#> g              2.1100   2.0500   2.190
+#> Ha [mT]      414.0000 353.0000 527.000
+#> tauK [ps]     39.1000  32.7000  46.800
+#> S            329.0000  12.5000     Inf
+#> K              0.0198   0.0000   0.150
+#> phi / 90 deg   0.1350   0.0000   0.419
 ```
 
-## Comparison of precession frequencies
+![Profile likelihood, data and prior part. Dashed gray: 95 percent
+threshold; dot: best fit.](fitCoPt_files/figure-html/profile-plot-1.png)
 
-At small amplitudes \\S\\, \\K\\ and \\\phi\\ enter to first order as a
-product and are not determined individually. Small-angle (Smit-Beljers)
-frequency of the fit against the damped-sine frequencies of the paper:
+Profile likelihood, data and prior part. Dashed gray: 95 percent
+threshold; dot: best fit.
+
+The data determine \\\alpha\\, \\g\\, \\H_a\\ and \\\tau_K\\. At small
+amplitudes, \\S\\, \\K\\ and \\\phi\\ enter to first order as a product.
+Each of them is bounded on one side only, and the estimate is a single
+point on a flat direction, selected by the prior.
+
+## Precession frequencies
+
+The small-angle (Smit-Beljers) frequency of the fitted parameters agrees
+within 5 percent with the frequencies reported in the paper, which were
+obtained from damped-sine fits of the single traces:
 
 ``` r
 

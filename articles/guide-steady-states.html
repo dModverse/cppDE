@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,24 +110,26 @@
 
     
     
-<p>cppDE reaches a steady state in two ways: by integrating the ODE
-until the flow stops (<code>rootfunc = "equilibrate"</code>), with
-sensitivities, or by solving <span class="math inline">\(f(x, p) =
-0\)</span> directly with <a href="../reference/ptc.html"><code>ptc()</code></a>, under conservation
-laws.</p>
+<p>cppDE provides two methods for the computation of steady states:
+integration of the ODE until the time derivatives vanish within
+tolerance (<code>rootfunc = "equilibrate"</code>), with sensitivities,
+and the direct solution of <span class="math inline">\(f(x, p) =
+0\)</span> with <a href="../reference/ptc.html"><code>ptc()</code></a>,
+under conservation laws.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="model-definition">Model definition<a class="anchor" aria-label="anchor" href="#model-definition"></a>
 </h2>
-<p>The decay chain with production <code>k0</code> of <span class="math inline">\(A\)</span> has the steady state <span class="math inline">\(A = k_0/k_1\)</span>, <span class="math inline">\(B = k_0/k_2\)</span>. <code>rootfunc</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a> ends the
+<p>The decay chain with production <code>k0</code> of <span class="math inline">\(A\)</span> has the steady state <span class="math inline">\(A = k_0/k_1\)</span>, <span class="math inline">\(B = k_0/k_2\)</span>. <code>rootfunc</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a> terminates the
 integration: <code>"equilibrate"</code> at steady state, a vector of
-expressions at the first zero of any of them. <code><a href="../reference/ptc.html">ptc()</a></code> takes a
-<a href="../reference/cppFUN.html"><code>cppFUN()</code></a> object with
-forward derivatives, here the right-hand sides of an enzyme <span class="math inline">\(E + S \rightleftharpoons ES \to E + P\)</span>
-with <span class="math inline">\(P \to S\)</span>, and of a bistable
-switch.</p>
+expressions at the first zero of any of them. <code><a href="../reference/ptc.html">ptc()</a></code>
+requires a <a href="../reference/cppFUN.html"><code>cppFUN()</code></a>
+object with forward derivatives, here the right-hand sides of an enzyme
+<span class="math inline">\(E + S \rightleftharpoons ES \to E +
+P\)</span> with <span class="math inline">\(P \to S\)</span>, and of a
+bistable switch.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eqns</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="st">"k0 - k1*A"</span>, B <span class="op">=</span> <span class="st">"k1*A - k2*B"</span><span class="op">)</span></span>
 <span><span class="va">parms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k0 <span class="op">=</span> <span class="fl">1</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span>
@@ -150,12 +151,12 @@ switch.</p>
 <div class="section level2">
 <h2 id="integration-to-steady-state">Integration to steady state<a class="anchor" aria-label="anchor" href="#integration-to-steady-state"></a>
 </h2>
-<p>Under <code>rootfunc = "equilibrate"</code>, <a href="../reference/solveODE.html"><code>solveODE()</code></a> stops once
-every <span class="math inline">\(|\mathrm{d}x_i/\mathrm{d}t| \le
-\mathtt{roottol}\, |x_i| + \mathtt{abstol}\)</span>, on the
-sensitivities as well. The last time of <code>times</code> bounds the
-integration; the last row of the result is the steady state with
-sensitivities.</p>
+<p>Under <code>rootfunc = "equilibrate"</code>, <a href="../reference/solveODE.html"><code>solveODE()</code></a> terminates
+once every <span class="math inline">\(|\mathrm{d}x_i/\mathrm{d}t| \le
+\mathtt{roottol}\, |x_i| + \mathtt{abstol}\)</span>; the criterion is
+also applied to the sensitivities. The last element of
+<code>times</code> bounds the integration time. The last row of the
+result is the steady state with sensitivities.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outQ</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">steady</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1e4</span><span class="op">)</span>, <span class="va">parms</span>, abstol <span class="op">=</span> <span class="fl">1e-10</span>, reltol <span class="op">=</span> <span class="fl">1e-10</span>, roottol <span class="op">=</span> <span class="fl">1e-10</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">outQ</span><span class="op">$</span><span class="va">time</span><span class="op">)</span></span>
@@ -169,17 +170,17 @@ sensitivities.</p>
 <span><span class="co">#&gt; variable            A            B k0           k1  k2</span></span>
 <span><span class="co">#&gt;        A 8.527872e-23 0.000000e+00  2 -4.00000e+00   0</span></span>
 <span><span class="co">#&gt;        B 2.477571e-11 1.486542e-11  5  1.32137e-10 -25</span></span></code></pre></div>
-<p><span class="math inline">\(\partial A/\partial k_0 = 1/k_1 =
-2\)</span> and <span class="math inline">\(\partial B/\partial k_2 =
--k_0/k_2^2 = -25\)</span>; the derivatives in the initial values vanish.
-A smaller <code>roottol</code> integrates longer and leaves a smaller
+<p>The analytic values are <span class="math inline">\(\partial
+A/\partial k_0 = 1/k_1 = 2\)</span> and <span class="math inline">\(\partial B/\partial k_2 = -k_0/k_2^2 =
+-25\)</span>; the derivatives with respect to the initial values vanish.
+A smaller <code>roottol</code> prolongs the integration and reduces the
 residual in each derivative.</p>
 </div>
 <div class="section level2">
 <h2 id="termination-root">Termination root<a class="anchor" aria-label="anchor" href="#termination-root"></a>
 </h2>
-<p>An expression as <code>rootfunc</code> stops at the first zero
-crossing, here where <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> meet. The output ends at the crossing
+<p>With an expression as <code>rootfunc</code>, the integration
+terminates at the first zero crossing, here at the intersection of <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span>. The output ends at the crossing
 time.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outX</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">cross</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span>, <span class="va">parms</span><span class="op">)</span></span>
@@ -196,12 +197,13 @@ time.</p>
 0\)</span> for the variables <code>solve</code>, paired with the outputs
 <code>rows</code>, by pseudo-transient continuation: implicit Euler
 steps on <span class="math inline">\(\dot x = f\)</span> far from the
-root, Newton steps near it (<a href="methods-ptc.html">methods</a>). The
-enzyme conserves <span class="math inline">\(E + ES\)</span> and <span class="math inline">\(S + ES + P\)</span>, so the Jacobian is singular
-and the steady state is fixed by the totals: <code>C</code> holds the
-conservation laws as rows, columns named by the solved variables, and
-<code>total</code> the right-hand side of <span class="math inline">\(C
-x = \mathtt{total}\)</span>.</p>
+root and Newton steps near it (<a href="methods-ptc.html">methods</a>).
+The enzyme conserves <span class="math inline">\(E + ES\)</span> and
+<span class="math inline">\(S + ES + P\)</span>, so the Jacobian is
+singular and the steady state is determined by the totals.
+<code>C</code> contains the conservation laws as rows, with columns
+named by the solved variables, and <code>total</code> is the right-hand
+side of <span class="math inline">\(C x = \mathtt{total}\)</span>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">C</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>Etot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>E <span class="op">=</span> <span class="fl">1</span>, S <span class="op">=</span> <span class="fl">0</span>, ES <span class="op">=</span> <span class="fl">1</span>, P <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
 <span>           Stot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>E <span class="op">=</span> <span class="fl">0</span>, S <span class="op">=</span> <span class="fl">1</span>, ES <span class="op">=</span> <span class="fl">1</span>, P <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
@@ -221,9 +223,9 @@ x = \mathtt{total}\)</span>.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">enz</span><span class="op">$</span><span class="va">func</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="va">ss</span><span class="op">$</span><span class="va">x</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="va">pe</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                  E            S           ES             P</span></span>
 <span><span class="co">#&gt; [1,] -3.379727e-16 1.287859e-14 3.379727e-16 -1.329308e-14</span></span></code></pre></div>
-<p>Variables outside <code>solve</code> keep the values of
-<code>x</code>. With the substrate clamped, the remaining variables are
-solved with the enzyme total alone.</p>
+<p>Variables outside <code>solve</code> are fixed at the values of
+<code>x</code>. With the substrate clamped, the system is solved for the
+remaining variables under the conservation law of the enzyme alone.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ptc.html">ptc</a></span><span class="op">(</span><span class="va">enz</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>E <span class="op">=</span> <span class="fl">1</span>, S <span class="op">=</span> <span class="fl">2</span>, ES <span class="op">=</span> <span class="fl">1</span>, P <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, parms <span class="op">=</span> <span class="va">pe</span>, solve <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"E"</span>, <span class="st">"ES"</span>, <span class="st">"P"</span><span class="op">)</span>,</span>
 <span>    C <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>Etot <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>E <span class="op">=</span> <span class="fl">1</span>, ES <span class="op">=</span> <span class="fl">1</span>, P <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span>, total <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span>
@@ -233,14 +235,14 @@ solved with the enzyme total alone.</p>
 <div class="section level2">
 <h2 id="stability-of-the-steady-state">Stability of the steady state<a class="anchor" aria-label="anchor" href="#stability-of-the-steady-state"></a>
 </h2>
-<p>With <code>flow = TRUE</code> (default), the outputs are the
-right-hand side of an ODE and <code><a href="../reference/ptc.html">ptc()</a></code> returns a stable steady
-state: the real part of every Jacobian eigenvalue on the kernel of
-<code>C</code> is non-positive (<a href="methods-ptc.html#stability">stability test</a>). From an unstable
-root the search continues along the unstable direction.
-<code>flow = FALSE</code> takes plain equations and returns any regular
-root. The switch has a stable root on each side of an unstable one, near
-<span class="math inline">\(x = 0.41\)</span> for <span class="math inline">\(a = 0.05\)</span>, <span class="math inline">\(b =
+<p>With <code>flow = TRUE</code> (default), the outputs are interpreted
+as the right-hand side of an ODE and <code><a href="../reference/ptc.html">ptc()</a></code> returns a stable
+steady state: the real part of every Jacobian eigenvalue on the kernel
+of <code>C</code> is non-positive (<a href="methods-ptc.html#stability">stability test</a>). From an unstable
+root the search continues along the unstable direction. With
+<code>flow = FALSE</code> the outputs are treated as algebraic
+equations, and any regular root is returned. The switch has a stable
+root on each side of an unstable one, which is located near <span class="math inline">\(x = 0.41\)</span> for <span class="math inline">\(a = 0.05\)</span>, <span class="math inline">\(b =
 2.5\)</span>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fl">0.05</span>, b <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span></span>
@@ -258,12 +260,12 @@ root. The switch has a stable root on each side of an unstable one, near
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0</span>, color <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">"dx/dt"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-steady-states_files/figure-html/stability-1.png" class="r-plt" alt="" width="100%"></p>
+<p><img src="guide-steady-states_files/figure-html/stability-1.png" class="r-plt" alt="" width="75%"></p>
 <p><code>controls = list(stability = FALSE)</code> accepts any root of
-the flow; <code>stabilityTol</code> accepts a root whose leading
-eigenvalue is at most this positive value, as near a Hopf bifurcation.
-<code>positive = TRUE</code> (default) keeps the solved variables
-positive; they must start positive.</p>
+the flow. <code>stabilityTol</code> accepts a root whose leading
+eigenvalue does not exceed this positive value, for example near a Hopf
+bifurcation. <code>positive = TRUE</code> (default) restricts the solved
+variables to positive values and requires positive start values.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/ptc.html">ptc</a></span><span class="op">(</span><span class="va">switch1</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0.42</span><span class="op">)</span>, parms <span class="op">=</span> <span class="va">ps</span>, controls <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>stability <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span>
 <span><span class="co">#&gt;         x </span></span>
@@ -272,72 +274,15 @@ positive; they must start positive.</p>
 <div class="section level2">
 <h2 id="tolerances-of-ptc">Tolerances of ptc()<a class="anchor" aria-label="anchor" href="#tolerances-of-ptc"></a>
 </h2>
-<p><code>controls</code> of <code><a href="../reference/ptc.html">ptc()</a></code> sets the iteration:</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">control</th>
-<th align="left">default</th>
-<th align="left">meaning</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><code>reltol</code></td>
-<td align="left"><code>1e-10</code></td>
-<td align="left">residual of each row relative to the turnover, the sum
-of the rates that cancel in it</td>
-</tr>
-<tr class="even">
-<td align="left"><code>abstol</code></td>
-<td align="left"><code>1e-14</code></td>
-<td align="left">absolute floor, relative to the largest Jacobian entry
-of the row</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>flowTol</code></td>
-<td align="left"><code>1</code></td>
-<td align="left">relative local error of a pseudo-time step</td>
-</tr>
-<tr class="even">
-<td align="left"><code>maxit</code></td>
-<td align="left"><code>400</code></td>
-<td align="left">iterations of one descent</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>dtInit</code></td>
-<td align="left"><code>1e-2</code></td>
-<td align="left">first pseudo-time step, relative to the fastest rate
-under <code>flow = TRUE</code>
-</td>
-</tr>
-<tr class="even">
-<td align="left"><code>zmax</code></td>
-<td align="left"><code>5</code></td>
-<td align="left">largest change of the logarithm of a variable per
-step</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>stability</code></td>
-<td align="left"><code>TRUE</code></td>
-<td align="left">require a stable root under
-<code>flow = TRUE</code>
-</td>
-</tr>
-<tr class="even">
-<td align="left"><code>stabilityTol</code></td>
-<td align="left"><code>0</code></td>
-<td align="left">largest leading eigenvalue counted as stable</td>
-</tr>
-</tbody>
-</table>
-<p>After convergence, Newton steps bring each variable to within
-<code>reltol * (abs(x) + abstol)</code> of the root. The result depends
-on the start, the parameters and the controls only, so equal inputs
-return the same root to the last digit.</p>
+<p><code>controls</code> of <a href="../reference/ptc.html"><code>ptc()</code></a> configures the
+iteration. <code>reltol</code> (default <code>1e-10</code>) bounds the
+residual of each row relative to the turnover, the sum of the rates that
+cancel in it; <code>maxit</code> bounds the number of iterations and
+<code>flowTol</code> the local error of a pseudo-time step. After
+convergence, Newton steps reduce the distance of each variable to the
+root to at most <code>reltol * (abs(x) + abstol)</code>. The result
+depends only on the start values, the parameters and the controls, so
+equal inputs yield the same root to the last digit.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1e-4</span>, <span class="fl">1e-10</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">tol</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ptc.html">ptc</a></span><span class="op">(</span><span class="va">enz</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>E <span class="op">=</span> <span class="fl">1</span>, S <span class="op">=</span> <span class="fl">1</span>, ES <span class="op">=</span> <span class="fl">1</span>, P <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, parms <span class="op">=</span> <span class="va">pe</span>, C <span class="op">=</span> <span class="va">C</span>, total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span>,</span>
@@ -350,8 +295,8 @@ return the same root to the last digit.</p>
 <span><span class="co">#&gt; deltaES    -5.534966e-09 0e+00</span></span></code></pre></div>
 <p><code><a href="../reference/ptc.html">ptc()</a></code> returns the steady state without derivatives.
 dMod2 calls the same solver from C++ for the steady states of
-<code>Pimpl()</code>, with sensitivities by the implicit function
-theorem.</p>
+<code>Pimpl()</code> and computes the sensitivities by the implicit
+function theorem.</p>
 <p><a href="guide-reverse.html">← 4. Reverse mode</a> | <a href="guide-batches.html">6. Batches of conditions →</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

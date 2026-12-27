@@ -1,6 +1,7 @@
 # Reject Symbol Names the Backend Cannot Parse
 
-Stops when an expression or a symbol name holds a Python keyword.
+Raises an error when an expression or a symbol name contains a Python
+keyword.
 
 ## Usage
 

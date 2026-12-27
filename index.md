@@ -1,9 +1,9 @@
 # cppDE
 
-cppDE writes, compiles and runs a C++ solver for a system of ordinary
-differential equations given as equations in R, with the derivatives of
-the solution in the initial values and parameters, forward or reverse,
-to first and second order.
+cppDE generates and compiles C++ solvers for systems of ordinary
+differential equations specified in R. The solvers compute the solution
+together with the first- and second-order derivatives with respect to
+initial values and parameters, in forward or reverse mode.
 
 ## Features
 
@@ -14,33 +14,33 @@ to first and second order.
   at a cost independent of the parameter count, and exact Hessians
   forward over forward or forward over reverse
 - Time- and root-triggered events, switches and sliding, forcings, with
-  sensitivities across every jump
+  sensitivities propagated across every jump
 - Jacobians and derivative contractions by automatic differentiation on
   an expression graph, emitted as straight-line C++
-- The same models on SUNDIALS CVODES with
+- Integration of the same models by SUNDIALS CVODES with
   [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md),
-  algebraic functions with
+  compiled algebraic functions with
   [`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md),
-  and batches of conditions solved in parallel
+  and parallel solution of batches of conditions
 
 ## Where to go next
 
-- [Get started](https://dmodverse.github.io/cppDE/articles/cppDE.md): a
-  decay chain from equations to a fit
 - [Guide](https://dmodverse.github.io/cppDE/articles/guide-model.md):
-  every entry point, chapter by chapter
+  model definition, events, sensitivities, steady states, batches,
+  algebraic functions and the CVODES backend
 - [Installation and optional
   libraries](https://dmodverse.github.io/cppDE/articles/installation.md):
-  the requirements, SUNDIALS, KLU and OpenMP, and how to diagnose a
-  failure
+  system requirements, SUNDIALS, KLU and OpenMP, and the diagnosis of
+  failures
 - [Methods](https://dmodverse.github.io/cppDE/articles/methods-overview.md):
-  what the generated code computes
+  the numerical methods of the generated code
 - Examples: [sensitivities across events, checked
   symbolically](https://dmodverse.github.io/cppDE/articles/saltation.md),
   and [fitting magnetization
   dynamics](https://dmodverse.github.io/cppDE/articles/fitCoPt.md)
 - [Benchmarks](https://dmodverse.github.io/cppDE/articles/benchmarks.md):
-  the native integrators against SUNDIALS CVODES
-- [dMod2](https://dmodverse.github.io/dMod2/) builds a modeling
-  framework on cppDE: observation functions, parameter transformations,
-  objective functions, optimizers and profile likelihoods.
+  comparison of the native integrators with SUNDIALS CVODES
+- [dMod2](https://dmodverse.github.io/dMod2/) is a modeling framework
+  based on cppDE. It provides observation functions, parameter
+  transformations, objective functions, optimizers and profile
+  likelihoods.

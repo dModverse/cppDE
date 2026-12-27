@@ -60,8 +60,8 @@ cvode(
 
 - forcings:
 
-  Optional character vector, the names of the forcings in `rhs`. Their
-  data go to `forcings` of
+  Optional character vector, the names of the forcings in `rhs`. The
+  data are passed as `forcings` to
   [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
   Default `NULL`.
 
@@ -87,9 +87,9 @@ cvode(
 
 - derivMode:
 
-  Direction the derivatives are taken in. `"forward"` (default) is the
-  CVODES forward sensitivity solver, driven by `deriv`. `"reverse"` is
-  the CVODES adjoint, one backward solve per cotangent column; it needs
+  Direction of differentiation. `"forward"` (default) is the CVODES
+  forward sensitivity solver, controlled by `deriv`. `"reverse"` is the
+  CVODES adjoint, one backward solve per cotangent column; it requires
   `deriv = FALSE`.
 
 - asaCheckpoints:
@@ -141,9 +141,9 @@ sensitivities are of first order only; `deriv2` is not supported.
 Events, forcings, `rootfunc`, `fixed` and a switch on a state or the
 time behave as in
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md); the
-switch is located by CVODES' root finding.
+switch is located by the root finding of CVODES.
 
-Needs SUNDIALS (\>= 6.0) at install time, see
+Requires SUNDIALS (\>= 6.0) at install time, see
 [`installLibs()`](https://dmodverse.github.io/cppDE/reference/installLibs.md);
 otherwise `cvode()` stops with platform-specific install instructions.
 KLU, required when `sparse = TRUE`, is detected the same way.

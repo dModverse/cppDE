@@ -1,8 +1,9 @@
 # Release the Checkpoints of a Reverse Solve
 
-Frees the checkpoints a solve kept with `keepStore = TRUE` at once.
-Otherwise they are freed at the next garbage collection, which does not
-count their memory. A solve given a released store integrates again.
+Immediately frees the checkpoints retained by a solve with
+`keepStore = TRUE`. Otherwise they are freed at the next garbage
+collection, which does not account for their memory. A solve with a
+released store integrates again.
 
 ## Usage
 

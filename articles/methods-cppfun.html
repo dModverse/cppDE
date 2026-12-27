@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -112,50 +111,36 @@
     
     
 <p>Here <span class="math inline">\(x\)</span> denotes the variables of
-the function, not ODE states; other symbols are those of the <a href="methods-overview.html#notation">notation table</a>. R interface:
-<a href="../reference/cppFUN.html"><code>cppFUN()</code></a> and <a href="../reference/evaluateMany.html"><code>evaluateMany()</code></a>.</p>
+the function, not ODE states; other symbols are those of the <a href="methods-overview.html#notation">notation table</a>. The R
+interface consists of <a href="../reference/cppFUN.html"><code>cppFUN()</code></a> and <a href="../reference/evaluateMany.html"><code>evaluateMany()</code></a>.</p>
 <p><code><a href="../reference/cppFUN.html">cppFUN()</a></code> compiles an algebraic system <span id="eq-funcpp"></span> <span class="math display">\[
   y_i = g_i(x_1, \dots, x_{n_x}, p_1, \dots, p_{n_p}),
   \qquad i = 1, \dots, n_y, \tag{1}
-\]</span> with the first and second derivatives of <span class="math inline">\(g\)</span>, named as the derivatives of
+\]</span> together with the first and second derivatives of <span class="math inline">\(g\)</span>, which are named as the derivatives of
 <code><a href="../reference/solveODE.html">solveODE()</a></code>. The variables <span class="math inline">\(x\)</span> are the rows of an <span class="math inline">\(n_{\mathrm{obs}} \times n_x\)</span> matrix, one
 per observation; the parameters <span class="math inline">\(p\)</span>
-are shared by all rows. Typical uses: observation maps and
+are shared by all rows. Typical applications are observation maps and
 reparameterizations <span class="math inline">\((x_0, p) =
-\Phi(\theta)\)</span>, the Jacobian being the tangent of <a href="methods-forward.html#eq-sensitivity-theta">Forward (2)</a>.</p>
+\Phi(\theta)\)</span>, whose Jacobian is the tangent of <a href="methods-forward.html#eq-sensitivity-theta">Forward (2)</a>.</p>
 <p>From the <a href="methods-codegen.html#codegen">expression graph</a>
-the generator emits two templates over the scalar type:</p>
-<ul>
-<li>
-<span class="math inline">\(g\)</span> for one observation,
-instantiated on <code>double</code>,
-<code>cppde::dual&lt;double&gt;</code> and the nested
-<code>cppde::dual2nd&lt;double&gt;</code>;</li>
-<li>the vector-Jacobian product as a reverse sweep on the same graph,
-instantiated on <code>double</code> and the dual.</li>
-</ul>
-<p>With the default <code>compile = FALSE</code> the constructor only
-writes the source, and the functions stop with an error until
-<code><a href="../reference/compile.html">compile()</a></code>.</p>
+the generator emits <span class="math inline">\(g\)</span> for one
+observation, evaluated on <code>double</code>, dual numbers and nested
+dual numbers, and the vector-Jacobian product as a reverse sweep on the
+same graph, evaluated on <code>double</code> and dual numbers.</p>
 <div class="section level2">
 <h2 id="entry-points-and-derivative-directions">Entry points and derivative directions<a class="anchor" aria-label="anchor" href="#entry-points-and-derivative-directions"></a>
 </h2>
-<p><code>derivMode</code> names the products built, any of
-<code>"forward"</code> (default), <code>"reverse"</code> and
-<code>"forward-reverse"</code> (implies <code>"reverse"</code>); a
-product left out costs no entries and no compile time.
-<code>deriv</code> and <code>deriv2</code> switch the first- and
-second-order entries; <code>deriv2 = TRUE</code> requires
-<code>"forward"</code>.</p>
+<p><code>derivMode</code> specifies the derivative products to be
+generated, any of <code>"forward"</code> (default),
+<code>"reverse"</code> and <code>"forward-reverse"</code> (implies
+<code>"reverse"</code>). <code>deriv</code> and <code>deriv2</code>
+control the first- and second-order entries; <code>deriv2 = TRUE</code>
+requires <code>"forward"</code>.</p>
 <table class="table">
-<caption>R functions and compiled entries, prefixed by the model name;
-<code>x</code>, <code>p</code> stand for <code>vars</code>,
-<code>params</code>. <code>_c</code> entries are <code>.Call</code>
-interfaces taking arguments by reference; <code>.C</code> versions of
-<code>_eval</code>, <code>_eval_ad</code>, <code>_eval_ad2</code> and
-<code>_vjp</code> serve a shared object without the <code>.Call</code>
-symbol. Under <code>"forward-reverse"</code>, <code>_vjp_ad</code> is
-also a thread-safe plain C entry.</caption>
+<caption>The functions of a <code><a href="../reference/cppFUN.html">cppFUN()</a></code> object;
+<code>x</code>, <code>p</code> denote <code>vars</code>,
+<code>params</code>. <code><a href="../reference/evaluateMany.html">evaluateMany()</a></code> evaluates one argument
+set for each of several objects in one parallel region.</caption>
 <colgroup>
 <col width="54%">
 <col width="18%">
@@ -164,64 +149,60 @@ also a thread-safe plain C entry.</caption>
 <thead><tr class="header">
 <th align="left">R function</th>
 <th align="left">direction</th>
-<th align="left">compiled entry</th>
+<th align="left">returns</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left"><code>func(x, p)</code></td>
 <td align="left">any</td>
-<td align="left"><code>_eval_c</code></td>
+<td align="left"><span class="math inline">\(y\)</span></td>
 </tr>
 <tr class="even">
 <td align="left"><code>jac(x, p[, tangentX, tangentP])</code></td>
 <td align="left">forward</td>
-<td align="left"><code>_eval_ad_c</code></td>
+<td align="left">first derivatives</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>hess(x, p[, tangentX, tangentP, hessianX, hessianP])</code></td>
 <td align="left">forward</td>
-<td align="left"><code>_eval_ad2_c</code></td>
+<td align="left">second derivatives</td>
 </tr>
 <tr class="even">
 <td align="left"><code>evaluate(..., deriv2)</code></td>
 <td align="left">forward</td>
 <td align="left">
-<code>_eval_ad_c</code> or
-<code>_eval_ad2_c</code>
-</td>
+<code>y</code>, <code>tangent</code> and, with
+<code>deriv2 = TRUE</code>, <code>hessian</code> from one pass</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>evaluateBatch(sets, cores, deriv2)</code></td>
 <td align="left">forward</td>
 <td align="left">
-<code>_eval_ad_batch</code> or
-<code>_eval_ad2_batch</code>
-</td>
+<code>evaluate</code> over a list of argument sets on
+OpenMP threads</td>
 </tr>
 <tr class="even">
 <td align="left"><code>vjp(x, p, cotangent)</code></td>
 <td align="left">reverse</td>
-<td align="left"><code>_vjp_c</code></td>
+<td align="left">
+<code>y</code>, <code>cotangentX</code>,
+<code>cotangentP</code>
+</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>vjp(x, p, cotangent, tangentX, tangentP, curvature)</code></td>
 <td align="left">forward-reverse</td>
-<td align="left"><code>_vjp_ad_c</code></td>
+<td align="left">also <code>curvatureX</code>,
+<code>curvatureP</code>
+</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Forward direction.</strong> <code>jac</code> evaluates <span class="math inline">\(g\)</span> on duals, <code>hess</code> on nested
-duals; they return arrays <span class="math inline">\([n_{\mathrm{obs}},
-n_y, M]\)</span> and <span class="math inline">\([n_{\mathrm{obs}}, n_y,
-M, M]\)</span>. Tangents (next section) set the directions <span class="math inline">\(\theta \in \mathbb{R}^M\)</span>, by default the
-identity over the variables and differentiated parameters.
-<code>evaluate</code> returns <code>y</code>, <code>tangent</code> and,
-with <code>deriv2 = TRUE</code>, <code>hessian</code> from one pass
-instead of up to three. <code>evaluateBatch</code> runs
-<code>evaluate</code> over a list of argument sets on OpenMP threads
-with dynamic scheduling, as a loop for fewer than two sets.
-<code><a href="../reference/evaluateMany.html">evaluateMany()</a></code> does the same for one argument set each of
-several <code><a href="../reference/cppFUN.html">cppFUN()</a></code> objects, in one parallel region.</p>
+<p><strong>Forward direction.</strong> <code>jac</code> and
+<code>hess</code> return arrays <span class="math inline">\([n_{\mathrm{obs}}, n_y, M]\)</span> and <span class="math inline">\([n_{\mathrm{obs}}, n_y, M, M]\)</span>. Tangents
+(next section) define the directions <span class="math inline">\(\theta
+\in \mathbb{R}^M\)</span>, by default the identity over the variables
+and differentiated parameters.</p>
 <p><strong>Reverse direction.</strong> For a cotangent <span class="math inline">\(w\)</span> of the outputs, <span class="math inline">\([n_{\mathrm{obs}}, n_y]\)</span> or <span class="math inline">\([n_{\mathrm{obs}}, n_y,
 n_{\mathrm{seed}}]\)</span>, <code>vjp</code> returns the value <span class="math inline">\(y\)</span> and <span id="eq-funcpp-vjp"></span>
 <span class="math display">\[
@@ -231,21 +212,19 @@ n_{\mathrm{seed}}]\)</span>, <code>vjp</code> returns the value <span class="mat
   (w_p)_{k s} = \sum_{o} \sum_{i} w_{o i s}\,
       \frac{\partial g_i}{\partial p_k}(x_o, p), \tag{2}
 \]</span> as <code>cotangentX</code> and <code>cotangentP</code>. The
-contraction is one reverse sweep per observation and cotangent column,
-at a cost independent of the number of upstream parameters, without
-forming Jacobian or Hessian. Statements independent of the cotangent run
-once per observation.</p>
+computation requires one reverse sweep per observation and cotangent
+column. The cost is independent of the number of upstream parameters,
+and the Jacobian is not formed.</p>
 <p>With input tangents <span class="math inline">\(v_x\)</span>, <span class="math inline">\(v_p\)</span> in <span class="math inline">\(n_{\mathrm{dir}}\)</span> directions
 (<code>tangentX</code>, <code>tangentP</code>) or the derivative <span class="math inline">\(\dot w\)</span> of the cotangent along them
-(<code>curvature</code>), <code>vjp</code> runs the same template on
-duals and also returns <span id="eq-funcpp-vjp-curvature"></span> <span class="math display">\[
+(<code>curvature</code>), <code>vjp</code> also returns <span id="eq-funcpp-vjp-curvature"></span> <span class="math display">\[
   \frac{\mathrm{d}}{\mathrm{d}v}\bigl(w^{\mathsf T} J\bigr)
     = w^{\mathsf T}\,\frac{\partial J}{\partial (x, p)}\,v
       + \dot w^{\mathsf T} J,
   \qquad J = \frac{\partial g}{\partial (x, p)}, \tag{3}
 \]</span> as <code>curvatureX</code> and <code>curvatureP</code>,
-forward over reverse (<a href="methods-forward-reverse.html">second
-derivatives</a>) without a Hessian.</p>
+computed forward over reverse (<a href="methods-forward-reverse.html">second derivatives</a>) without
+forming a Hessian.</p>
 </div>
 <div class="section level2">
 <h2 id="tangent-hessian-cotangent-and-curvature">Tangent, hessian, cotangent and curvature<a class="anchor" aria-label="anchor" href="#tangent-hessian-cotangent-and-curvature"></a>
@@ -256,9 +235,9 @@ p)\)</span> has the <code>tangent</code> <span class="math inline">\(\partial\Ph
 functional <span class="math inline">\(L\)</span> of the outputs has the
 <code>cotangent</code> <span class="math inline">\(\partial
 L(y)\)</span> and the <code>curvature</code> <span class="math inline">\(\partial^2 L(y)\,\partial y\)</span>, the
-derivative of the cotangent along the tangent. Forward arguments live on
-the inputs, reverse arguments on the outputs, results on the other
-side.</p>
+derivative of the cotangent along the tangent. Forward arguments are
+defined on the inputs and reverse arguments on the outputs; the results
+are defined on the respective other side.</p>
 <table class="table">
 <caption>The four derivative objects in R. <code><a href="../reference/solveODE.html">solveODE()</a></code> uses
 one name for argument and result; <code><a href="../reference/cppFUN.html">cppFUN()</a></code> results are
@@ -302,13 +281,8 @@ elements of the lists from <code>evaluate</code> and
 </tr>
 </tbody>
 </table>
-<p>Forward over forward maps input to output <code>hessian</code> in
-every pair of tangent directions. Forward over reverse maps output to
-input <code>curvature</code>, the Hessian of the seeded functional
-applied to the tangent; the identity tangent gives the Hessian
-columns.</p>
-<p><strong>Chain rule.</strong> Tangent and hessian of the inputs come
-in two blocks each:</p>
+<p><strong>Chain rule.</strong> Tangent and hessian of the inputs are
+each divided into two blocks:</p>
 <ul>
 <li>
 <code>tangentX[obs, name, theta]</code>: <span class="math inline">\(\partial x_i/\partial\theta_a\)</span>, per
@@ -325,14 +299,15 @@ default;</li>
 p_j/\partial\theta_a\partial\theta_b\)</span>, optional, zero by
 default.</li>
 </ul>
-<p>Attributes <code>deriv</code> and <code>deriv2</code> of variables
-and parameters are an alternative. Parameters in <code>fixed</code> and
-symbols absent from the tangent have zero tangent rows.</p>
+<p>Alternatively, they can be supplied as the attributes
+<code>deriv</code> and <code>deriv2</code> of variables and parameters.
+Parameters in <code>fixed</code> and symbols absent from the tangent
+have zero tangent rows.</p>
 <p>With the tangent <span class="math inline">\(\partial\Phi \in
-\mathbb{R}^{n_{\mathrm{obs}} \times
-n_{\mathrm{diff}} \times M}\)</span> over the <span class="math inline">\(n_{\mathrm{diff}} = n_x + n_p\)</span> inputs and
-the hessian <span class="math inline">\(\partial^2\Phi\)</span>, the
-chain rule gives the Jacobian <span class="math display">\[
+\mathbb{R}^{n_{\mathrm{obs}} \times n_{\mathrm{diff}} \times M}\)</span>
+over the <span class="math inline">\(n_{\mathrm{diff}} = n_x +
+n_p\)</span> inputs and the hessian <span class="math inline">\(\partial^2\Phi\)</span>, the chain rule yields the
+Jacobian <span class="math display">\[
   \frac{\partial y}{\partial\theta}\bigg|_{\mathrm{obs}}
     = J\bigl(x_{\mathrm{obs}}, p\bigr) \cdot
 \partial\Phi_{\mathrm{obs}}, \tag{4}
@@ -344,29 +319,18 @@ H_i\bigl(x_{\mathrm{obs}}, p\bigr) \,
       \partial\Phi_{\mathrm{obs}}
     + \sum_{j} J_{i, j}\bigl(x_{\mathrm{obs}}, p\bigr) \,
         \partial^2\Phi_{\mathrm{obs}, j, \cdot, \cdot}, \tag{5}
-\]</span> whose second term vanishes for affine <span class="math inline">\(\Phi\)</span>. Neither <span class="math inline">\(J\)</span> nor <span class="math inline">\(H\)</span> is formed; seeding the dual tangent
-slots gives both contractions. Each input becomes <span class="math display">\[
-  \tilde x_i = (x_i + \partial\Phi_{i,\cdot}\,\varepsilon_{\mathrm{in}})
-             + \bigl(\partial\Phi_{i,\cdot}
-                     +
-\partial^2\Phi_{i,\cdot,\cdot}\,\varepsilon_{\mathrm{in}}\bigr)\,\varepsilon_{\mathrm{out}},
-\]</span> a nested dual: inner tangents <span class="math inline">\(\partial x_i/\partial\theta\)</span>, outer slot
-<span class="math inline">\(k\)</span> an inner dual with value <span class="math inline">\(\partial x_i/\partial\theta_k\)</span> and inner
-tangents <span class="math inline">\(\partial^2
-x_i/\partial\theta_k\partial\theta\)</span>. One evaluation propagates
-both terms of (5). The inner tangents of <span class="math inline">\(\tilde y\)</span> are <span class="math inline">\(\partial y/\partial\theta\)</span>, the cross
-slots <span class="math inline">\(\tilde y[k][m]\)</span> are <span class="math inline">\(\partial^2
-y/\partial\theta_k\partial\theta_m\)</span>.</p>
+\]</span> whose second term vanishes for affine <span class="math inline">\(\Phi\)</span>. Neither <span class="math inline">\(J\)</span> nor <span class="math inline">\(H\)</span> is formed: seeding the dual tangent
+slots yields both contractions in one evaluation of <span class="math inline">\(g\)</span> (<a href="methods-forward.html">dual
+numbers</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="pass-through-of-unmodeled-inputs">Pass-through of unmodeled inputs<a class="anchor" aria-label="anchor" href="#pass-through-of-unmodeled-inputs"></a>
 </h2>
 <p>With <code>attach.input = TRUE</code>, inputs that are not variables
-or parameters of <a href="#eq-funcpp">(1)</a> pass to the output
-unchanged: values copied, Jacobian rows zero for a variable and the
-identity for a parameter, Hessian rows zero. An observation map then
-need not repeat every integrator column as an identity, as with the
-partial-shape <code>tangent</code> of <code><a href="../reference/solveODE.html">solveODE()</a></code>.</p>
+or parameters of <a href="#eq-funcpp">(1)</a> are passed to the output
+unchanged. The values are copied, the Jacobian rows are zero for a
+variable and the identity for a parameter, and the Hessian rows are
+zero.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

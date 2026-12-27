@@ -6,11 +6,11 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Controls of a Reverse Solve — adjointControl"><meta name="description" content="Options for the backward sweep of a model compiled with
-derivMode = &quot;reverse&quot;: check the sweep against the tolerances and report
-the grid it ran on. Handed to solveODE(), solveODEBatch(),
+derivMode = &quot;reverse&quot;: verification of the sweep against the tolerances and
+output of the grid used. Passed to solveODE(), solveODEBatch(),
 prepareBatch() and solveBatch() as adjoint."><meta property="og:description" content="Options for the backward sweep of a model compiled with
-derivMode = &quot;reverse&quot;: check the sweep against the tolerances and report
-the grid it ran on. Handed to solveODE(), solveODEBatch(),
+derivMode = &quot;reverse&quot;: verification of the sweep against the tolerances and
+output of the grid used. Passed to solveODE(), solveODEBatch(),
 prepareBatch() and solveBatch() as adjoint."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -27,8 +27,7 @@ prepareBatch() and solveBatch() as adjoint."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -87,8 +86,8 @@ prepareBatch() and solveBatch() as adjoint."></head><body>
 
     <div class="ref-description section level2">
     <p>Options for the backward sweep of a model compiled with
-<code>derivMode = "reverse"</code>: check the sweep against the tolerances and report
-the grid it ran on. Handed to <code><a href="solveODE.html">solveODE()</a></code>, <code><a href="solveODEBatch.html">solveODEBatch()</a></code>,
+<code>derivMode = "reverse"</code>: verification of the sweep against the tolerances and
+output of the grid used. Passed to <code><a href="solveODE.html">solveODE()</a></code>, <code><a href="solveODEBatch.html">solveODEBatch()</a></code>,
 <code><a href="prepareBatch.html">prepareBatch()</a></code> and <code><a href="solveBatch.html">solveBatch()</a></code> as <code>adjoint</code>.</p>
     </div>
 
@@ -104,7 +103,7 @@ the grid it ran on. Handed to <code><a href="solveODE.html">solveODE()</a></code
 <dl><dt id="arg-refine">refine<a class="anchor" aria-label="anchor" href="#arg-refine"></a></dt>
 <dd><p>Logical, default <code>FALSE</code>. Check each step of the sweep against
 <code>reltol</code> and <code>abstol</code>, and with <code>gradtol</code> the contribution of the step to the
-gradient as well; a step that fails is swept again in substeps. The solve
+gradient as well; a step that fails the test is repeated in substeps. The solve
 then also returns <code>$correction</code>, see <code><a href="solveODE.html">solveODE()</a></code>.</p></dd>
 
 
@@ -123,12 +122,12 @@ gradient quadrature in the backward problem's error test.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list of class <code>cppDEadjointControl</code>.</p>
 <p>A solve with <code>trace</code> returns <code>$adjoint</code>, of class <code>cppDEadjoint</code>: <code>time</code>
-and <code>h</code>, the start and length of each step the sweep ran on; <code>lambda</code>,
+and <code>h</code>, the start and length of each step of the sweep; <code>lambda</code>,
 <code>[n_steps, n_states, n_seed]</code>, the adjoint state at each step's start;
 <code>eta</code>, <code>[n_steps, n_seed]</code>, lambda times each step's local error estimate,
 <code>NA</code> for <code>bdf</code> and <code>adams</code> under <code>refine</code>. Under <code>refine</code> also <code>substeps</code>,
-the substeps each step was swept in, and <code>failures</code>, the steps over all seed
-columns that failed the test at the largest substep count.</p>
+the number of substeps per step, and <code>failures</code>, the number of steps over all
+seed columns that failed the test at the largest substep count.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -5,9 +5,9 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Evaluate Several Compiled Functions at Once — evaluateMany"><meta name="description" content="Evaluates argument sets, one per cppFUN() object, all sets in
-one call from R and one parallel region."><meta property="og:description" content="Evaluates argument sets, one per cppFUN() object, all sets in
-one call from R and one parallel region."></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Evaluate Several Compiled Functions at Once — evaluateMany"><meta name="description" content="Evaluates one argument set per cppFUN() object, all sets in a single
+call from R and a single parallel region."><meta property="og:description" content="Evaluates one argument set per cppFUN() object, all sets in a single
+call from R and a single parallel region."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -23,8 +23,7 @@ one call from R and one parallel region."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -82,8 +81,8 @@ one call from R and one parallel region."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Evaluates argument sets, one per <code><a href="cppFUN.html">cppFUN()</a></code> object, all sets in
-one call from R and one parallel region.</p>
+    <p>Evaluates one argument set per <code><a href="cppFUN.html">cppFUN()</a></code> object, all sets in a single
+call from R and a single parallel region.</p>
     </div>
 
     <div class="section level2">
@@ -101,7 +100,7 @@ built with forward derivatives, one per set.</p></dd>
 
 
 <dt id="arg-sets">sets<a class="anchor" aria-label="anchor" href="#arg-sets"></a></dt>
-<dd><p>List of argument sets, as <code>evaluateBatch</code> takes them.</p></dd>
+<dd><p>List of argument sets in the format of <code>evaluateBatch</code>.</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
@@ -109,12 +108,12 @@ built with forward derivatives, one per set.</p></dd>
 
 
 <dt id="arg-deriv-">deriv2<a class="anchor" aria-label="anchor" href="#arg-deriv-"></a></dt>
-<dd><p>Logical. Second derivatives as well. Default <code>FALSE</code>.</p></dd>
+<dd><p>Logical. Compute second derivatives as well. Default <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with one element per set, as <code>evaluateBatch</code> returns them.</p>
+    <p>A list with one element per set, in the format of <code>evaluateBatch</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

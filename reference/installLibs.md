@@ -5,7 +5,7 @@ Downloads pinned upstream releases of
 [SUNDIALS](https://github.com/LLNL/sundials), builds them, and installs
 them into a per-user cache directory. This is the alternative to
 installing them as system packages, for machines without administrator
-rights or with versions too old to be useful.
+rights or with outdated package versions.
 
 ## Usage
 
@@ -54,7 +54,7 @@ The install prefix, invisibly.
 
 ## Details
 
-The two libraries serve different features and can be installed
+The two libraries support different features and can be installed
 independently:
 
 - `"suitesparse"` installs SuiteSparse/KLU, which the sparse Jacobian
@@ -66,9 +66,9 @@ independently:
 - `"sundials"` installs SUNDIALS/CVODES for the
   [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md)
   backend. SUNDIALS links the sparse solver wrappers against an external
-  KLU when SUNDIALS is built, so this installs SuiteSparse as well.
+  KLU when SUNDIALS is built, so SuiteSparse is installed as well.
 
-The build needs network access and runs for several minutes. It is never
+The build requires network access and takes several minutes. It is never
 started as part of installing cppDE unless explicitly requested; see the
 section below.
 
@@ -86,40 +86,41 @@ immediately:
     Sys.setenv(CPPDE_BUILD_SUNDIALS = 1)      # or CPPDE_BUILD_SUITESPARSE
     devtools::install()
 
-The variable is only needed for the build itself. `configure` scans the
-cache on every run, so later re-installs and upgrades find an existing
-build without it.
+The variable is only required for the build itself. `configure` scans
+the cache on every run, so later re-installs and upgrades detect an
+existing build without it.
 
-The trade-off is that R holds a lock on the package library for the
-duration of the build. Interrupting it leaves a stale `00LOCK-cppDE`
-which the next install refuses to overwrite; remove it with
+In this case R holds a lock on the package library for the duration of
+the build. An interrupted build leaves a stale `00LOCK-cppDE`, which the
+next install refuses to overwrite; it is removed with
 `unlink(file.path(.libPaths()[1], "00LOCK-cppDE"), recursive = TRUE)`.
-Calling this function first and installing afterwards avoids that, since
-only the short install then holds the lock. Passing `args = "--no-lock"`
-to the install avoids it as well, at the cost of the backup R would
-otherwise keep of the previous version.
+Calling this function before the installation avoids the problem, since
+the lock is then held only during the short install. The install
+argument `args = "--no-lock"` avoids the lock as well, but R then keeps
+no backup of the previous version.
 
 An interrupted build is safe to repeat: each library is marked complete
-only after it has been installed and verified, so a half-finished one is
-neither used nor kept, and a rerun resumes with what is missing.
+only after it has been installed and verified, so an incomplete one is
+neither used nor kept, and a rerun builds only the missing libraries.
 
 ## Removing the libraries
 
-Everything lives in one directory; no system paths are written and no
-system packages are touched. Deleting it is the complete uninstall:
+All files are stored in one directory; system paths and system packages
+are not modified. Deleting the directory removes the libraries
+completely:
 
     unlink(tools::R_user_dir("cppDE", "cache"), recursive = TRUE)
 
-Re-install cppDE afterwards. Until then the installed package still
-points at the deleted directory and affected models fail to load.
+cppDE must be re-installed afterwards. Until then the installed package
+refers to the deleted directory and affected models fail to load.
 
 ## What gets built
 
-Only the components cppDE calls: the `klu` module of SuiteSparse with
-the `amd`, `colamd` and `btf` dependencies, and CVODES plus the dense
-and KLU sparse linear solvers of SUNDIALS. MPI and OpenMP are disabled
-and no examples are built. The prefix is keyed by the version pair, so
-changing either version produces a separate build.
+Only the components required by cppDE: the `klu` module of SuiteSparse
+with the `amd`, `colamd` and `btf` dependencies, and CVODES plus the
+dense and KLU sparse linear solvers of SUNDIALS. MPI and OpenMP are
+disabled and no examples are built. The prefix is specific to the
+version pair, so changing either version produces a separate build.
 
 Requires `cmake` (\>= 3.18) and one of `curl`, `wget` or `git`.
 

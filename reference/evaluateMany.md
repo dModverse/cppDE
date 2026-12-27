@@ -1,8 +1,8 @@
 # Evaluate Several Compiled Functions at Once
 
-Evaluates argument sets, one per
+Evaluates one argument set per
 [`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md)
-object, all sets in one call from R and one parallel region.
+object, all sets in a single call from R and a single parallel region.
 
 ## Usage
 
@@ -20,7 +20,7 @@ evaluateMany(funs, sets, cores = 1L, deriv2 = FALSE)
 
 - sets:
 
-  List of argument sets, as `evaluateBatch` takes them.
+  List of argument sets in the format of `evaluateBatch`.
 
 - cores:
 
@@ -28,11 +28,11 @@ evaluateMany(funs, sets, cores = 1L, deriv2 = FALSE)
 
 - deriv2:
 
-  Logical. Second derivatives as well. Default `FALSE`.
+  Logical. Compute second derivatives as well. Default `FALSE`.
 
 ## Value
 
-A list with one element per set, as `evaluateBatch` returns them.
+A list with one element per set, in the format of `evaluateBatch`.
 
 ## See also
 

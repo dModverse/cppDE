@@ -62,8 +62,8 @@ cppODE(
 
 - forcings:
 
-  Optional character vector, the names of the forcings in `rhs`. Their
-  data go to `forcings` of
+  Optional character vector, the names of the forcings in `rhs`. The
+  data are passed as `forcings` to
   [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
   Default `NULL`.
 
@@ -92,7 +92,7 @@ cppODE(
 
   Logical. Compute second-order parameter sensitivities; implies
   `deriv = TRUE`. Default `FALSE`. `derivMode = "forward-forward"` is
-  the preferred spelling.
+  the preferred notation.
 
 - includeTimeZero:
 
@@ -103,8 +103,8 @@ cppODE(
 
   Logical. Use the dense output of the method for user-requested time
   points. Default `TRUE`. Applies to `method = "rb4"` and `"tsit5"`,
-  whose interpolant is of lower order than the method; `FALSE` makes the
-  solver land on each requested time exactly. `FALSE` is ignored with a
+  whose interpolant is of lower order than the method; with `FALSE` the
+  solver steps exactly to each requested time. `FALSE` is ignored with a
   warning for `"bdf"` and `"adams"` and under the reverse modes.
 
 - sparse:
@@ -127,7 +127,7 @@ cppODE(
 
 - derivMode:
 
-  Direction the derivatives are taken in.
+  Direction of differentiation.
 
   - `"forward"` (default): forward sensitivities as built by `deriv`,
     returned as `$tangent`.
@@ -138,7 +138,7 @@ cppODE(
     and returns `$cotangent`, one row per state and parameter. Under
     `"bdf"` the sweep solves the corrector equation of every step to
     `reltol` and `abstol`, under `"adams"` it transposes the corrector
-    iterations the value run took.
+    iterations of the value run.
 
   - `"forward-forward"`: the same as `deriv2 = TRUE`, returning
     `$hessian`.
@@ -186,27 +186,28 @@ a character vector of expressions stops at the first zero crossing.
 A time event fires when the event time lies between the first and the
 last integration time, the first included and the last not; with
 `includeTimeZero` the integration times contain 0. An event at the first
-time is applied before the solve starts, and one inside the window adds
+time is applied before the solve starts. An event inside the window adds
 the event time to the output, with the state after the event in that
 row. An event before the first or at or after the last time is ignored
-and changes neither the output nor the span of the integration. A grid
-of a single time applies the events at that time.
+and changes neither the output nor the span of the integration. With a
+single integration time, the events at that time are applied.
 
-A comparison `<`, `<=`, `>`, `>=` whose sides differ by an amount that
-reads a state or the time, inside `piecewise()`, a logical operator or a
-product, and `Heaviside()` or
-[`sign()`](https://rdrr.io/r/base/sign.html) of such an amount, switch
-the right-hand side where the amount crosses zero, for instance
+A comparison `<`, `<=`, `>`, `>=` switches the right-hand side if the
+difference of the two sides depends on a state or the time, inside
+`piecewise()`, a logical operator or a product, for instance
 `"piecewise(1, time > ts && time <= t2, 0)"` or `"kin - v*(x > 0)"`. The
-solver locates each crossing as a root, so a short pulse is not stepped
-over, and the sensitivities take the jump. A switch adds no output row
-and is not limited by `maxroot`. Each branch is evaluated a step beyond
-the switch, so it has to be defined there. Where both branches push the
-solution onto the switching surface, it slides along it. [Events,
-switches and
+same applies to `Heaviside()` and
+[`sign()`](https://rdrr.io/r/base/sign.html) of an expression in a state
+or the time. The switch occurs where the difference or the expression
+crosses zero. The solver locates each crossing as a root, so a short
+pulse is not stepped over, and the sensitivities include the jump. A
+switch adds no output row and is not limited by `maxroot`. Each branch
+is evaluated a step beyond the switch and must be defined there. Where
+both branches drive the solution onto the switching surface, the
+solution slides along the surface. [Events, switches and
 saltation](https://dmodverse.github.io/cppDE/articles/methods-events.html#sliding)
-describes how crossings and slides are solved. `==` and `!=` are
-evaluated as written.
+describes the numerical treatment of crossings and slides. `==` and `!=`
+are evaluated as written.
 
 ## See also
 
@@ -224,7 +225,7 @@ control](https://dmodverse.github.io/cppDE/articles/methods-stepping.html),
 [Forward
 sensitivities](https://dmodverse.github.io/cppDE/articles/methods-forward.html),
 [Events, switches and
-saltation](https://dmodverse.github.io/cppDE/articles/methods-events.html)
+saltation](https://dmodverse.github.io/cppDE/articles/methods-events.html),
 [Reverse mode: the discrete
 adjoint](https://dmodverse.github.io/cppDE/articles/methods-reverse.html)
 and [Events in reverse

@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,8 +110,9 @@
 
     
     
-<p>Coefficients and sources of the four methods of <a href="methods-stepping.html">Stepping and error control</a>, selected by
-<code>method</code> and <code>useNDF</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a>. Symbols
+<p>This appendix lists the coefficients and sources of the four methods
+of <a href="methods-stepping.html">Stepping and error control</a>,
+selected by <code>method</code> and <code>useNDF</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a>. Symbols
 follow the <a href="methods-overview.html#notation">notation
 table</a>.</p>
 <div class="section level2">
@@ -131,13 +131,13 @@ to the Nordsieck predictor error, <span id="eq-ndf"></span> <span class="math di
   H_q \;=\; \sum_{m=1}^{q} \tfrac{1}{m}, \tag{1}
 \]</span> with <span class="math inline">\(\nabla\)</span> the
 backward-difference operator; <span class="math inline">\(\kappa_q =
-0\)</span> gives BDF<span class="math inline">\(q\)</span>.
+0\)</span> yields BDF<span class="math inline">\(q\)</span>.
 <code>useNDF</code> (default <code>TRUE</code>) selects NDF or BDF at
 compile time.</p>
 <table class="table">
 <caption>NDF coefficients <span class="math inline">\(\kappa_q\)</span>
 of cppDE, empirical step-size gain over BDF<span class="math inline">\(q\)</span> at matched local error, and stability
-angle. NDF5 is BDF5, since the BDF5 angle of <span class="math inline">\(51^\circ\)</span> leaves no room for
+angle. NDF5 is BDF5, since the BDF5 angle of <span class="math inline">\(51^\circ\)</span> does not permit a
 reduction.</caption>
 <thead><tr class="header">
 <th align="left"><span class="math inline">\(q\)</span></th>
@@ -190,7 +190,7 @@ implemented in <code>cppde_multistepper.hpp</code> by
 <p>The coefficients depend on the past step sizes and are recomputed
 every step. With <span class="math inline">\(\xi_j = (t_{n+1} -
 t_{n+1-j})/h_n\)</span>, the correction vector <span class="math inline">\((\ell_0, \dots, \ell_q)\)</span> of the Nordsieck
-array holds the coefficients of the polynomial <span class="math inline">\(\Lambda(u) = \sum_{j=0}^{q} \ell_j u^j\)</span>
+array contains the coefficients of the polynomial <span class="math inline">\(\Lambda(u) = \sum_{j=0}^{q} \ell_j u^j\)</span>
 with <span class="math display">\[
   \Lambda(-1) \;=\; 0,
   \qquad
@@ -210,9 +210,8 @@ CVODE default.</p>
 </h2>
 <p><em>Source.</em> Hairer and Wanner <span class="citation"><a href="#ref-hairer2010solving">[4, Sec. IV.7]</a></span>, the default
 coefficients of the <code>rosenbrock4</code> stepper of
-Boost.Numeric.Odeint except the sign of <span class="math inline">\(d_4\)</span>, which is that of
-<code>rodas.f</code>; implemented in
-<code>default_rosenbrock_coefficients</code> in
+Boost.Numeric.Odeint except for the sign of <span class="math inline">\(d_4\)</span>, which follows <code>rodas.f</code>;
+implemented in <code>default_rosenbrock_coefficients</code> in
 <code>cppde_rosenbrock4.hpp</code>.</p>
 <p>With <span class="math inline">\(W = (\gamma h_n)^{-1} I - J(x_n,
 t_n)\)</span>, the stage equations are <span class="math display">\[
@@ -259,7 +258,8 @@ source.</p>
 </tbody>
 </table>
 <table class="table">
-<caption>Rosenbrock4 stage couplings <span class="math inline">\(\alpha_{ij}\)</span>: row <span class="math inline">\(i\)</span> the stage formed, column <span class="math inline">\(j\)</span> an earlier stage.</caption>
+<caption>Rosenbrock4 stage couplings <span class="math inline">\(\alpha_{ij}\)</span>: row <span class="math inline">\(i\)</span> denotes the computed stage, column
+<span class="math inline">\(j\)</span> an earlier stage.</caption>
 <colgroup>
 <col width="20%">
 <col width="20%">
@@ -353,8 +353,7 @@ indexed as <span class="math inline">\(\alpha_{ij}\)</span>.</caption>
 </tr>
 </tbody>
 </table>
-<p>The sixth stage, at the embedded order-<span class="math inline">\(3\)</span> solution <span class="math inline">\(X_6\)</span>, is the error estimate <span class="math inline">\(e_{n+1}\)</span>, which the step solution adds to
-<span class="math inline">\(X_6\)</span>: <span class="math display">\[
+<p>The sixth stage, evaluated at the embedded order-<span class="math inline">\(3\)</span> solution <span class="math inline">\(X_6\)</span>, is the error estimate <span class="math inline">\(e_{n+1}\)</span>, which is added to <span class="math inline">\(X_6\)</span> to form the step solution: <span class="math display">\[
   X_6 \;=\; x_n + \sum_{i=1}^{5} \alpha_{6,i}\, k_i,
   \qquad
   W\, e_{n+1} \;=\; f(X_6,\, t_n + h_n) + \frac{1}{h_n}\sum_{i=1}^{5}
@@ -542,8 +541,8 @@ and coefficients <span class="math inline">\(a_{i1}\)</span> to <span class="mat
 </tr>
 </tbody>
 </table>
-<p><span class="math inline">\(k_7 = f(x_{n+1},\, t_n + h_n)\)</span> is
-<span class="math inline">\(k_1\)</span> of step <span class="math inline">\(n+1\)</span>. With <span class="math inline">\(b_7
+<p><span class="math inline">\(k_7 = f(x_{n+1},\, t_n + h_n)\)</span>
+coincides with <span class="math inline">\(k_1\)</span> of step <span class="math inline">\(n+1\)</span>. With <span class="math inline">\(b_7
 = 0\)</span> and <span class="math inline">\(\hat b_7 \neq 0\)</span>,
 it enters the order-<span class="math inline">\(4\)</span> estimate
 only. The controller uses <span class="math display">\[

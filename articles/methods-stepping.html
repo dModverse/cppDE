@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,8 +110,8 @@
 
     
     
-<p>Arguments: <code>method</code>, <code>useNDF</code> and
-<code>sparse</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a>;
+<p>The relevant arguments are <code>method</code>, <code>useNDF</code>
+and <code>sparse</code> of <a href="../reference/cppODE.html"><code>cppODE()</code></a> and
 <code>abstol</code>, <code>reltol</code>, <code>maxOrder</code>,
 <code>stald</code> and <code>sensErrCon</code> of <a href="../reference/solveODE.html"><code>solveODE()</code></a>. Symbols
 follow the <a href="methods-overview.html#notation">notation
@@ -123,8 +122,8 @@ table</a>.</p>
 <p><code><a href="../reference/cppODE.html">cppODE()</a></code> solves <span id="eq-ivp"></span> <span class="math display">\[
   \dot{x}  = f(x, p, t),
   \qquad x(t_0) = x_0, \tag{1}
-\]</span> with <span class="math inline">\(f\)</span> explicit in time
-for forcings. Step <span class="math inline">\(n\)</span> advances <span class="math inline">\(x_n\)</span> at <span class="math inline">\(t_n\)</span> to <span class="math inline">\(x_{n+1}\)</span> at <span class="math inline">\(t_{n+1} = t_n + h_n\)</span> (<a href="methods-coefficients.html">coefficients</a>).</p>
+\]</span> where <span class="math inline">\(f\)</span> depends
+explicitly on time in the presence of forcings. Step <span class="math inline">\(n\)</span> advances <span class="math inline">\(x_n\)</span> at <span class="math inline">\(t_n\)</span> to <span class="math inline">\(x_{n+1}\)</span> at <span class="math inline">\(t_{n+1} = t_n + h_n\)</span> (<a href="methods-coefficients.html">coefficients</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="stiffness-and-the-choice-of-method">Stiffness and the choice of method<a class="anchor" aria-label="anchor" href="#stiffness-and-the-choice-of-method"></a>
@@ -149,38 +148,75 @@ the bound holds on the wedge <span class="math inline">\(\{ z \in
 step.</li>
 </ul>
 <p>Problem <a href="#eq-ivp">(1)</a> is <em>stiff</em> when stability,
-not accuracy, limits an explicit step: <span class="math inline">\(h
-\lambda_k\)</span>, <span class="math inline">\(\lambda_k\)</span> the
-eigenvalues of <span class="math inline">\(J\)</span> along the
-trajectory, must stay in the stability domain. Stiffness depends on
-spectrum, horizon and tolerance; kinetic networks with rate constants
-over orders of magnitude and many discretized parabolic PDEs are stiff.
-BDF/NDF and Rosenbrock4, stable on the left half-plane or a wide wedge
-of it, suit stiff problems; Adams-Moulton and Tsit5 do not, at any
-tolerance. An explicit method fails or takes uneconomic steps on a stiff
-problem, an implicit one costs a constant overhead per step on a
-non-stiff problem; BDF/NDF is the default, with
-<code>sparse = TRUE</code> for large sparse Jacobians.</p>
+not accuracy, limits an explicit step: the products <span class="math inline">\(h \lambda_k\)</span>, with <span class="math inline">\(\lambda_k\)</span> the eigenvalues of <span class="math inline">\(J\)</span> along the trajectory, must remain in
+the stability domain. Kinetic networks with rate constants spanning
+orders of magnitude and many discretized parabolic PDEs are stiff.</p>
+<table class="table">
+<caption>The methods of <code><a href="../reference/cppODE.html">cppODE()</a></code>.</caption>
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th align="left"><code>method</code></th>
+<th align="left">family</th>
+<th align="left">order</th>
+<th align="left">suits</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">
+<code>"bdf"</code> (default)</td>
+<td align="left">implicit multistep</td>
+<td align="left">1 to 5</td>
+<td align="left">stiff problems; <code>sparse = TRUE</code> for large
+sparse Jacobians</td>
+</tr>
+<tr class="even">
+<td align="left"><code>"adams"</code></td>
+<td align="left">implicit multistep</td>
+<td align="left">1 to 12</td>
+<td align="left">non-stiff, smooth problems over long horizons</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>"rb4"</code></td>
+<td align="left">linearly implicit single-step</td>
+<td align="left">4</td>
+<td align="left">stiff problems of moderate dimension with frequent
+events</td>
+</tr>
+<tr class="even">
+<td align="left"><code>"tsit5"</code></td>
+<td align="left">explicit single-step</td>
+<td align="left">5</td>
+<td align="left">non-stiff problems with an expensive right-hand
+side</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="multistep-methods">Multistep methods<a class="anchor" aria-label="anchor" href="#multistep-methods"></a>
 </h2>
 <p>A linear multistep method of order <span class="math inline">\(q\)</span> combines <span class="math inline">\(\{x_{n+1-j}, f_{n+1-j}\}_{j=0}^{q}\)</span>
 linearly, with few right-hand-side evaluations per step. cppDE stores
-BDF and Adams in the Nordsieck form of SUNDIALS <span class="citation"><a href="#ref-hindmarsh2005sundials">[1]</a></span>,
-the <em>scaled derivative array</em> at <span class="math inline">\(t_n\)</span> in place of the past <span class="math inline">\(q+1\)</span> states, <span class="math display">\[
+the history in the Nordsieck form of SUNDIALS <span class="citation"><a href="#ref-hindmarsh2005sundials">[1]</a></span>, the scaled derivatives
+at <span class="math inline">\(t_n\)</span>, <span class="math display">\[
   z =\left(x_n,\, h_n \dot{x}_n,\, \dfrac{h_n^2}{2!} \ddot{x}_n,
                   \,\dots,\,
-                  \dfrac{h_n^{q}}{q!} x_n^{(q)} \right).
-\]</span> A change of step size or order is a linear transformation of
-<span class="math inline">\(z\)</span>, not a refit.</p>
+                  \dfrac{h_n^{q}}{q!} x_n^{(q)} \right),
+\]</span> so that a change of step size or order is a linear
+transformation of <span class="math inline">\(z\)</span>.</p>
 <div class="section level3">
 <h3 id="backward-differentiation-formula-bdf">Backward Differentiation Formula (<code>bdf</code>)<a class="anchor" aria-label="anchor" href="#backward-differentiation-formula-bdf"></a>
 </h3>
 <p>The BDF of order <span class="math inline">\(q\)</span> defines <span class="math inline">\(x_{n+1}\)</span> implicitly by <span id="eq-bdf"></span> <span class="math display">\[
   \sum_{j=0}^{q} \alpha_j\, x_{n+1-j} \;=\; h_n\, f(x_{n+1}, t_{n+1}),
 \tag{2}
-\]</span> exact for polynomials of degree <span class="math inline">\(\le q\)</span> on the past <span class="math inline">\(q+1\)</span> nodes; A-stable for <span class="math inline">\(q \le 2\)</span>, A(<span class="math inline">\(\varphi\)</span>)-stable for <span class="math inline">\(q \in \{3,4,5\}\)</span> with <span class="math inline">\(\varphi\)</span> from <span class="math inline">\(86^\circ\)</span> (<span class="math inline">\(q=3\)</span>) to <span class="math inline">\(51^\circ\)</span> (<span class="math inline">\(q=5\)</span>).</p>
+\]</span> which is exact for polynomials of degree <span class="math inline">\(\le q\)</span> on the past <span class="math inline">\(q+1\)</span> nodes. The method is A-stable for
+<span class="math inline">\(q \le 2\)</span> and A(<span class="math inline">\(\varphi\)</span>)-stable for <span class="math inline">\(q \in \{3,4,5\}\)</span> with <span class="math inline">\(\varphi\)</span> from <span class="math inline">\(86^\circ\)</span> (<span class="math inline">\(q=3\)</span>) to <span class="math inline">\(51^\circ\)</span> (<span class="math inline">\(q=5\)</span>).</p>
 <p>The corrector <a href="#eq-bdf">(2)</a> is solved by simplified
 Newton iteration, <span id="eq-newton"></span> <span class="math display">\[
   W \Delta x^{(\nu)} = - s\, \tilde r \left(x_{n+1}^{(\nu)}\right),
@@ -190,48 +226,27 @@ Newton iteration, <span id="eq-newton"></span> <span class="math display">\[
 residual of <a href="#eq-bdf">(2)</a> divided by <span class="math inline">\(h_n \beta_0\)</span>, <span class="math inline">\(\beta_0 = 1/\alpha_0\)</span>, and iteration
 matrix <span id="eq-bdf-W"></span> <span class="math display">\[
   W = \frac{1}{\gamma_p}I - J\bigl(x_s, t_s\bigr), \tag{4}
-\]</span> in the SUNDIALS form <span class="citation"><a href="#ref-hindmarsh2005sundials">[1]</a></span>, <span class="math inline">\((I - \gamma_p J)/\gamma_p\)</span>. <span class="math inline">\(J\)</span> is taken at the predicted <span class="math inline">\(x_s\)</span>, <span class="math inline">\(t_s\)</span> of the step that last evaluated it;
-<span class="math inline">\(\gamma_p\)</span> is <span class="math inline">\(h\beta_0\)</span> at the last factorization. With
-<span class="math inline">\(\gamma = h_n\beta_0\)</span> of the current
-step, the scale <span class="math inline">\(s = (\gamma/\gamma_p)\, 2/(1
-+ \gamma/\gamma_p)\)</span> (BDF) or <span class="math inline">\(s =
-\gamma/\gamma_p\)</span> (Adams) restores the step of a factorization at
-<span class="math inline">\(\gamma\)</span>, as in CVODE. Factorizing
-<span class="math inline">\(W\)</span> dominates the step cost and is
-reused across steps.</p>
-<p>The default Numerical Differentiation Formula (NDF) <span class="citation"><a href="#ref-MATLABODESuite">[2]</a></span> adds to
-the BDF corrector a multiple <span class="math inline">\(\kappa_q
-H_q\,(x_{n+1} - x_{n+1}^{\mathrm{pred}})\)</span> of the Nordsieck
-predictor error, <span class="math inline">\(H_q = \sum_{m=1}^{q}
-1/m\)</span> (<a href="methods-coefficients.html#bdf-coeffs">BDF and NDF
-coefficients</a>). The term scales <span class="math inline">\(1/(h_n\beta_0)\)</span> in <a href="#eq-bdf-W">(4)</a> by <span class="math inline">\((1 -
-\kappa_q)\)</span> and the leading truncation-error coefficient <span class="math inline">\(1/(q+1)\)</span> by <span class="math inline">\(1
-+ \kappa_q (q+1) H_q\)</span>. With <span class="math inline">\(\kappa_q
-&lt; 0\)</span> the step at equal accuracy grows by <span class="math inline">\(26\,\%\)</span> over BDF for <span class="math inline">\(q \le 3\)</span> and <span class="math inline">\(12\,\%\)</span> for <span class="math inline">\(q
-= 4\)</span> <span class="citation"><a href="#ref-MATLABODESuite">[2]</a></span>, at a small loss of stability
-angle. <code>useNDF = FALSE</code> gives BDF (<span class="math inline">\(\kappa_q \equiv 0\)</span>).</p>
-<p>The corrector takes at most three iterations, each one
-right-hand-side evaluation and one linear solve, and converges at <span class="math inline">\(\delta\,\min(1, \rho)/\tau_q \le 1\)</span>, with
-<span class="math inline">\(\delta\)</span> the WRMS norm of the latest
-correction, <span class="math inline">\(\rho\)</span> the estimated
-contraction rate and <span class="math inline">\(\tau_q\)</span> an
-order-dependent constant. As in CVODE:</p>
-<ul>
-<li>
-<span class="math inline">\(W\)</span> is refactorized when <span class="math inline">\(h_n\beta_0\)</span> has moved by more than <span class="math inline">\(30\,\%\)</span> since the last factorization,
-after <span class="math inline">\(20\)</span> steps, or after a failed
-corrector or error test;</li>
-<li>
-<span class="math inline">\(J\)</span> is re-evaluated at a
-refactorization once it is <span class="math inline">\(51\)</span> steps
-old, and after a failed corrector;</li>
-<li>with the old Jacobian, a sparse <span class="math inline">\(W\)</span> changes only on the diagonal.</li>
-</ul>
-<p>Like the step size, <span class="math inline">\(W\)</span> is a
-solver decision: forward sensitivities and the reverse sweep iterate
-against <span class="math inline">\(W\)</span> without differentiating
-it, and so differentiate the computed solution (<a href="methods-forward.html#corrector">Forward sensitivities</a>, <a href="methods-reverse.html#adjoint-of-the-step-map">Reverse
+\]</span> where <span class="math inline">\(J\)</span> is evaluated at
+the predicted <span class="math inline">\(x_s\)</span>, <span class="math inline">\(t_s\)</span> of the step with the last Jacobian
+evaluation and <span class="math inline">\(\gamma_p\)</span> is the
+value of <span class="math inline">\(h\beta_0\)</span> at the last
+factorization. With <span class="math inline">\(\gamma =
+h_n\beta_0\)</span> of the current step, the scale <span class="math inline">\(s = (\gamma/\gamma_p)\, 2/(1 +
+\gamma/\gamma_p)\)</span> (BDF) or <span class="math inline">\(s =
+\gamma/\gamma_p\)</span> (Adams) compensates for the outdated <span class="math inline">\(\gamma_p\)</span>. The factorization of <span class="math inline">\(W\)</span> dominates the step cost and is reused
+across steps with the setup and convergence tests of CVODE. Like the
+step size, <span class="math inline">\(W\)</span> is a solver decision
+and is differentiated neither in the forward sensitivities nor in the
+reverse sweep (<a href="methods-forward.html#corrector">Forward
+sensitivities</a>, <a href="methods-reverse.html#adjoint-of-the-step-map">Reverse
 mode</a>).</p>
+<p>The default Numerical Differentiation Formula (NDF) <span class="citation"><a href="#ref-MATLABODESuite">[2]</a></span> adds to
+the corrector a multiple <span class="math inline">\(\kappa_q
+H_q\,(x_{n+1} - x_{n+1}^{\mathrm{pred}})\)</span> of the predictor
+error, <span class="math inline">\(H_q = \sum_{m=1}^{q} 1/m\)</span> (<a href="methods-coefficients.html#bdf-coeffs">coefficients</a>). At equal
+accuracy, the step size increases by <span class="math inline">\(26\,\%\)</span> over BDF for <span class="math inline">\(q \le 3\)</span> and by <span class="math inline">\(12\,\%\)</span> for <span class="math inline">\(q
+= 4\)</span>, with a small reduction of the stability angle.
+<code>useNDF = FALSE</code> selects BDF (<span class="math inline">\(\kappa_q \equiv 0\)</span>).</p>
 </div>
 <div class="section level3">
 <h3 id="adams-moulton-adams">Adams-Moulton (<code>adams</code>)<a class="anchor" aria-label="anchor" href="#adams-moulton-adams"></a>
@@ -240,22 +255,16 @@ mode</a>).</p>
 <span class="math inline">\([t_n, t_{n+1}]\)</span>, <span id="eq-adams"></span> <span class="math display">\[
   x_{n+1} \;=\; x_n \;+\; h_n \sum_{j=0}^{q} \beta_j\,
             f(x_{n+1-j}, t_{n+1-j}), \tag{5}
-\]</span> implicit through the <span class="math inline">\(j=0\)</span>
-term. As in CVODES with a linear solver, cppDE applies the BDF Newton
-iteration on <a href="#eq-bdf-W">(4)</a> with the Adams weight <span class="math inline">\(\beta_0\)</span>: same setup triggers, Jacobian
-reuse, convergence test and controller, other coefficients and <span class="math inline">\(q_{\max} = 12\)</span>. The stability domain
-shrinks with order and for <span class="math inline">\(q \ge 3\)</span>
-contains no wedge of <span class="math inline">\(\mathbb{C}^-\)</span>,
-so Adams suits non-stiff, smooth problems over long horizons. The Newton
-corrector keeps a mildly stiff component from stalling the iteration,
-but the stability domain still bounds the step.</p>
+\]</span> which is implicit through the <span class="math inline">\(j=0\)</span> term and is solved by the Newton
+iteration <a href="#eq-newton">(3)</a> with the Adams weight <span class="math inline">\(\beta_0\)</span>, as in CVODES with a linear
+solver. The stability domain shrinks with the order and for <span class="math inline">\(q \ge 3\)</span> contains no wedge of <span class="math inline">\(\mathbb{C}^-\)</span>.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="single-step-methods">Single-step methods<a class="anchor" aria-label="anchor" href="#single-step-methods"></a>
 </h2>
-<p>Single-step methods keep only the current state, reach order <span class="math inline">\(q &gt; 1\)</span> through internal stages, and
-restart at full order after an event, where multistep methods rebuild
+<p>Single-step methods store only the current state, attain order <span class="math inline">\(q &gt; 1\)</span> through internal stages, and
+restart at full order after an event, whereas multistep methods rebuild
 the Nordsieck history from order <span class="math inline">\(1\)</span>.</p>
 <div class="section level3">
 <h3 id="rosenbrock-rb4">Rosenbrock (<code>rb4</code>)<a class="anchor" aria-label="anchor" href="#rosenbrock-rb4"></a>
@@ -267,142 +276,39 @@ about <span class="math inline">\((x_n, t_n)\)</span>; the <span class="math inl
 \gamma_{ij}\, k_j + h_n\, d_i\, \dfrac{\partial f}{\partial t}(x_n,
 t_n), \tag{6}
 \]</span> with iteration matrix <span id="eq-rosenbrock-W"></span> <span class="math display">\[
-  W = \frac{1}{\gamma\, h_n}I - J(x_n, t_n). \tag{7}
-\]</span></p>
-<table class="table">
-<caption>Rosenbrock method coefficients.</caption>
-<colgroup>
-<col width="10%">
-<col width="89%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">symbol</th>
-<th align="left">meaning</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><span class="math inline">\(\alpha_{ij}\)</span></td>
-<td align="left">weights of earlier stages <span class="math inline">\(k_j\)</span>, <span class="math inline">\(j&lt;i\)</span>, in stage <span class="math inline">\(i\)</span>
-</td>
-</tr>
-<tr class="even">
-<td align="left"><span class="math inline">\(c_i\)</span></td>
-<td align="left">time abscissa of stage <span class="math inline">\(i\)</span>
-</td>
-</tr>
-<tr class="odd">
-<td align="left"><span class="math inline">\(\gamma_{ij}\)</span></td>
-<td align="left">weights of earlier stages in the linear-solve
-correction of stage <span class="math inline">\(i\)</span>
-</td>
-</tr>
-<tr class="even">
-<td align="left"><span class="math inline">\(\gamma\)</span></td>
-<td align="left">diagonal coefficient in <span class="math inline">\(W\)</span>
-</td>
-</tr>
-<tr class="odd">
-<td align="left"><span class="math inline">\(d_i\)</span></td>
-<td align="left">weights of the explicit time dependence <span class="math inline">\(\partial f/\partial t\)</span>
-</td>
-</tr>
-<tr class="even">
-<td align="left"><span class="math inline">\(m_i\)</span></td>
-<td align="left">weights of the advanced solution <span class="math inline">\(x_{n+1}\)</span>
-</td>
-</tr>
-<tr class="odd">
-<td align="left"><span class="math inline">\(\hat{m}_i\)</span></td>
-<td align="left">weights of the embedded order-3 estimator for step
-control</td>
-</tr>
-</tbody>
-</table>
-<p>The advanced solution and embedded estimate are <span class="math display">\[
+  W = \frac{1}{\gamma\, h_n}I - J(x_n, t_n) \tag{7}
+\]</span> and the <a href="methods-coefficients.html#ros-coeffs">order-<span class="math inline">\(4\)</span> coefficients</a> <span class="math inline">\(\alpha_{ij}\)</span>, <span class="math inline">\(\gamma_{ij}\)</span>, <span class="math inline">\(c_i\)</span>, <span class="math inline">\(d_i\)</span> and <span class="math inline">\(\gamma\)</span> of Hairer and Wanner <span class="citation"><a href="#ref-hairer2010solving">[3, Sec.
+IV.7]</a></span>. The advanced solution and embedded estimate are <span class="math display">\[
   x_{n+1} = x_n + \sum_{i=1}^{s} m_i\, k_i,
   \qquad
   \hat{x}_{n+1} \;=\; x_n + \sum_{i=1}^{s} \hat{m}_i\, k_i.
-\]</span> Each stage <a href="#eq-rosenbrock-stage">(6)</a> is one
-linear solve, no Newton iteration; an accepted step costs one <span class="math inline">\(J\)</span>, one factorization of <span class="math inline">\(W\)</span>, six right-hand-side evaluations and
-six back-substitutions. The <a href="methods-coefficients.html#ros-coeffs">order-<span class="math inline">\(4\)</span> coefficients</a> of Hairer and Wanner
-<span class="citation"><a href="#ref-hairer2010solving">[3, Sec.
-IV.7]</a></span>, also used by the <code>rosenbrock4</code> stepper of
-Boost.Numeric.Odeint, form an L-stable pair with an embedded order-<span class="math inline">\(3\)</span> estimator. Rosenbrock4 competes with
-BDF on stiff problems with a cheap Jacobian and suits frequent state
-discontinuities at moderate dimension.</p>
+\]</span> The method is L-stable, and the embedded estimate <span class="math inline">\(\hat x_{n+1}\)</span> has order <span class="math inline">\(3\)</span>. Each stage <a href="#eq-rosenbrock-stage">(6)</a> requires one linear solve without
+Newton iteration; an accepted step requires one evaluation of <span class="math inline">\(J\)</span>, one factorization of <span class="math inline">\(W\)</span>, six right-hand-side evaluations and
+six back-substitutions.</p>
 </div>
 <div class="section level3">
 <h3 id="tsitouras-tsit5">Tsitouras (<code>tsit5</code>)<a class="anchor" aria-label="anchor" href="#tsitouras-tsit5"></a>
 </h3>
 <p>The explicit <span class="math inline">\(5(4)\)</span> pair of
-Tsitouras <span class="citation"><a href="#ref-TSITOURAS2011770">[4]</a></span> assumes only the first
-column simplifying condition, <span class="math display">\[
-  \sum_{i=1}^{s} b_i\, a_{ij} \;=\; b_j\,(1 - c_j),
-  \qquad j = 1, \dots, s,
-\]</span> not the row condition <span class="math inline">\(\sum_{j}
-a_{ij}\, c_j = c_i^2/2\)</span>, <span class="math inline">\(i \ge
-3\)</span>, of the Dormand-Prince pair. The freed parameters lower the
-leading-error norm; the <a href="methods-coefficients.html#tsit5-coeffs">coefficients</a> meet the
-column condition to rounding and violate the row condition. The <span class="math inline">\(s = 7\)</span> stages are First-Same-As-Last
-(FSAL), <span class="math display">\[
-  k_7 \;=\; f(x_{n+1},\, t_n + h_n)
-       \;=\; k_1 \text{ at step } n+1,
-\]</span> so an accepted step costs six right-hand-side evaluations.</p>
-<table class="table">
-<caption>Symbols of the Tsit5 tableau.</caption>
-<colgroup>
-<col width="10%">
-<col width="89%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">symbol</th>
-<th align="left">meaning</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><span class="math inline">\(a_{ij}\)</span></td>
-<td align="left">weights of earlier stages in stage <span class="math inline">\(i\)</span> (strictly lower triangular)</td>
-</tr>
-<tr class="even">
-<td align="left"><span class="math inline">\(c_i\)</span></td>
-<td align="left">time abscissa of stage <span class="math inline">\(i\)</span>, <span class="math inline">\(c_i =
-\sum_{j&lt;i} a_{ij}\)</span>
-</td>
-</tr>
-<tr class="odd">
-<td align="left"><span class="math inline">\(b_i\)</span></td>
-<td align="left">weights of the order-5 solution; <span class="math inline">\(b_7 = 0\)</span>
-</td>
-</tr>
-<tr class="even">
-<td align="left"><span class="math inline">\(\hat{b}_i\)</span></td>
-<td align="left">weights of the embedded order-4 estimator; <span class="math inline">\(\hat{b}_7 \ne 0\)</span>
-</td>
-</tr>
-<tr class="odd">
-<td align="left"><span class="math inline">\(k_i\)</span></td>
-<td align="left">stage <span class="math inline">\(i\)</span>: <span class="math inline">\(k_i = f\!\left(x_n + h_n\sum_{j&lt;i}a_{ij}k_j,\;
-t_n + c_i h_n\right)\)</span>
-</td>
-</tr>
-</tbody>
-</table>
-<p>The advanced solution, embedded estimate and local error estimate are
-<span class="math display">\[
+Tsitouras <span class="citation"><a href="#ref-TSITOURAS2011770">[4]</a></span> (<a href="methods-coefficients.html#tsit5-coeffs">coefficients</a>) has
+<span class="math inline">\(s = 7\)</span> stages <span class="math display">\[
+  k_i = f\Bigl(x_n + h_n\sum_{j&lt;i}a_{ij}k_j,\; t_n + c_i h_n\Bigr),
+\]</span> the solution of order <span class="math inline">\(5\)</span>
+and the embedded estimate of order <span class="math inline">\(4\)</span>, <span class="math display">\[
   x_{n+1} = x_n + h_n \sum_{i=1}^{7} b_i\, k_i,
   \qquad
-  \hat{x}_{n+1} = x_n + h_n \sum_{i=1}^{7} \hat{b}_i\, k_i,
-\]</span> <span class="math display">\[
-  e_{n+1} = h_n \sum_{i=1}^{7} (\hat{b}_i - b_i)\, k_i.
-\]</span> Without Jacobian or linear solve, Tsit5 advances furthest per
-right-hand-side evaluation of the four methods and suits non-stiff
-problems with an expensive right-hand side.</p>
+  \hat{x}_{n+1} = x_n + h_n \sum_{i=1}^{7} \hat{b}_i\, k_i.
+\]</span> The last stage coincides with the first stage of the next
+step, <span class="math inline">\(k_7 = f(x_{n+1}, t_{n+1})\)</span>, so
+that an accepted step requires six right-hand-side evaluations and
+neither a Jacobian nor a linear solve.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="adaptive-step-size-control">Adaptive step-size control<a class="anchor" aria-label="anchor" href="#adaptive-step-size-control"></a>
 </h2>
-<p>The error estimate is reduced to a scalar by the weighted
+<p>The local error estimate <span class="math inline">\(e_{n+1}\)</span>, in the single-step methods the
+difference of <span class="math inline">\(x_{n+1}\)</span> and <span class="math inline">\(\hat x_{n+1}\)</span>, is measured in the weighted
 root-mean-square norm <span id="eq-wrms"></span> <span class="math display">\[
   \| e_{n+1} \|_{\mathrm{WRMS}} =
   \sqrt{\frac{1}{n_x} \sum_{j=1}^{n_x} \left(
@@ -421,100 +327,66 @@ of <span class="citation"><a href="#ref-hairer2010solving">[3]</a></span>. With 
 q\)</span> the embedded order (<span class="math inline">\(3\)</span>
 Rosenbrock4, <span class="math inline">\(4\)</span> Tsit5), an accepted
 step sets <span class="math display">\[
-  h_{n+1} = h_n\, \min\Bigl\{\rho_{\max},\; \max\Bigl(\rho_{\min},\;
-        S\, \varepsilon_{n+1}^{-(k_P+k_I)}\,
-        \varepsilon_{n}^{\,k_I}\Bigr)\Bigr\},
+  h_{n+1} = h_n\, S\,
+\varepsilon_{n+1}^{-(k_P+k_I)}\,\varepsilon_{n}^{\,k_I},
   \qquad
   k_P = \frac{0.7}{\hat q+1}, \quad k_I = \frac{0.4}{\hat q+1},
-\]</span> with <span class="math inline">\(S = 0.9\)</span>, <span class="math inline">\(\rho_{\min} = 0.2\)</span>, <span class="math inline">\(\rho_{\max} = 5\)</span>, and <span class="math inline">\(\varepsilon_{n}\)</span> the norm of the previous
-accepted step, floored at <span class="math inline">\(0.01\)</span>. The
-first step and the first accepted step after a rejection use the
-integral factor <span class="math inline">\(S\,\varepsilon_{n+1}^{-1/(\hat q+1)}\)</span>,
-capped at <span class="math inline">\(1\)</span> after a rejection. A
-rejected step is retried with <span class="math inline">\(S\,\varepsilon_{n+1}^{-1/(\hat q+1)}\)</span>
-clamped to <span class="math inline">\([\rho_{\min}, 0.9]\)</span>.</p>
-<p>The multistep methods select step size and order as CVODE. With <span class="math inline">\(E_{\tilde q}\)</span> the error norm at order
-<span class="math inline">\(\tilde q\)</span>, the candidate ratios are
-<span class="math display">\[
-  \eta_{\tilde q} = \frac{1}{\bigl(B_{\tilde q}\, E_{\tilde
-q}\bigr)^{1/(\tilde q+1)} + 10^{-6}},
-  \qquad \tilde q \in \{q-1,\, q,\, q+1\},
-\]</span> with <span class="math inline">\(B_{q-1} = B_q = 6\)</span>
-and <span class="math inline">\(B_{q+1} = 10\)</span>. Neighboring
-orders are compared <span class="math inline">\(q+1\)</span> steps after
-a change to order <span class="math inline">\(q\)</span> and every
-second step at unchanged order; the largest ratio fixes the next order.
-A ratio below <span class="math inline">\(1.5\)</span> leaves <span class="math inline">\(h\)</span> unchanged; the cap is <span class="math inline">\(10^4\)</span> on the first step, <span class="math inline">\(10\)</span> afterwards.</p>
-<p>The order is at most <span class="math inline">\(q_{\max}\)</span>
-(<span class="math inline">\(5\)</span> for BDF/NDF, <span class="math inline">\(12\)</span> for Adams) or a smaller
-<code>maxOrder</code>. For <span class="math inline">\(q \ge 3\)</span>
-the stability domain excludes a wedge around the imaginary axis; at the
-edge of this domain the error test rejects steps and shrinks <span class="math inline">\(h\)</span> where a lower order would be stable.
-<code>stald = TRUE</code> adds CVODE stability limit detection to the
-BDF family <span class="citation"><a href="#ref-hindmarsh2005sundials">[1]</a></span>:</p>
-<ul>
-<li>from order <span class="math inline">\(3\)</span> on, each step
-records the squared norms of the scaled derivatives of degree <span class="math inline">\(q-1\)</span>, <span class="math inline">\(q\)</span> (Nordsieck columns) and <span class="math inline">\(q+1\)</span> (corrector correction);</li>
-<li>after <span class="math inline">\(q+5\)</span> steps at order <span class="math inline">\(q\)</span>, the last five records give the
-magnitude <span class="math inline">\(r\)</span> of the dominant root of
-step-to-step error propagation;</li>
-<li>
-<span class="math inline">\(r &gt; 0.98\)</span> lowers the order by
-one at step size <span class="math inline">\(\eta_{q-1} h_n\)</span>,
-overriding the order selection unless that already lowers the
-order.</li>
-</ul>
-<p>Off by default as in CVODE, it saves steps on weakly damped stiff
-oscillations and costs the estimate on every step. On a
-<code><a href="../reference/cvode.html">cvode()</a></code> model, <code>maxOrder</code> and <code>stald</code>
-set <code>CVodeSetMaxOrd</code> and <code>CVodeSetStabLimDet</code>.</p>
+\]</span> with <span class="math inline">\(S = 0.9\)</span> and the
+ratio <span class="math inline">\(h_{n+1}/h_n\)</span> restricted to
+<span class="math inline">\([0.2, 5]\)</span>. The first step and the
+steps around a rejection use the integral factor <span class="math inline">\(S\,\varepsilon_{n+1}^{-1/(\hat q+1)}\)</span>
+alone.</p>
+<p>The multistep methods use the step-size and order selection of CVODE.
+The error estimates at the orders <span class="math inline">\(q-1\)</span>, <span class="math inline">\(q\)</span> and <span class="math inline">\(q+1\)</span> determine the step size permitted at
+each order. The order with the largest step size is selected for the
+next step, and <span class="math inline">\(h\)</span> remains unchanged
+for a gain below <span class="math inline">\(1.5\)</span>. The order is
+bounded by <span class="math inline">\(5\)</span> for BDF/NDF and <span class="math inline">\(12\)</span> for Adams, or by a smaller
+<code>maxOrder</code>.</p>
+<p>For <span class="math inline">\(q \ge 3\)</span> the stability domain
+of BDF excludes a wedge around the imaginary axis. On weakly damped
+stiff oscillations the error test then rejects steps and shrinks <span class="math inline">\(h\)</span> where a lower order would be stable.
+<code>stald = TRUE</code> adds the stability limit detection of CVODE
+<span class="citation"><a href="#ref-hindmarsh2005sundials">[1]</a></span>: from order <span class="math inline">\(3\)</span> on, the scaled derivatives of the last
+five steps determine the magnitude <span class="math inline">\(r\)</span> of the dominant root of error
+propagation, and <span class="math inline">\(r &gt; 0.98\)</span> lowers
+the order by one. The estimate adds computational cost to every step and
+is disabled by default.</p>
 <div class="section level3">
 <h3 id="the-first-step">The first step<a class="anchor" aria-label="anchor" href="#the-first-step"></a>
 </h3>
-<p>The single-step methods follow <span class="citation"><a href="#ref-hairer2008solving">[5]</a>, Algorithm II.4.4</span>. A rough
-<span class="math inline">\(h_{\mathrm{s}} = 0.01\,\|x_0\| /
-\|f_0\|\)</span>, <span class="math inline">\(f_0 = f(x_0, p,
-t_0)\)</span>, fixes a scale, the second derivative <span class="math inline">\(\ddot x\)</span> along the trajectory fixes the
-curvature, and <span id="eq-hnw-h1"></span> <span class="math display">\[
-  h_{\mathrm{c}} = \left(
-    \frac{0.01}{\max\bigl(\|f_0\|, \|\ddot x\|\bigr)}
-  \right)^{\!1/2} \tag{9}
-\]</span> combines the two. The exponent is that of a first-order
-method: <span class="math inline">\(\|\ddot x\|\)</span> stands in for
-the derivative of order <span class="math inline">\(p+1\)</span>, exact
-only at <span class="math inline">\(p = 1\)</span>; higher orders raise
-the step within a few steps. Generated code gives <span class="math inline">\(\ddot x = \partial f/\partial t + J f\)</span>,
-the derivative of <span class="math inline">\(f\)</span> along <span class="math inline">\((f, 1)\)</span>. Norms are weighted maximum norms,
-weights <span class="math inline">\(\mathtt{abstol} +
-\mathtt{reltol}\,|x_0|\)</span>, including the sensitivities with
-<code>sensErrCon = TRUE</code>. The step is <span class="math inline">\(\min(100\,h_{\mathrm{s}},\, h_{\mathrm{c}},\,
-h_{\mathrm{ub}})\)</span>. The upper bound <span class="math inline">\(h_{\mathrm{ub}}\)</span>, at most a tenth of the
-interval, keeps one Euler step from changing any component by more than
-a fraction of the component scale; a lower bound keeps <span class="math inline">\(t_0 + h \ne t_0\)</span> in double precision.</p>
-<p>The multistep methods use the bounds of CVODES <code>cvHin</code>:
-<span class="math inline">\(h_{\mathrm{lb}}\)</span> above the rounding
-of the time variable, the same <span class="math inline">\(h_{\mathrm{ub}}\)</span>, and the step <span class="math inline">\(\sqrt{2/\|\ddot x\|}\)</span> in the weighted RMS
-norm if below <span class="math inline">\(h_{\mathrm{ub}}\)</span>, else
-<span class="math inline">\(h_{\mathrm{lb}}^{1/4}
-h_{\mathrm{ub}}^{3/4}\)</span>, halved and clamped to the bounds.
-<code>cvHin</code> estimates <span class="math inline">\(\ddot
-x\)</span> by differences of <span class="math inline">\(f\)</span> over
-trial steps until two estimates agree, one round with the exact <span class="math inline">\(\ddot x\)</span>. After every event each method
-estimates a new first step from the post-event state.</p>
+<p>The first step is bounded by the curvature of the solution and by the
+relative change permitted in one Euler step. Generated code evaluates
+the second derivative along the trajectory, <span class="math inline">\(\ddot x = \partial f/\partial t + J f\)</span>.
+All norms use the weights <span class="math inline">\(\mathtt{abstol} +
+\mathtt{reltol}\,|x_0|\)</span> and include the sensitivities with
+<code>sensErrCon = TRUE</code>.</p>
+<ul>
+<li>Multistep methods use the CVODES routine <code>cvHin</code>, <span class="math inline">\(h = \tfrac12\sqrt{2/\|\ddot x\|}\)</span>, or a
+smaller step where the root exceeds the upper bound <span class="math inline">\(h_{\mathrm{ub}}\)</span>. This bound is a tenth of
+the interval, or the step at which an Euler step changes some component
+by a tenth of the component value plus the weight, if that is smaller. A
+component that starts at zero with a non-zero rate therefore bounds the
+step by about <code>abstol</code> over that rate.</li>
+<li>Single-step methods follow <span class="citation"><a href="#ref-hairer2008solving">[5]</a>, Algorithm II.4.4</span>, <span class="math display">\[
+  h = \min\left(\frac{\|x_0\|}{\|f_0\|},\;
+  \Bigl(\frac{0.01}{\max(\|f_0\|, \|\ddot x\|)}\Bigr)^{1/2},\;
+  h_{\mathrm{ub}}\right),
+\]</span> with <span class="math inline">\(f_0 = f(x_0, p,
+t_0)\)</span>; the bound <span class="math inline">\(h_{\mathrm{ub}}\)</span> then assesses a component
+that starts at zero by the change over a trial step instead.</li>
+</ul>
+<p>After an event, every method computes a new first step by
+<code>cvHin</code> from the post-event state.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="dense-output">Dense output<a class="anchor" aria-label="anchor" href="#dense-output"></a>
 </h2>
-<p>Each accepted step interpolates output times inside the step without
-right-hand-side evaluations. With <span class="math inline">\(\tau = (t
-- t_n)/h_n \in [0, 1]\)</span>:</p>
+<p>The solution at output times inside an accepted step is interpolated
+without right-hand-side evaluations. With <span class="math inline">\(\tau = (t - t_n)/h_n \in [0, 1]\)</span>:</p>
 <ul>
-<li>Tsit5: the cubic Hermite interpolant through <span class="math inline">\(x_n\)</span>, <span class="math inline">\(x_{n+1}\)</span> and the FSAL derivatives <span class="math inline">\(k_1\)</span>, <span class="math inline">\(k_7\)</span>, <span class="math display">\[
-x(t) = (1+2\tau)(1-\tau)^2\, x_n + \tau^2(3-2\tau)\, x_{n+1}
-     + \tau(1-\tau)^2\, h_n k_1 + \tau^2(\tau-1)\, h_n k_7 .
-\]</span>
-</li>
+<li>Tsit5: the cubic Hermite interpolant through <span class="math inline">\(x_n\)</span>, <span class="math inline">\(x_{n+1}\)</span> and the derivatives <span class="math inline">\(k_1\)</span>, <span class="math inline">\(k_7\)</span>.</li>
 <li>Rosenbrock4: the stage-based cubic of Hairer and Wanner <span class="citation"><a href="#ref-hairer2010solving">[3]</a></span>, <span class="math display">\[
 x(t) = (1-\tau)\, x_n + \tau\bigl(x_{n+1} + (1-\tau)(u_3 + \tau\,
 u_4)\bigr),

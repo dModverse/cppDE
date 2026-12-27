@@ -1,6 +1,7 @@
 # Reject Names of Constants
 
-Stops when a state, parameter, forcing or variable is named `pi`.
+Raises an error when a state, parameter, forcing or variable is named
+`pi`.
 
 ## Usage
 

@@ -33,8 +33,7 @@ described in cvode() and the CVODES adjoint."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -148,7 +147,7 @@ excluded from sensitivities at compile time. Default <code>NULL</code>.</p></dd>
 
 <dt id="arg-forcings">forcings<a class="anchor" aria-label="anchor" href="#arg-forcings"></a></dt>
 <dd><p>Optional character vector, the names of the forcings in
-<code>rhs</code>. Their data go to <code>forcings</code> of <code><a href="solveODE.html">solveODE()</a></code>. Default <code>NULL</code>.</p></dd>
+<code>rhs</code>. The data are passed as <code>forcings</code> to <code><a href="solveODE.html">solveODE()</a></code>. Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
@@ -172,10 +171,10 @@ and exported C symbols. A random identifier is used when <code>NULL</code>.</p><
 
 
 <dt id="arg-derivmode">derivMode<a class="anchor" aria-label="anchor" href="#arg-derivmode"></a></dt>
-<dd><p>Direction the derivatives are taken in. <code>"forward"</code>
-(default) is the CVODES forward sensitivity solver, driven by <code>deriv</code>.
+<dd><p>Direction of differentiation. <code>"forward"</code>
+(default) is the CVODES forward sensitivity solver, controlled by <code>deriv</code>.
 <code>"reverse"</code> is the CVODES adjoint, one backward solve per cotangent
-column; it needs <code>deriv = FALSE</code>.</p></dd>
+column; it requires <code>deriv = FALSE</code>.</p></dd>
 
 
 <dt id="arg-asacheckpoints">asaCheckpoints<a class="anchor" aria-label="anchor" href="#arg-asacheckpoints"></a></dt>
@@ -221,8 +220,8 @@ use <code>SUNLinSol_LapackDense</code> rather than <code>SUNLinSol_Dense</code>.
     <p>Available methods are <code>"bdf"</code> (default) and <code>"adams"</code>. Forward
 sensitivities are of first order only; <code>deriv2</code> is not supported. Events,
 forcings, <code>rootfunc</code>, <code>fixed</code> and a switch on a state or the time behave
-as in <code><a href="cppODE.html">cppODE()</a></code>; the switch is located by CVODES' root finding.</p>
-<p>Needs SUNDIALS (&gt;= 6.0) at install time, see <code><a href="installLibs.html">installLibs()</a></code>; otherwise
+as in <code><a href="cppODE.html">cppODE()</a></code>; the switch is located by the root finding of CVODES.</p>
+<p>Requires SUNDIALS (&gt;= 6.0) at install time, see <code><a href="installLibs.html">installLibs()</a></code>; otherwise
 <code>cvode()</code> stops with platform-specific install instructions.
 KLU, required when <code>sparse = TRUE</code>, is detected the same way.</p>
     </div>

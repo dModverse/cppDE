@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,11 +110,11 @@
 
     
     
-<p><code><a href="../reference/ptc.html">ptc()</a></code> solves for a steady state by pseudo-transient
-continuation. dMod2 calls the same solver from C++ for
-<code>Pimpl()</code> through <code>cppde_ptc_v1</code>. <a href="methods-overview.html#notation">Notation</a>; <span class="math inline">\(x\)</span> are the solved variables of a
-<code><a href="../reference/cppFUN.html">cppFUN()</a></code> object, <span class="math inline">\(f(x,
-p)\)</span> the paired outputs.</p>
+<p><code><a href="../reference/ptc.html">ptc()</a></code> computes a steady state by pseudo-transient
+continuation; <code>Pimpl()</code> of dMod2 uses the same solver.
+Symbols follow the <a href="methods-overview.html#notation">notation
+table</a>, except that <span class="math inline">\(x\)</span> denotes
+the solved variables of a <code><a href="../reference/cppFUN.html">cppFUN()</a></code> object and <span class="math inline">\(f(x, p)\)</span> the paired outputs.</p>
 <div class="section level2">
 <h2 id="steady-state-problem">Steady-state problem<a class="anchor" aria-label="anchor" href="#steady-state-problem"></a>
 </h2>
@@ -126,8 +125,8 @@ b \end{pmatrix} = 0 , \tag{1}\]</span></p>
 <span class="math inline">\(b\)</span> the argument <code>total</code>.
 For a reaction network the rows of <span class="math inline">\(C\)</span> are conserved quantities, and (1)
 selects one root per value of <span class="math inline">\(b\)</span>.
-With <code>flow = TRUE</code> (default), <span class="math inline">\(f\)</span> is the right-hand side of <span class="math inline">\(\dot x = f(x, p)\)</span> and the solver seeks a
-stable steady state, not any root.</p>
+With <code>flow = TRUE</code> (default), <span class="math inline">\(f\)</span> is the right-hand side of <span class="math inline">\(\dot x = f(x, p)\)</span> and the solver searches
+for a stable steady state, not for an arbitrary root.</p>
 </div>
 <div class="section level2">
 <h2 id="continuation-step">Continuation step<a class="anchor" aria-label="anchor" href="#continuation-step"></a>
@@ -141,14 +140,12 @@ rows of <span class="math inline">\(f\)</span> and zero on the rows of
 of <span class="math inline">\(\dot x = f\)</span> on <span class="math inline">\(C x = b\)</span>; for <span class="math inline">\(\Delta t \to \infty\)</span> it is Newton’s method
 on (1). Far from the root, where Newton’s method could jump to an
 unstable root or leave the positive orthant, the iteration follows the
-flow; near it, convergence is quadratic. QR solves (2) in the
-least-squares sense, rows scaled by the residual scale of (4), columns
-by <span class="math inline">\(|x_i| + \mathrm{abstol}\)</span>.</p>
+flow; near the root, convergence is quadratic.</p>
 <ul>
 <li>
-<code>positive = TRUE</code> (default): the update <span class="math inline">\(x_i \exp(d_i / x_i)\)</span>, <span class="math inline">\(x + d\)</span> to first order, exponent capped at
-<span class="math inline">\(\pm\)</span><code>zmax</code>, projected
-back onto <span class="math inline">\(C x = b\)</span> by <span class="math inline">\(x \exp(C^\mathsf{T} \mu)\)</span>, <span class="math inline">\(\mu\)</span> from a damped Newton iteration.</li>
+<code>positive = TRUE</code> (default): the update <span class="math inline">\(x_i \exp(d_i / x_i)\)</span>, <span class="math inline">\(x + d\)</span> to first order, with the exponent
+capped at <span class="math inline">\(\pm\)</span><code>zmax</code>,
+projected back onto <span class="math inline">\(C x = b\)</span>.</li>
 <li>
 <code>flow = FALSE</code>: the step follows the Newton flow, <span class="math inline">\(d = -(\partial G/\partial x)^{+} G \, \Delta t /
 (1 + \Delta t)\)</span>, to any regular root.</li>
@@ -158,23 +155,23 @@ back onto <span class="math inline">\(C x = b\)</span> by <span class="math inli
 <h2 id="pseudo-time-step-control">Pseudo-time step control<a class="anchor" aria-label="anchor" href="#pseudo-time-step-control"></a>
 </h2>
 <p>The first step is <span class="math inline">\(\Delta t_0 =
-\mathrm{dtInit} / \max_i |J_{ii}|\)</span> with
-<code>flow = TRUE</code>, <span class="math inline">\(\mathrm{dtInit}\)</span> otherwise. The local
-error of an implicit Euler step is estimated as</p>
+\mathrm{dtInit} / \max_i |J_{ii}|\)</span> with <code>flow = TRUE</code>
+and <span class="math inline">\(\mathrm{dtInit}\)</span> otherwise. The
+local error of an implicit Euler step is estimated as</p>
 <p><span class="math display">\[e = \left(\frac{I_f}{\Delta t} -
 \frac{\partial G}{\partial x}\right)^{-1}
       \begin{pmatrix} \tfrac12 \bigl(f(x + d, p) - f(x, p)\bigr) \\ 0
 \end{pmatrix} , \tag{3}\]</span></p>
-<p>in the root mean square of <span class="math inline">\(e_i /
-(\mathrm{flowTol}\,|x_i| + \mathrm{abstol})\)</span>. A step with error
-above 1 is repeated at smaller <span class="math inline">\(\Delta
-t\)</span>. After an accepted step, <span class="math inline">\(\Delta
-t\)</span> changes by the residual ratio (2 to 1000) if the residual has
-halved, otherwise by the error-estimate factor (0.2 to 10). In the
-Newton range, <span class="math inline">\(\Delta t \ge 10^8 / \max_i
-|J_{ii}|\)</span>, a step halving the residual is accepted regardless of
-the error. In the flow range the error decides alone, since such a step
-can still leave the basin of the stable root.</p>
+<p>and measured in the root mean square of <span class="math inline">\(e_i / (\mathrm{flowTol}\,|x_i| +
+\mathrm{abstol})\)</span>. A step with error above 1 is repeated with a
+smaller <span class="math inline">\(\Delta t\)</span>. After an accepted
+step, <span class="math inline">\(\Delta t\)</span> grows with the
+reduction of the residual if the residual has halved, otherwise by the
+error estimate. At large <span class="math inline">\(\Delta t\)</span>,
+in the Newton range, a step that halves the residual is accepted
+regardless of the error. In the flow range the error is the only
+criterion, since such a step can still leave the basin of the stable
+root.</p>
 </div>
 <div class="section level2">
 <h2 id="convergence-test">Convergence test<a class="anchor" aria-label="anchor" href="#convergence-test"></a>
@@ -185,13 +182,12 @@ when</p>
 \left|\frac{\partial G_i}{\partial x_k}\right| |x_k|
   + \mathrm{abstol} \max_k \left|\frac{\partial G_i}{\partial
 x_k}\right| , \tag{4}\]</span></p>
-<p>the residual against the turnover of the row, the sum of the rates
-that cancel in it, so the test scales with the rates of the row. In the
-Newton range, a step below <span class="math inline">\(\mathrm{reltol}\,|x_i| + \mathrm{abstol}\)</span>
-in every variable also ends the iteration. Contracting Newton steps then
-bring every variable to within <span class="math inline">\(\mathrm{reltol}\,(|x_i| +
-\mathrm{abstol})\)</span> of the root. Equal start, parameters and
-controls return the same root to the last digit.</p>
+<p>a criterion that compares the residual with the turnover of the row,
+the sum of the rates that cancel in this row. The test therefore scales
+with the rates of the row. Contracting Newton steps then bring every
+variable to within <span class="math inline">\(\mathrm{reltol}\,(|x_i| +
+\mathrm{abstol})\)</span> of the root. Identical start values,
+parameters and controls yield the same root to the last digit.</p>
 </div>
 <div class="section level2">
 <h2 id="stability">Stability test<a class="anchor" aria-label="anchor" href="#stability"></a>
@@ -207,21 +203,19 @@ near the root has the Jacobian</p>
 <code><a href="../reference/ptc.html">ptc()</a></code> accepts the root while the leading eigenvalue
 satisfies <span class="math inline">\(\mathrm{Re}\,\lambda \le
 \max(10^{-8} \max_k |\lambda_k|, \mathrm{stabilityTol})\)</span>. A
-small positive <code>stabilityTol</code> accepts a root that
-perturbations leave slower than a time scale of interest, as near a Hopf
-bifurcation.</p>
-<p>From an unstable root <span class="math inline">\(x^*\)</span> the
-search restarts at <span class="math inline">\(x^* \pm \eta v\)</span>,
-<span class="math inline">\(v\)</span> the real part of the leading
-eigenvector mapped back by <span class="math inline">\(N\)</span>, first
-on the side the iterates came from while they followed the flow (<span class="math inline">\(\Delta t\, \mathrm{Re}\,\lambda &lt; 1\)</span>).
-<span class="math inline">\(\eta\)</span> moves every variable by at
-most a tenth of the variable value. Near <span class="math inline">\(x^*\)</span>, <span class="math inline">\(\Delta t
-\le 1 / (2\,\mathrm{Re}\,\lambda)\)</span>, so the implicit Euler step
-leaves along the unstable direction, where Newton’s method would return.
-The new root is tested again; if neither side leads to a stable root,
-<code><a href="../reference/ptc.html">ptc()</a></code> reports the unstable one, leading eigenvalue in
-<code>message</code>.</p>
+small positive <code>stabilityTol</code> accepts a root from which
+perturbations depart more slowly than on a time scale of interest, as
+near a Hopf bifurcation.</p>
+<p>From an unstable root <span class="math inline">\(x^*\)</span>, the
+search is restarted at <span class="math inline">\(x^* \pm \eta
+v\)</span>, where <span class="math inline">\(v\)</span> is the real
+part of the leading eigenvector mapped back by <span class="math inline">\(N\)</span>. The side from which the iterates
+approached the root is tried first. The factor <span class="math inline">\(\eta\)</span> is chosen such that every variable
+changes by at most a tenth of the variable value. Near <span class="math inline">\(x^*\)</span> the step size is bounded so that the
+implicit Euler step departs along the unstable direction, whereas
+Newton’s method would return to the root. The new root is tested again;
+if neither side leads to a stable root, <code><a href="../reference/ptc.html">ptc()</a></code> reports the
+unstable root, with the leading eigenvalue in <code>message</code>.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

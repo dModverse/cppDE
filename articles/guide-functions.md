@@ -1,10 +1,11 @@
 # 7. Algebraic functions
 
 [`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md)
-compiles a system of algebraic equations \\y = g(x, p)\\, evaluated on
-the rows of a matrix of variables \\x\\ with parameters \\p\\ shared by
-all rows, with first and second derivatives. Typical uses are
-observation functions and reparameterizations of the inputs of
+compiles a system of algebraic equations \\y = g(x, p)\\ with first and
+second derivatives. The system is evaluated on the rows of a matrix of
+variables \\x\\ with parameters \\p\\ shared by all rows. Typical
+applications are observation functions and reparameterizations of the
+inputs of
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
 The equations follow the [expression
 language](https://dmodverse.github.io/cppDE/reference/expressions.md) of
@@ -20,21 +21,22 @@ library(ggplot2)
 
 ## Function definition
 
-`variables` are given per row, `parameters` once; `variables` defaults
-to all symbols of the equations not in `parameters`
+`variables` are specified per row, `parameters` once; `variables`
+defaults to all symbols of the equations not in `parameters`
 ([`getSymbols()`](https://dmodverse.github.io/cppDE/reference/getSymbols.md)).
-`derivMode` names the derivative products built, any of `"forward"`
-(default: `jac`, `hess`, `evaluate`, `evaluateBatch`), `"reverse"`
-(`vjp`) and `"forward-reverse"` (`vjp` with curvature); `deriv2 = TRUE`
-adds the second derivatives, `deriv = FALSE` builds `func` alone, and
-`fixed` excludes symbols from differentiation at compile time. As with
+`derivMode` selects the derivative products to be generated, any of
+`"forward"` (default: `jac`, `hess`, `evaluate`, `evaluateBatch`),
+`"reverse"` (`vjp`) and `"forward-reverse"` (`vjp` with curvature).
+`deriv2 = TRUE` adds the second derivatives, `deriv = FALSE` generates
+`func` alone, and `fixed` excludes symbols from differentiation at
+compile time. As with
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md),
 `compile = FALSE` (here the default) writes the source to `outdir` for a
 joint
 [`compile()`](https://dmodverse.github.io/cppDE/reference/compile.md).
 
-The guide uses an observable \\y = s(A + B)\\ of the decay chain and the
-fraction \\z = B/(A + B)\\, a reparameterization \\k_i =
+The examples are an observable \\y = s(A + B)\\ of the decay chain and
+the fraction \\z = B/(A + B)\\, a reparameterization \\k_i =
 \exp(\lambda_i)\\, and an error model \\\sigma = \sqrt{a^2 + b^2 B^2}\\.
 
 ``` r
@@ -61,9 +63,9 @@ compile(chain, chainR, g, gM, trafo, err, output = "guide7", cores = 2)
 
 ## Values and derivatives
 
-The returned list holds `func`, `jac`, `hess`, `evaluate`,
-`evaluateBatch` and `vjp`, each `NULL` when not built. They take the
-inputs as named arguments, a variable as a vector with one element per
+The returned list contains `func`, `jac`, `hess`, `evaluate`,
+`evaluateBatch` and `vjp`, each `NULL` if not generated. The inputs are
+passed as named arguments, a variable as a vector with one element per
 row. `func` returns the outputs, \[row, output\].
 
 ``` r
@@ -75,8 +77,8 @@ g$func(A = c(0.2, 0.1), B = c(0.5, 0.4), s = 2)
 ```
 
 `jac` returns the first derivatives, \[row, output, direction\], by
-default in the variables and the parameters; `fixed` excludes parameters
-at run time.
+default with respect to the variables and the parameters; `fixed`
+excludes parameters at run time.
 
 ``` r
 
@@ -89,8 +91,8 @@ dimnames(g$jac(A = 0.2, B = 0.5, s = 2, fixed = "s"))[[3]]
 ```
 
 `hess` returns the second derivatives, \[row, output, direction,
-direction\]; `evaluate` returns value, first and, with `deriv2 = TRUE`,
-second derivatives from one pass.
+direction\]. `evaluate` computes the value, the first and, with
+`deriv2 = TRUE`, the second derivatives in one pass.
 
 ``` r
 
@@ -108,10 +110,10 @@ names(g$evaluate(A = 0.2, B = 0.5, s = 2, deriv2 = TRUE))
 `tangentX`, \[row, variable, direction\], and `tangentP`, \[parameter,
 direction\], are the derivatives of the inputs in the directions
 \\\theta\\; `hessianX` and `hessianP` are the second derivatives. The
-results are then derivatives in \\\theta\\. With the sensitivities of
-the chain as `tangentX` and a unit row for \\s\\ as `tangentP`,
-`evaluate` returns the observables with their derivatives in \\\theta =
-(A_0, B_0, k_1, k_2, s)\\:
+results are then derivatives with respect to \\\theta\\. With the
+sensitivities of the chain as `tangentX` and a unit row for \\s\\ as
+`tangentP`, `evaluate` returns the observables with their derivatives
+with respect to \\\theta = (A_0, B_0, k_1, k_2, s)\\:
 
 ``` r
 
@@ -136,22 +138,23 @@ traj <- list(time = out$time, variable = obsOut$y, tangent = obsOut$tangent)
 ggplot(longFormat(traj, "y"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y", ncol = 3) +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 ![](guide-functions_files/figure-html/observables-plot-1.png)
 
-A tangent not given as an argument is taken from attribute `"deriv"` of
-the variables or parameters, a second derivative from attribute
-`"deriv2"`.
+If a tangent is not passed as an argument, it is read from the attribute
+`"deriv"` of the variables or parameters; a second derivative is read
+from the attribute `"deriv2"`.
 
 ## Reparameterization
 
 A function of the parameters alone has no variables and one row. The
-Jacobian, rows named by the outputs, is a partial `tangent` of
-[`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md):
-the sensitivities are then derivatives in the logarithms \\\lambda_i\\
-of the rate constants.
+Jacobian, with rows named by the outputs, is a partial `tangent` of
+[`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md).
+The resulting sensitivities are derivatives with respect to the
+logarithms \\\lambda_i\\ of the rate constants.
 
 ``` r
 
@@ -173,11 +176,11 @@ out$tangent[101, "B", c("k1", "k2")] * c(0.5, 0.2)
 `vjp` contracts a cotangent of the outputs, \[row, output\] or \[row,
 output, seed\], with the Jacobian in one reverse sweep. It returns
 `cotangentX`, \[row, variable, seed\], and `cotangentP`, \[parameter,
-seed\], summed over the rows because the parameters are shared.
+seed\], which is summed over the rows because the parameters are shared.
 `cotangentX` is the cotangent of the states for a reverse-mode
 [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md),
-so the gradient of \\\sum_t y(t)\\ in \\\theta\\ takes two backward
-sweeps:
+so the gradient of \\\sum_t y(t)\\ with respect to \\\theta\\ requires
+two backward sweeps:
 
 ``` r
 
@@ -192,12 +195,12 @@ colSums(obsOut$tangent[, "y", ])
 #>  118.84416   87.60469  -52.92081 -236.89013   59.42208
 ```
 
-Under `"forward-reverse"`, `vjp` also takes `tangentX`, `tangentP` and
-`curvature`, the derivative of the cotangent along the tangent, and
+Under `"forward-reverse"`, `vjp` also accepts `tangentX`, `tangentP` and
+`curvature`, the derivative of the cotangent along the tangent. It then
 returns `curvatureX` and `curvatureP`, the derivative of the contraction
 along the tangent ([forward over
 reverse](https://dmodverse.github.io/cppDE/articles/methods-forward-reverse.md)).
-These seeds are positional. Along \\k_1\\:
+These seeds are matched by position. The derivative along \\k_1\\ is:
 
 ``` r
 
@@ -211,11 +214,11 @@ sum(out$tangent[, c("A", "B"), "k1"])
 
 ## Matrix interface
 
-With `convenient = FALSE`, `func`, `jac`, `hess` and `evaluate` take a
-matrix `vars`, columns named by the variables, and a named vector
-`params`; `evaluateBatch` and `vjp` always do. `attach.input = TRUE`
-appends the inputs that are neither variables nor parameters to the
-result.
+With `convenient = FALSE`, `func`, `jac`, `hess` and `evaluate` accept a
+matrix `vars`, with columns named by the variables, and a named vector
+`params`; `evaluateBatch` and `vjp` always use this interface.
+`attach.input = TRUE` appends the inputs that are neither variables nor
+parameters to the result.
 
 ``` r
 
@@ -229,10 +232,10 @@ gM$func(vars = cbind(x[1:3, ], time = out$time[1:3]), params = c(s = 2, dose = 1
 
 ## Argument sets in one call
 
-`evaluateBatch(sets, cores, deriv2)` runs `evaluate` over a list of
-argument sets, each with `vars`, `params` and optionally the seeds,
-`fixed` and `attach.input`, in one call and on `cores` threads. Here the
-observables at three scales:
+`evaluateBatch(sets, cores, deriv2)` applies `evaluate` to a list of
+argument sets in one call and on `cores` threads. Each set contains
+`vars`, `params` and optionally the seeds, `fixed` and `attach.input`.
+The example evaluates the observables at three scales:
 
 ``` r
 

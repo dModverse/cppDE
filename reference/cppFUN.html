@@ -7,8 +7,8 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Compile Algebraic Functions with Optional Derivatives — cppFUN"><meta name="description" content="Generates and compiles C++ code that evaluates a system of algebraic
 expressions \(y = g(x, p)\) on one or more rows of input, with
-optional first- and second-order derivatives. There is no time
-integration; the principal use cases are observation functions and
+optional first- and second-order derivatives. No time integration is
+performed; the principal use cases are observation functions and
 reparameterizations of the inputs of solveODE().
 derivMode selects which derivative products are built. Every returned
 function runs compiled code: an object built with compile = FALSE is
@@ -16,8 +16,8 @@ evaluable only after compile(). See
 Derivative directions of cppFUN()
 for the computational paths and the pass-through of unmodeled inputs."><meta property="og:description" content="Generates and compiles C++ code that evaluates a system of algebraic
 expressions \(y = g(x, p)\) on one or more rows of input, with
-optional first- and second-order derivatives. There is no time
-integration; the principal use cases are observation functions and
+optional first- and second-order derivatives. No time integration is
+performed; the principal use cases are observation functions and
 reparameterizations of the inputs of solveODE().
 derivMode selects which derivative products are built. Every returned
 function runs compiled code: an object built with compile = FALSE is
@@ -39,8 +39,7 @@ for the computational paths and the pass-through of unmodeled inputs."></head><b
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Model definition and solution</a></li>
     <li><a class="dropdown-item" href="../articles/guide-events.html">2. Events, switches and forcings</a></li>
@@ -100,8 +99,8 @@ for the computational paths and the pass-through of unmodeled inputs."></head><b
     <div class="ref-description section level2">
     <p>Generates and compiles C++ code that evaluates a system of algebraic
 expressions \(y = g(x, p)\) on one or more rows of input, with
-optional first- and second-order derivatives. There is no time
-integration; the principal use cases are observation functions and
+optional first- and second-order derivatives. No time integration is
+performed; the principal use cases are observation functions and
 reparameterizations of the inputs of <code><a href="solveODE.html">solveODE()</a></code>.
 <code>derivMode</code> selects which derivative products are built. Every returned
 function runs compiled code: an object built with <code>compile = FALSE</code> is
@@ -181,7 +180,7 @@ Default <code>FALSE</code>; compile several objects together with <code><a href=
 
 <dt id="arg-deriv">deriv<a class="anchor" aria-label="anchor" href="#arg-deriv"></a></dt>
 <dd><p>Logical. Generate first-order derivative entry points. Default
-<code>TRUE</code>; <code>FALSE</code> generates <code>func</code> alone, whatever <code>derivMode</code> says.</p></dd>
+<code>TRUE</code>; <code>FALSE</code> generates only <code>func</code>, regardless of <code>derivMode</code>.</p></dd>
 
 
 <dt id="arg-deriv-">deriv2<a class="anchor" aria-label="anchor" href="#arg-deriv-"></a></dt>
@@ -191,11 +190,11 @@ Default <code>FALSE</code>; compile several objects together with <code><a href=
 
 <dt id="arg-derivmode">derivMode<a class="anchor" aria-label="anchor" href="#arg-derivmode"></a></dt>
 <dd><p>Which derivative products to build, any of <code>"forward"</code>
-(default), <code>"reverse"</code> and <code>"forward-reverse"</code>.</p><ul><li><p><code>"forward"</code>: forward-mode AD on <code>cppde::dual</code>, delivering <code>jac</code>,
+(default), <code>"reverse"</code> and <code>"forward-reverse"</code>.</p><ul><li><p><code>"forward"</code>: forward-mode AD on <code>cppde::dual</code>, providing <code>jac</code>,
 <code>hess</code>, <code>evaluate</code> and <code>evaluateBatch</code>.</p></li>
 <li><p><code>"reverse"</code>: the vector-Jacobian product <code>vjp</code>.</p></li>
 <li><p><code>"forward-reverse"</code>: <code>vjp</code> and the derivative of <code>vjp</code> along a tangent.</p></li>
-</ul><p>A mode not named is not generated and costs no compile time.</p></dd>
+</ul><p>Modes that are not listed are not generated and add no compile time.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -205,14 +204,14 @@ Default <code>FALSE</code>; compile several objects together with <code><a href=
 <code>[n_obs, n_out]</code>.</p></li>
 <li><p><code>jac(..., tangentX = NULL, tangentP = NULL, attach.input = FALSE, fixed = NULL)</code> returns their tangent, <code>[n_obs, n_out, n_theta]</code>.</p></li>
 <li><p><code>hess(..., tangentX = NULL, tangentP = NULL, hessianX = NULL, hessianP = NULL, attach.input = FALSE, fixed = NULL)</code> returns their
-second derivative, <code>[n_obs, n_out, n_theta, n_theta]</code>. Needs
+second derivative, <code>[n_obs, n_out, n_theta, n_theta]</code>. Requires
 <code>deriv2 = TRUE</code>.</p></li>
 <li><p><code>evaluate(..., tangentX = NULL, tangentP = NULL, hessianX = NULL, hessianP = NULL, deriv2 = FALSE, attach.input = FALSE, fixed = NULL)</code>
 returns a list with <code>y</code>, <code>tangent</code> and, with <code>deriv2 = TRUE</code>, <code>hessian</code>,
-shaped as the results of <code>func</code>, <code>jac</code> and <code>hess</code>.</p></li>
-<li><p><code>evaluateBatch(sets, cores = 1, deriv2 = FALSE)</code> runs <code>evaluate</code> over
+with the dimensions of the results of <code>func</code>, <code>jac</code> and <code>hess</code>.</p></li>
+<li><p><code>evaluateBatch(sets, cores = 1, deriv2 = FALSE)</code> applies <code>evaluate</code> to
 <code>sets</code>, a list of argument lists with elements <code>vars</code>, <code>params</code> and
-optionally the seeds, <code>fixed</code> and <code>attach.input</code>, in one call and on
+optionally the seeds, <code>fixed</code> and <code>attach.input</code>, in one call on
 <code>cores</code> threads. It returns the list of results.</p></li>
 <li><p><code>vjp(vars, params, cotangent, tangentX = NULL, tangentP = NULL, curvature = NULL)</code> contracts the Jacobian with <code>cotangent</code>, the cotangent
 of the outputs, <code>[n_obs, n_out]</code> or <code>[n_obs, n_out, n_seed]</code>. It returns
@@ -222,10 +221,10 @@ shared. Given <code>tangentX</code>, <code>[n_obs, n_vars, n_dir]</code>, <code>
 <code>[n_params, n_dir]</code>, or <code>curvature</code>, <code>[n_obs, n_out, n_seed, n_dir]</code>, the
 derivative of the cotangent along the tangent, it also returns
 <code>curvatureX</code>, <code>[n_obs, n_vars, n_seed, n_dir]</code>, and <code>curvatureP</code>,
-<code>[n_params, n_seed, n_dir]</code>; this needs <code>"forward-reverse"</code>. These seeds
-are positional, without name matching.</p></li>
-</ul><p><code>jac</code>, <code>hess</code>, <code>evaluate</code> and <code>evaluateBatch</code> need <code>"forward"</code>, <code>vjp</code> needs
-<code>"reverse"</code> or <code>"forward-reverse"</code>.</p>
+<code>[n_params, n_seed, n_dir]</code>; this requires <code>"forward-reverse"</code>. These seeds
+are matched by position, not by name.</p></li>
+</ul><p><code>jac</code>, <code>hess</code>, <code>evaluate</code> and <code>evaluateBatch</code> require <code>"forward"</code>, <code>vjp</code>
+requires <code>"reverse"</code> or <code>"forward-reverse"</code>.</p>
 <p>The list has attributes <code>equations</code>, <code>variables</code>, <code>parameters</code>, <code>fixed</code>,
 <code>modelname</code>, <code>srcfile</code> and <code>derivMode</code>.</p>
     </div>
@@ -243,19 +242,19 @@ are positional, without name matching.</p></li>
 a named numeric vector <code>params</code>. With <code>convenient = TRUE</code> the returned
 <code>func</code>, <code>jac</code>, <code>hess</code> and <code>evaluate</code> take them as named arguments instead,
 each variable a vector of length <code>n_obs</code> and each parameter a number.</p>
-<p>The returned <code>jac</code>, <code>hess</code> and <code>evaluate</code> take the chain rule through the
-seeds <code>tangentX</code> and <code>tangentP</code>, the tangent in \(\theta\) of the
-variables and parameters, and <code>hessianX</code> and <code>hessianP</code>, their second
-derivative:</p><ul><li><p><code>tangentX</code>: <code>[n_obs, n_vars, n_theta]</code>, dimension names
+<p>The returned <code>jac</code>, <code>hess</code> and <code>evaluate</code> apply the chain rule to the
+seeds <code>tangentX</code> and <code>tangentP</code>, the tangents in \(\theta\) of the
+variables and parameters, and <code>hessianX</code> and <code>hessianP</code>, the second
+derivatives:</p><ul><li><p><code>tangentX</code>: <code>[n_obs, n_vars, n_theta]</code>, dimension names
 <code>list(NULL, variables, theta)</code>.</p></li>
 <li><p><code>tangentP</code>: <code>[n_params, n_theta]</code>, row names the parameters.</p></li>
 <li><p><code>hessianX</code>: <code>[n_obs, n_vars, n_theta, n_theta]</code>.</p></li>
 <li><p><code>hessianP</code>: <code>[n_params, n_theta, n_theta]</code>.</p></li>
-</ul><p>Rows missing from a seed are zero. A seed not given is taken from attribute
-<code>"deriv"</code> (tangent) or <code>"deriv2"</code> (Hessian) of <code>vars</code> or <code>params</code>. Without any
-seed, the derivatives are taken in the variables and in the parameters not in
-<code>fixed</code>.</p>
-<p><code><a href="solveODE.html">solveODE()</a></code> takes the inputs as one vector <code>parms</code> and the derivatives as
+</ul><p>Rows missing from a seed are zero. A seed that is not supplied is read from
+attribute <code>"deriv"</code> (tangent) or <code>"deriv2"</code> (Hessian) of <code>vars</code> or <code>params</code>.
+Without any seed, the derivatives are computed with respect to the variables
+and the parameters not in <code>fixed</code>.</p>
+<p><code><a href="solveODE.html">solveODE()</a></code> accepts the inputs as one vector <code>parms</code> and the derivatives as
 <code>tangent</code>, <code>hessian</code>, <code>cotangent</code> and <code>curvature</code>. Here the inputs are
 <code>vars</code> and <code>params</code>, and each derivative is split into a variable part
 (suffix <code>X</code>) and a parameter part (suffix <code>P</code>).</p>

@@ -17,7 +17,7 @@ blasThreads(n = NULL)
 
 ## Value
 
-The thread count before the call, `NA` when the BLAS offers no getter,
+The thread count before the call, `NA` when the BLAS provides no getter,
 invisibly when `n` is given. Attribute `api`: the BLAS whose count is
 read and set, `NA` when no entry point resolved.
 

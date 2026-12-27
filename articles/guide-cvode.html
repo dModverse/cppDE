@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,16 +110,15 @@
 
     
     
-<p><a href="../reference/cvode.html"><code>cvode()</code></a> offers
+<p>In addition to the integrators of <code><a href="../reference/cppODE.html">cppODE()</a></code>, <a href="../reference/cvode.html"><code>cvode()</code></a> provides
 SUNDIALS CVODES <span class="citation"><a href="#ref-hindmarsh2005sundials">[1]</a>, <a href="#ref-serban2005cvodes">[2]</a></span>, the long-established
 implementation of BDF and Adams methods with forward and adjoint
-sensitivities, next to the integrators of <code><a href="../reference/cppODE.html">cppODE()</a></code>. It
-generates the model from the same equations and links it against CVODES;
-the result is solved by <code><a href="../reference/solveODE.html">solveODE()</a></code>,
-<code><a href="../reference/solveODEBatch.html">solveODEBatch()</a></code> and <code><a href="../reference/prepareBatch.html">prepareBatch()</a></code> as a model
-from <code><a href="../reference/cppODE.html">cppODE()</a></code>. Forward sensitivities come from the CVODES
-sensitivity solver, reverse mode from the CVODES adjoint, a continuous
-adjoint.</p>
+sensitivities. The model is generated from the same equations and linked
+against CVODES. It is solved by <code><a href="../reference/solveODE.html">solveODE()</a></code>,
+<code><a href="../reference/solveODEBatch.html">solveODEBatch()</a></code> and <code><a href="../reference/prepareBatch.html">prepareBatch()</a></code> in the same
+way as a model from <code><a href="../reference/cppODE.html">cppODE()</a></code>. Forward sensitivities are
+computed by the CVODES sensitivity solver, reverse-mode gradients by the
+CVODES adjoint, a continuous adjoint.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
@@ -128,17 +126,16 @@ adjoint.</p>
 <h2 id="availability-of-sundials">Availability of SUNDIALS<a class="anchor" aria-label="anchor" href="#availability-of-sundials"></a>
 </h2>
 <p><code>codegenAvailable("cvode")</code> reports whether the SUNDIALS
-libraries were found when cppDE was installed.</p>
+libraries were detected during the installation of cppDE.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/codegenAvailable.html">codegenAvailable</a></span><span class="op">(</span><span class="st">"cvode"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>Without SUNDIALS (<span class="math inline">\(\ge 6.0\)</span>) from
-the system, <a href="../reference/installLibs.html"><code>installLibs()</code></a>
+<p>If the system does not provide SUNDIALS (<span class="math inline">\(\ge 6.0\)</span>), <a href="../reference/installLibs.html"><code>installLibs()</code></a>
 downloads and builds SUNDIALS and SuiteSparse into a per-user cache;
 <code>installLibs("suitesparse")</code> builds only KLU, the sparse
 linear solver of <code>sparse = TRUE</code> in <code><a href="../reference/cppODE.html">cppODE()</a></code> and
-<code><a href="../reference/cvode.html">cvode()</a></code>. cppDE records the library paths at install time,
-so it is installed again afterwards (<a href="installation.html">Installation</a>).</p>
+<code><a href="../reference/cvode.html">cvode()</a></code>. cppDE records the library paths at install time
+and must therefore be reinstalled afterwards (<a href="installation.html">Installation</a>).</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/installLibs.html">installLibs</a></span><span class="op">(</span><span class="st">"sundials"</span><span class="op">)</span>                       <span class="co"># SUNDIALS and SuiteSparse</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"dModverse/cppDE"</span><span class="op">)</span>    <span class="co"># links the new libraries</span></span></code></pre></div>
@@ -150,14 +147,14 @@ so it is installed again afterwards (<a href="installation.html">Installation</a
 <code>fixed</code>, <code>forcings</code>, <code>sparse</code>,
 <code>includeTimeZero</code>, <code>stepTrace</code>,
 <code>compile</code>, <code>modelname</code>, <code>outdir</code> and
-<code>verbose</code> are those of <code><a href="../reference/cppODE.html">cppODE()</a></code>.
+<code>verbose</code> are identical to those of <code><a href="../reference/cppODE.html">cppODE()</a></code>.
 <code>method</code> is <code>"bdf"</code> (default) or
-<code>"adams"</code>. Sensitivities are off by default:
+<code>"adams"</code>. Sensitivities are disabled by default:
 <code>deriv = TRUE</code> selects first-order forward sensitivities,
 <code>derivMode = "reverse"</code> the CVODES adjoint with a checkpoint
-every <code>asaCheckpoints</code> steps. There are no second-order
-sensitivities.</p>
-<p>The native models for comparison:</p>
+every <code>asaCheckpoints</code> steps. Second-order sensitivities are
+not available.</p>
+<p>The native models for comparison are defined as follows:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eqns</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="st">"-k1*A"</span>, B <span class="op">=</span> <span class="st">"k1*A - k2*B"</span><span class="op">)</span></span>
 <span><span class="va">parms</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span>
@@ -168,8 +165,8 @@ sensitivities.</p>
 <span><span class="va">dosed</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, events <span class="op">=</span> <span class="va">events</span>, modelname <span class="op">=</span> <span class="st">"g8_dosed"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">chainR</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, derivMode <span class="op">=</span> <span class="st">"reverse"</span>, modelname <span class="op">=</span> <span class="st">"g8_chainR"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">chain</span>, <span class="va">dosed</span>, <span class="va">chainR</span>, output <span class="op">=</span> <span class="st">"guide8"</span>, cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p>The same models on CVODES, compiled into a shared object of their
-own:</p>
+<p>The same models are generated for CVODES and compiled into a separate
+shared object:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plainC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cvode.html">cvode</a></span><span class="op">(</span><span class="va">eqns</span>, modelname <span class="op">=</span> <span class="st">"g8_plainC"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">chainC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cvode.html">cvode</a></span><span class="op">(</span><span class="va">eqns</span>, deriv <span class="op">=</span> <span class="cn">TRUE</span>, modelname <span class="op">=</span> <span class="st">"g8_chainC"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -183,68 +180,13 @@ own:</p>
 <div class="section level2">
 <h2 id="comparison-with-cppode">Comparison with <code>cppODE()</code><a class="anchor" aria-label="anchor" href="#comparison-with-cppode"></a>
 </h2>
-<table class="table">
-<caption>The two backends; details in <a href="methods-cvode.html#comparison">cvode() and the CVODES
-adjoint</a>.</caption>
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th align="left"></th>
-<th align="left"><code><a href="../reference/cppODE.html">cppODE()</a></code></th>
-<th align="left"><code><a href="../reference/cvode.html">cvode()</a></code></th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><code>method</code></td>
-<td align="left">
-<code>"bdf"</code>, <code>"adams"</code>,
-<code>"rb4"</code>, <code>"tsit5"</code>
-</td>
-<td align="left">
-<code>"bdf"</code>, <code>"adams"</code>
-</td>
-</tr>
-<tr class="even">
-<td align="left">sensitivities</td>
-<td align="left">on by default; first and second order</td>
-<td align="left">
-<code>deriv = TRUE</code>; first order</td>
-</tr>
-<tr class="odd">
-<td align="left">reverse mode</td>
-<td align="left">discrete adjoint of the computed steps</td>
-<td align="left">continuous adjoint (CVODES)</td>
-</tr>
-<tr class="even">
-<td align="left">reverse options</td>
-<td align="left">
-<code>keepStore</code>, <code>store</code>,
-<code><a href="../reference/adjointControl.html">adjointControl()</a></code>
-</td>
-<td align="left">
-<code>asaCheckpoints</code>,
-<code>adjointControl(gradtol = )</code>
-</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>sensErrCon</code></td>
-<td align="left">
-<code>TRUE</code> or <code>FALSE</code>
-</td>
-<td align="left"><code>TRUE</code></td>
-</tr>
-<tr class="even">
-<td align="left">libraries</td>
-<td align="left">LAPACK; KLU optional</td>
-<td align="left">SUNDIALS; KLU optional</td>
-</tr>
-</tbody>
-</table>
-<p>At tight tolerances the two backends agree in states and
-sensitivities to the tolerance, with different step sequences.</p>
+<p><code><a href="../reference/cppODE.html">cppODE()</a></code> additionally provides the single-step methods
+and second-order sensitivities. The reverse mode is the discrete adjoint
+of the computed steps in <code><a href="../reference/cppODE.html">cppODE()</a></code> and a continuous adjoint
+in <code><a href="../reference/cvode.html">cvode()</a></code>. The <a href="methods-cvode.html#comparison">comparison</a> lists the arguments
+of both.</p>
+<p>At tight tolerances the states and sensitivities of the two backends
+agree to the tolerance, although the step sequences differ.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">plainC</span>, <span class="va">times</span>, <span class="va">parms</span><span class="op">)</span><span class="op">$</span><span class="va">variable</span><span class="op">[</span><span class="fl">101</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;           A           B </span></span>
@@ -267,9 +209,9 @@ sensitivities to the tolerance, with different step sequences.</p>
 <div class="section level2">
 <h2 id="events">Events<a class="anchor" aria-label="anchor" href="#events"></a>
 </h2>
-<p>Events, switches and forcings behave as in <code><a href="../reference/cppODE.html">cppODE()</a></code>; the
-sensitivities jump with the states, also in the dose and in the event
-time.</p>
+<p>Events, switches and forcings are treated as in
+<code><a href="../reference/cppODE.html">cppODE()</a></code>. The sensitivities jump together with the states,
+including those with respect to the dose and the event time.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pe</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">parms</span>, t_e <span class="op">=</span> <span class="fl">2</span>, dose <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">outE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">dosedC</span>, <span class="va">times</span>, <span class="va">pe</span>, abstol <span class="op">=</span> <span class="fl">1e-10</span>, reltol <span class="op">=</span> <span class="fl">1e-10</span><span class="op">)</span></span>
@@ -279,23 +221,25 @@ time.</p>
 <span><span class="co">#&gt; cvode  0.2143289 0.1353353 -0.3372217 -3.213218 0.3059681 0.05203581</span></span>
 <span><span class="co">#&gt; cppODE 0.2143289 0.1353353 -0.3372217 -3.213218 0.3059681 0.05203581</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">outE</span>, <span class="st">"A"</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"∂A/∂k1"</span>, <span class="st">"∂A/∂dose"</span>, <span class="st">"∂A/∂t_e"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">outE</span>, <span class="st">"A"</span><span class="op">)</span>, <span class="va">panel</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">shown</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-cvode_files/figure-html/events-plot-1.png" class="r-plt" alt="" width="100%"></p>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-cvode_files/figure-html/events-plot-1.png" class="r-plt" alt="" width="70%"></p>
 </div>
 <div class="section level2">
 <h2 id="adjoint-sensitivities">Adjoint sensitivities<a class="anchor" aria-label="anchor" href="#adjoint-sensitivities"></a>
 </h2>
 <p><code>derivMode = "reverse"</code> integrates the adjoint equations
-backward, one backward solve per cotangent column, and interpolates the
-forward state between checkpoints. The result is the derivative of the
-exact solution up to the tolerance; the reverse mode of
-<code><a href="../reference/cppODE.html">cppODE()</a></code> is the exact derivative of the computed solution
-(<a href="methods-cvode.html#asa">continuous and discrete adjoint</a>).
-<code>adjointControl(gradtol = )</code> sets the tolerance of the
-quadrature of the gradient.</p>
+backward, with one backward solve per cotangent column, and interpolates
+the forward state between checkpoints. The result is the derivative of
+the exact solution up to the tolerance, whereas the reverse mode of
+<code><a href="../reference/cppODE.html">cppODE()</a></code> yields the exact derivative of the computed
+solution (<a href="methods-cvode.html#asa">continuous and discrete
+adjoint</a>). <code>adjointControl(gradtol = )</code> specifies the
+tolerance of the quadrature of the gradient.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">times</span><span class="op">)</span>, <span class="fl">2</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">w</span><span class="op">[</span><span class="fl">101</span>, <span class="st">"B"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
@@ -314,7 +258,7 @@ quadrature of the gradient.</p>
 <div class="section level2">
 <h2 id="batches-of-conditions">Batches of conditions<a class="anchor" aria-label="anchor" href="#batches-of-conditions"></a>
 </h2>
-<p>A <code><a href="../reference/cvode.html">cvode()</a></code> model has the batch entry of <a href="guide-batches.html">6. Batches of conditions</a>.</p>
+<p>A <code><a href="../reference/cvode.html">cvode()</a></code> model provides the batch entry described in <a href="guide-batches.html">6. Batches of conditions</a>.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conditions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>low  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>parms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                   high <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>parms <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">2</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

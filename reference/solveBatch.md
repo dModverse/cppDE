@@ -2,9 +2,9 @@
 
 Re-solves the conditions of a
 [`prepareBatch()`](https://dmodverse.github.io/cppDE/reference/prepareBatch.md)
-handle with new numbers. Only `parms`, `tangent`, `hessian`,
-`cotangent`, `curvature`, `adjoint` and `store` may change; anything
-else needs a fresh handle.
+handle with new values. Only `parms`, `tangent`, `hessian`, `cotangent`,
+`curvature`, `adjoint` and `store` may change; any other change requires
+a new handle.
 
 Each of these arguments is a list with one element per condition,
 matched to the prepared conditions by position; names are ignored. A
@@ -44,8 +44,9 @@ solveBatch(
 
   Lists of arrays, each as the argument of the same name in
   [`solveODE()`](https://dmodverse.github.io/cppDE/reference/solveODE.md)
-  and of the prepared shape. A `cotangent` may have another number of
-  seed columns than the prepared one; rows and state columns stay.
+  and of the prepared shape. A `cotangent` may have a different number
+  of seed columns than the prepared one; rows and state columns must be
+  unchanged.
 
 - adjoint:
 
@@ -56,7 +57,7 @@ solveBatch(
 - store:
 
   List of checkpoint stores, each the `$store` of an earlier reverse
-  solve. Here a `NULL` element integrates that condition afresh.
+  solve. A `NULL` element integrates the condition again.
 
 - cores, traceFile, onFailure:
 

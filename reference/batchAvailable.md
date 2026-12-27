@@ -1,9 +1,9 @@
-# Will a Batch Run in Parallel?
+# Check Whether a Batch Runs in Parallel
 
 Reports whether
 [`solveODEBatch()`](https://dmodverse.github.io/cppDE/reference/solveODEBatch.md)
 solves the conditions of a model in parallel. Without a batch entry
-point or OpenMP it runs a serial loop and gives no warning.
+point or OpenMP, a serial loop is run without a warning.
 
 ## Usage
 
@@ -23,9 +23,9 @@ batchAvailable(model)
 
 List with `symbol` (the batch entry resolved), `openmp` (cppDE was built
 with OpenMP), `modelOpenmp` (this model's shared object was), and
-`parallel` (all three). Two further fallbacks are decided at run time
-and are not visible here: inside a forked child, and inside an enclosing
-OpenMP region.
+`parallel` (all three). Two further serial fallbacks are determined at
+run time and are not reported here: inside a forked child, and inside an
+enclosing OpenMP region.
 
 ## See also
 

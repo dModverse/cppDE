@@ -1,12 +1,13 @@
-# Can Code Be Generated and Compiled Here?
+# Check Whether Models Can Be Generated and Compiled
 
 Reports whether
 [`cppODE()`](https://dmodverse.github.io/cppDE/reference/cppODE.md),
 [`cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.md) and
 [`cppFUN()`](https://dmodverse.github.io/cppDE/reference/cppFUN.md) can
-generate and compile a model without installing anything first. Code
-generation needs Python with SymPy, which reticulate provisions on first
-use and may download; this check never triggers that.
+generate and compile a model without prior installation of further
+software. Code generation requires Python with SymPy, which reticulate
+provisions on first use and may download; this check never triggers the
+provisioning.
 
 ## Usage
 

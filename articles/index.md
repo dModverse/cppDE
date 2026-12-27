@@ -2,7 +2,7 @@
 
 ### Guide
 
-Every entry point of cppDE, chapter by chapter, on small models.
+The functions of cppDE, introduced on small models.
 
 - [1. Model definition and
   solution](https://dmodverse.github.io/cppDE/articles/guide-model.md):
@@ -23,17 +23,17 @@ Every entry point of cppDE, chapter by chapter, on small models.
 
 ### Installation
 
-System requirements, the optional libraries, and how to diagnose a
-failing solve.
+System requirements, the optional libraries, and the diagnosis of
+failing integrations.
 
 - [Installation and optional
   libraries](https://dmodverse.github.io/cppDE/articles/installation.md):
 
 ### Methods
 
-What the generated code computes: code generation, integrators and
-step-size control, forward and reverse sensitivities, events, the CVODES
-backend and the derivatives of algebraic functions.
+Numerical methods of the generated code: code generation, integrators
+and step-size control, forward and reverse sensitivities, events, the
+CVODES backend and the derivatives of algebraic functions.
 
 - [Overview and
   notation](https://dmodverse.github.io/cppDE/articles/methods-overview.md):
@@ -73,7 +73,7 @@ Worked applications beyond the Guide.
 
 ### Benchmarks
 
-The two integrators compared on 43 problems, from the saved results of
-one run.
+Comparison of the two integrators on 43 problems, based on the saved
+results of one run.
 
 - [Benchmarks](https://dmodverse.github.io/cppDE/articles/benchmarks.md):

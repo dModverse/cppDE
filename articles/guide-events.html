@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/cppDE.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -111,10 +110,11 @@
 
     
     
-<p>Discontinuities of the decay chain: resets of a state at a time or at
-a root, switches of the right-hand side, a terminating root, and input
-data. The sensitivities take every jump, also where a parameter moves
-the time of the jump. Mechanism and transport of the sensitivities: <a href="methods-events.html">Events, switches and saltation</a>.</p>
+<p>The chapter covers discontinuities of the decay chain: resets of a
+state at a time or at a root, switches of the right-hand side, a
+terminating root, and input data. The sensitivities account for every
+jump, including jumps whose time depends on a parameter. The mechanism
+and the transport of the sensitivities are described in <a href="methods-events.html">Events, switches and saltation</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/cppDE/">cppDE</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
@@ -162,9 +162,11 @@ parameters and <code>time</code>
 </tr>
 </tbody>
 </table>
-<p>Each row has exactly one of <code>time</code> and <code>root</code>,
-the other <code>NA</code>. Below, a dose of <span class="math inline">\(A\)</span> at <code>t_e</code>, a loss of <span class="math inline">\(B\)</span> by the factor <code>f</code> at
-<code>t_e + delay</code>, and a refill of <span class="math inline">\(A\)</span> by <code>dose</code> whenever <span class="math inline">\(A\)</span> falls to <code>Amin</code>.</p>
+<p>Each row specifies exactly one of <code>time</code> and
+<code>root</code>, the other is <code>NA</code>. The example comprises a
+dose of <span class="math inline">\(A\)</span> at <code>t_e</code>, a
+reduction of <span class="math inline">\(B\)</span> by the factor
+<code>f</code> at <code>t_e + delay</code>, and a refill of <span class="math inline">\(A\)</span> by <code>dose</code> whenever <span class="math inline">\(A\)</span> decreases to <code>Amin</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eqns</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="st">"-k1*A"</span>, B <span class="op">=</span> <span class="st">"k1*A - k2*B"</span><span class="op">)</span></span>
 <span><span class="va">parms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">1</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span>
@@ -178,12 +180,12 @@ the other <code>NA</code>. Below, a dose of <span class="math inline">\(A\)</spa
 <span><span class="va">dosed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, events <span class="op">=</span> <span class="va">events</span>, modelname <span class="op">=</span> <span class="st">"g2_dosed"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">halved</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, events <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>var <span class="op">=</span> <span class="st">"B"</span>, time <span class="op">=</span> <span class="st">"t_e"</span>, value <span class="op">=</span> <span class="st">"B/2"</span><span class="op">)</span>,</span>
 <span>                 modelname <span class="op">=</span> <span class="st">"g2_halved"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<p><code>rootfunc</code>, a vector of expressions, ends the solve at the
-first zero crossing of any of them. A switch is a comparison on a state
-or on <code>time</code> in the right-hand side, also inside
+<p><code>rootfunc</code>, a vector of expressions, terminates the solve
+at the first zero crossing of any of them. A switch is a comparison on a
+state or on <code>time</code> in the right-hand side, also inside
 <code>piecewise()</code>, <code><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse()</a></code>,
 <code>Heaviside()</code> or <code><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign()</a></code>. <code>forcings</code>
-names input data.</p>
+declares the names of input data.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stopped</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="va">eqns</span>, rootfunc <span class="op">=</span> <span class="st">"B - Bmax"</span>, modelname <span class="op">=</span> <span class="st">"g2_stopped"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">pulse</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cppODE.html">cppODE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="st">"piecewise(u, time &gt;= t1 &amp;&amp; time &lt; t2, 0) - k1*A"</span>,</span>
@@ -200,9 +202,9 @@ names input data.</p>
 <h2 id="events">Events<a class="anchor" aria-label="anchor" href="#events"></a>
 </h2>
 <p>The symbols of the event columns are parameters of the model.
-<code>maxroot</code> of <a href="../reference/solveODE.html"><code>solveODE()</code></a> caps the
-firings per root event (default 1), <code>roottol</code> is the
-tolerance of the root location.</p>
+<code>maxroot</code> of <a href="../reference/solveODE.html"><code>solveODE()</code></a> limits the
+number of firings per root event (default 1), and <code>roottol</code>
+is the tolerance of the root location.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pE</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">parms</span>, t_e <span class="op">=</span> <span class="fl">2</span>, dose <span class="op">=</span> <span class="fl">1</span>, delay <span class="op">=</span> <span class="fl">3</span>, f <span class="op">=</span> <span class="fl">0.5</span>, Amin <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span>
 <span><span class="va">outE</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">dosed</span>, <span class="va">times</span>, <span class="va">pE</span>, maxroot <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
@@ -210,8 +212,9 @@ tolerance of the root location.</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">outE</span>, sens <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-events_files/figure-html/events-1.png" class="r-plt" alt="" width="100%"></p>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-events_files/figure-html/events-1.png" class="r-plt" alt="" width="75%"></p>
 <p>A time event inside the output window adds the event time to the
 output, with the state after the event. A root event adds two rows, the
 states before and after the reset.</p>
@@ -225,29 +228,29 @@ states before and after the reset.</p>
 <span><span class="co">#&gt; [2,] 5.034481 1.3 0.5112582</span></span>
 <span><span class="co">#&gt; [3,] 7.967156 0.3 0.9895994</span></span>
 <span><span class="co">#&gt; [4,] 7.967156 1.3 0.9895994</span></span></code></pre></div>
-<p>The sensitivities in the event parameters include the shift of the
-event times:</p>
+<p>The sensitivities with respect to the event parameters include the
+shift of the event times:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outE</span><span class="op">$</span><span class="va">tangent</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">outE</span><span class="op">$</span><span class="va">variable</span><span class="op">)</span>, , <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"t_e"</span>, <span class="st">"delay"</span>, <span class="st">"dose"</span>, <span class="st">"f"</span>, <span class="st">"Amin"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;         sens</span></span>
 <span><span class="co">#&gt; variable         t_e       delay     dose         f       Amin</span></span>
 <span><span class="co">#&gt;        A 0.171965226  0.00000000 1.067708 0.0000000 -2.4125907</span></span>
 <span><span class="co">#&gt;        B 0.005718182 -0.02807061 1.030995 0.3749164  0.5796254</span></span></code></pre></div>
-<p>A <code>value</code> may read the states: <code>"B/2"</code> with
-<code>"replace"</code> halves <span class="math inline">\(B\)</span>.</p>
+<p>A <code>value</code> can depend on the states: <code>"B/2"</code>
+with <code>"replace"</code> halves <span class="math inline">\(B\)</span>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outH</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">halved</span>, <span class="va">times</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">parms</span>, t_e <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">outH</span><span class="op">$</span><span class="va">variable</span><span class="op">[</span><span class="va">outH</span><span class="op">$</span><span class="va">time</span> <span class="op">==</span> <span class="fl">2</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;         A         B </span></span>
 <span><span class="co">#&gt; 0.3678790 0.2520342</span></span></code></pre></div>
-<p>A time event at the first output time applies before the solve
-starts; one before the first or at or after the last output time is
-ignored.</p>
+<p>A time event at the first output time is applied before the
+integration starts. Time events before the first or at or after the last
+output time are ignored.</p>
 </div>
 <div class="section level2">
 <h2 id="terminating-root">Terminating root<a class="anchor" aria-label="anchor" href="#terminating-root"></a>
 </h2>
-<p>The solve ends at the first zero of a <code>rootfunc</code>
+<p>The solve terminates at the first zero of a <code>rootfunc</code>
 expression, here when <span class="math inline">\(B\)</span> reaches
 <code>Bmax</code>.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
@@ -256,52 +259,55 @@ expression, here when <span class="math inline">\(B\)</span> reaches
 <span><span class="co">#&gt;           time         A         B</span></span>
 <span><span class="co">#&gt; [13,] 1.200000 0.5488117 0.3963603</span></span>
 <span><span class="co">#&gt; [14,] 1.218811 0.5436739 0.4000000</span></span></code></pre></div>
-<p><code>rootfunc = "equilibrate"</code> ends at a steady state instead
-(<a href="guide-steady-states.html">chapter 5</a>).</p>
+<p><code>rootfunc = "equilibrate"</code> terminates at a steady state
+instead (<a href="guide-steady-states.html">chapter 5</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="switches">Switches<a class="anchor" aria-label="anchor" href="#switches"></a>
 </h2>
 <p>The solver locates every switch of the right-hand side as a root and
-continues on the other branch, so a short pulse is not stepped over. A
+continues on the other branch, so that short pulses are not missed. A
 switch adds no output row and does not count towards
-<code>maxroot</code>. The sensitivities in <code>t1</code> and
-<code>t2</code> come from the jump of the right-hand side.</p>
+<code>maxroot</code>. The sensitivities with respect to <code>t1</code>
+and <code>t2</code> result from the jump of the right-hand side.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outP</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">pulse</span>, <span class="va">times</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>A <span class="op">=</span> <span class="fl">0</span>, B <span class="op">=</span> <span class="fl">0</span>, k1 <span class="op">=</span> <span class="fl">0.5</span>, k2 <span class="op">=</span> <span class="fl">0.2</span>, u <span class="op">=</span> <span class="fl">1</span>, t1 <span class="op">=</span> <span class="fl">1</span>, t2 <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">outP</span>, <span class="st">"B"</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-events_files/figure-html/pulse-1.png" class="r-plt" alt="" width="100%"></p>
-<p>Where both branches point onto the switching surface, the solution
-slides along it (<a href="methods-events.html#sliding">sliding</a>).
-Above <code>xc</code> the state decays, below it grows towards
-<code>p/k</code>; it reaches <code>xc</code> and stays, and depends on
-<code>xc</code> alone from then on. <span class="math inline">\(\partial
-x/\partial p\)</span> is zero throughout and left out.</p>
+<p>If the vector fields of both branches point towards the switching
+surface, the solution slides along it (<a href="methods-events.html#sliding">sliding</a>). Above <code>xc</code>
+the state decays, below it the state increases towards <code>p/k</code>.
+After reaching <code>xc</code>, the state remains there and depends on
+<code>xc</code> alone. <span class="math inline">\(\partial x/\partial
+p\)</span> is identically zero and omitted from the figure.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/solveODE.html">solveODE</a></span><span class="op">(</span><span class="va">slide</span>, <span class="va">times</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">2</span>, k <span class="op">=</span> <span class="fl">1</span>, p <span class="op">=</span> <span class="fl">3</span>, xc <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu">longFormat</span><span class="op">(</span><span class="va">outS</span><span class="op">)</span>, <span class="va">panel</span> <span class="op">!=</span> <span class="st">"∂x/∂p"</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-events_files/figure-html/slide-1.png" class="r-plt" alt="" width="100%"></p>
 <p><code><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">round()</a></code>, <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>,
-<code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> and the other kinks and steps take parameters and
-forcings only: on a state or on the time they are an error, since no
-root locates them. Write such a step with comparisons, see <a href="../reference/expressions.html">expressions</a>.</p>
+<code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> and the other functions with kinks or steps accept
+parameters and forcings only. Applied to a state or to the time they
+raise an error, since no root locates the kink or step. Such a step has
+to be formulated with comparisons, see <a href="../reference/expressions.html">expressions</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="forcings">Forcings<a class="anchor" aria-label="anchor" href="#forcings"></a>
 </h2>
-<p>A forcing is input data, given to <code><a href="../reference/solveODE.html">solveODE()</a></code> as a named
+<p>A forcing is input data, passed to <code><a href="../reference/solveODE.html">solveODE()</a></code> as a named
 list of data frames with columns <code>time</code> and
-<code>value</code>. The model sees the monotone cubic Hermite
-interpolant of the points, constant outside them; <a href="../reference/forcingValues.html"><code>forcingValues()</code></a>
-evaluates it the same way.</p>
+<code>value</code>. The model uses the monotone cubic Hermite
+interpolant of the points, which is constant outside their range; <a href="../reference/forcingValues.html"><code>forcingValues()</code></a>
+evaluates the same interpolant.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tu</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="va">u</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>u <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">tu</span>, value <span class="op">=</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">tu</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -314,7 +320,8 @@ evaluates it the same way.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">u</span><span class="op">$</span><span class="va">u</span>, panel <span class="op">=</span> <span class="st">"u"</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>n.breaks <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-events_files/figure-html/forcings-1.png" class="r-plt" alt="" width="100%"></p>
 <p>A forcing is data, not a parameter, and has no sensitivity.</p>
 <p><a href="guide-model.html">← 1. Model definition and solution</a> |
