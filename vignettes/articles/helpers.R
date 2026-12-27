@@ -17,19 +17,16 @@ longFormat <- function(out, states = colnames(out$variable), sens = TRUE) {
 }
 
 ## ---- style
-# the plot style of the dMod2 site: framed panels without grid, ticks inside, white strips, and
-# the Okabe-Ito colors for discrete scales
+# theme_dMod2() and the colorblind-safe palettes of dMod2, which cppDE does not depend on
 ggplot2::theme_set(
   ggplot2::theme_bw(base_size = 12) +
     ggplot2::theme(
       line = ggplot2::element_line(color = "black"),
       rect = ggplot2::element_rect(fill = "white", color = NA),
       text = ggplot2::element_text(color = "black"),
-      axis.text = ggplot2::element_text(color = "black"),
-      axis.text.x = ggplot2::element_text(margin = ggplot2::margin(4, 4, 0, 4, "mm")),
-      axis.text.y = ggplot2::element_text(margin = ggplot2::margin(4, 4, 4, 0, "mm")),
+      axis.text = ggplot2::element_text(size = ggplot2::rel(1), color = "black"),
       axis.ticks = ggplot2::element_line(color = "black"),
-      axis.ticks.length = grid::unit(-2, "mm"),
+      axis.ticks.length = grid::unit(1.5, "mm"),
       legend.key = ggplot2::element_rect(color = NA),
       panel.border = ggplot2::element_rect(color = "black"),
       panel.grid = ggplot2::element_blank(),

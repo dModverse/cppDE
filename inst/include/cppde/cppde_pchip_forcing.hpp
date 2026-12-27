@@ -208,27 +208,6 @@ struct PchipForcing {
     return 2.0 * c[i] + dt * 6.0 * d[i];
   }
 
-  /**
-   * Get the minimum time in the forcing data.
-   * @return First time point
-   */
-  double time_min() const { return t.front(); }
-
-  /**
-   * Get the maximum time in the forcing data.
-   * @return Last time point
-   */
-  double time_max() const { return t.back(); }
-
-  /**
-   * Check if a time is within the defined range.
-   * @param time Time to check
-   * @return true if time is in [t.front(), t.back()]
-   */
-  bool in_range(double time) const {
-    return time >= t.front() && time <= t.back();
-  }
-
 private:
   // Extract double value from numeric type (for interval search).
   // Base case for double is exact; the template handles any AD-like

@@ -11,10 +11,9 @@
  by the stepper right after complete_step.  Evaluation uses Horner's
  method for numerical stability.
 
- A single template class works for both double and AD types because
- the Nordsieck polynomial evaluation is purely arithmetic (addition
- + multiplication with scalars), dual derivatives propagate
- automatically.
+ A single class template covers double and AD types: the Nordsieck polynomial
+ evaluation is purely arithmetic (addition and multiplication with scalars), so
+ dual derivatives propagate automatically.
 
  References:
  - Hairer & Wanner, "Solving ODEs II", Ch. III
@@ -106,9 +105,9 @@ public:
   //
   //  Retries under step-size control until a step is accepted, and returns the
   //  interval on which calc_state is valid. The Nordsieck history is itself the
-  //  interpolation data, so there is no separate preparation phase. A step
-  //  that fails at the floor of the step size throws step_size_stall: no retry
-  //  can change it.
+  //  interpolation data, so there is no separate preparation phase. A step that
+  //  fails at the floor of the step size throws step_size_stall, since no retry
+  //  can succeed.
   // ====================================================================
 
   template<class System>
@@ -139,10 +138,10 @@ public:
     }
     while (result == fail);
 
-    // Dense output snapshot is saved inside the controller's try_step,
-    // after complete_step but before order/stepsize modifications.
-    // Do NOT call prepare_dense_output() here: the Nordsieck array
-    // has already been modified for the next step at this point.
+    // The dense output snapshot is saved in try_step of the controller, after
+    // complete_step and before order and step-size changes.
+    // prepare_dense_output() must not be called here: the Nordsieck array has
+    // already been modified for the next step.
 
     // Swap buffers: "old" buffer now holds the newest state
     toggle_current_state();
@@ -151,8 +150,8 @@ public:
   }
   // ====================================================================
   //  calc_state: Nordsieck polynomial evaluation, valid on
-  //  [previous_time(), current_time()]. Pure arithmetic, so an AD type takes
-  //  the derivatives through it.
+  //  [previous_time(), current_time()]. Purely arithmetic, so derivatives of an
+  //  AD type propagate through it.
   // ====================================================================
 
   template<class StateOut>
@@ -168,9 +167,8 @@ public:
       return;
     }
     auto _tp = m_stepper.stepper().m_prof.timer(cppde::prof_cat::dense_interp);
-    // Nordsieck polynomial evaluation from the dense output snapshot :
-    // delegates to multistepper::eval_dense_into which knows about the
-    // sensitivity slab layout and uses a slab-bound scratch buffer for
+    // Nordsieck polynomial evaluation from the dense output snapshot, by
+    // multistepper::eval_dense_into, which uses a slab-bound scratch buffer for
     // the dynamic-dual heap path.
     m_stepper.stepper().eval_dense_into(t, x);
   }
@@ -180,7 +178,7 @@ public:
   //  Full reset after a state discontinuity:
   //  - Both state buffers set to post-event state
   //  - Time set to event time
-  //  - Controller PI state cleared
+  //  - LU factorization invalidated
   //  - NDF stepper history discarded, restart at order 1
   // ====================================================================
 
@@ -201,7 +199,7 @@ public:
     m_dt    = dt_before;
     m_bridge = false;
 
-    // Reset controller PI state
+    // Invalidate the LU factorization
     m_stepper.reset_after_event(dt_before);
 
     // Reset NDF history to order 1
@@ -210,10 +208,10 @@ public:
   // ====================================================================
   //  bridge
   //
-  //  Moves from the current state to x1 at t1 without a step, over the few
-  //  doubles of t a jump of the right-hand side keeps the stepper from
-  //  crossing. calc_state interpolates linearly on the bridge until the next
-  //  step; the caller restarts the stepper at t1 before that.
+  //  Moves from the current state to x1 at t1 without a step, across the few
+  //  doubles of t around a jump of the right-hand side that the stepper cannot
+  //  cross. calc_state interpolates linearly on the bridge until the next step;
+  //  the caller restarts the stepper at t1 before that.
   // ====================================================================
 
   void bridge(const state_type& x1, time_type t1)
@@ -228,9 +226,9 @@ public:
   // ====================================================================
   //  limit_step
   //
-  //  Shortens the next step to end at t_stop where it would reach beyond it.
-  //  The history is rescaled here, since the step keeps the size for a change
-  //  below the rescale threshold and would then end past t_stop.
+  //  Shortens the next step to end at t_stop if it would extend beyond it. The
+  //  history is rescaled here, since the step ignores a change below the
+  //  rescale threshold and would then end past t_stop.
   // ====================================================================
 
   void limit_step(time_type t_stop)

@@ -4,9 +4,9 @@
  Design:
  - One thread-local arena per thread, growing slabs (initial 64 KiB, doubling).
  - LIFO scope-based reset via cppde::dual_arena::scope (RAII). The outermost
-   scope of an arena that held nothing before it returns the arena to a pool
-   that any thread takes it from next, so a thread that ends leaves nothing
-   behind. An arena goes back with at most retain_bytes of slabs and of each
+   scope of an arena that was empty before it returns the arena to a pool
+   shared by all threads, so a terminating thread leaves no allocation behind.
+   An arena is returned with at most retain_bytes of slabs and of each
    scratch buffer.
  - Bump-pointer alloc<T>(n): O(1) per allocation, no per-temporary heap call.
  - For trivially-destructible T (double, float, int, …) the alloc is a pure
@@ -73,7 +73,7 @@ public:
   std::size_t             depth_ = 0;           // open scopes
 #ifdef CPPDE_DEBUG_ARENA
   // Debug aid: one malloc per allocation, freed by the scope that made it, so
-  // that valgrind sees a tangent used after the scope ends or beyond the tangent length.
+  // that valgrind reports a tangent used after the scope ends or beyond the tangent length.
   std::vector<void*>      blocks_;
 #endif
   // per-call-site scratch of cppde_tls.hpp, freed with the arena
@@ -91,8 +91,8 @@ public:
                   "alloc_trivial requires trivially-destructible T");
     T* p = static_cast<T*>(bump(alignof(T), n * sizeof(T)));
 #ifdef CPPDE_POISON_ARENA
-    // Debug aid: a tangent read before the first write shows up as NaN instead of as
-    // whatever the previous solve left at that address.
+    // Debug aid: a tangent read before the first write is NaN instead of the value
+    // the previous solve left at that address.
     if constexpr (std::is_floating_point_v<T>)
       for (std::size_t i = 0; i < n; ++i)
         p[i] = std::numeric_limits<T>::quiet_NaN();
@@ -125,7 +125,7 @@ public:
     std::size_t saved_active_;
     std::size_t saved_top_;
     std::size_t saved_dtors_;
-    bool        release_;   // the outermost scope of an arena that held nothing before it
+    bool        release_;   // the outermost scope of an arena that was empty before it
 #ifdef CPPDE_DEBUG_ARENA
     std::size_t saved_blocks_ = a_.blocks_.size();
 #endif
@@ -170,11 +170,11 @@ public:
     }
   };
 
-  // How wide a dual arms itself when no width is set on it. Without
-  // one, arm() allocates nothing and every tangent read returns the
-  // out-of-bounds zero, which a backward sweep cannot survive: it zero-arms the
-  // buffers before writing to them. A scope rather than a global, so the
-  // forward mode opens none and leaves a tangent-less temporary alone.
+  // The width a dual arms itself with when no width is set on it. Without one,
+  // arm() allocates nothing and every tangent read returns the out-of-bounds
+  // zero, which is invalid in a backward sweep, where the buffers are zero-armed
+  // before they are written. A scope rather than a global: the forward mode opens
+  // none, so a temporary without tangents stays unarmed.
   static unsigned& default_tangent_width() noexcept {
     thread_local unsigned w = 0u;
     return w;
@@ -191,8 +191,8 @@ public:
   };
 
   // Pointer, not `thread_local dual_arena`: a non-trivial TLS destructor
-  // pins this .so against dyn.unload(). The outermost scope returns it to the
-  // pool.
+  // pins this .so against dyn.unload(). The outermost scope returns the arena to
+  // the pool.
   static dual_arena*& tls() noexcept {
     thread_local dual_arena* p = nullptr;
     return p;
@@ -204,7 +204,7 @@ public:
     pool_t& q = pool();
     std::lock_guard<std::mutex> lock(q.m);
     if (q.free.empty()) {
-      // room for every arena made, so that returning one to the pool never allocates
+      // capacity for every arena created, so that returning one to the pool never allocates
       q.free.reserve(++q.made);
       p = new dual_arena();
     } else {
@@ -214,7 +214,7 @@ public:
     return *p;
   }
 
-  // The arenas no thread holds; at most as many as threads ran solves at once.
+  // The arenas not in use by a thread; at most as many as threads ran solves at once.
   struct pool_t {
     std::mutex m;
     std::vector<dual_arena*> free;
@@ -226,7 +226,7 @@ public:
     return q;
   }
 
-  // Nothing allocated: the state the outermost scope of a solve leaves behind.
+  // Nothing allocated: the state after the outermost scope of a solve.
   bool clean() const noexcept {
 #ifdef CPPDE_DEBUG_ARENA
     if (!blocks_.empty()) return false;

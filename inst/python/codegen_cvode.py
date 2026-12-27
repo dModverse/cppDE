@@ -346,7 +346,7 @@ def _render_source(
     data_code="",
 ):
     """The C++ source. Each builder returns the local variables, which the later
-    builders and _assemble take by name; **_ drops the rest."""
+    builders and _assemble receive by name; **_ discards the others."""
     ctx = dict(locals())
     for build in (
         _common_parts,

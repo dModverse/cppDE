@@ -9,8 +9,8 @@ randomModelname <- function(prefix) basename(tempfile(prefix))
 #'
 #' Overwriting a shared object that is already loaded is unreliable across
 #' platforms: `dyn.unload()` may leave file handles open on Windows,
-#' and R keeps serving the old code until the file is replaced. To avoid this,
-#' the constructors call `unique_modelname()` right after fixing `modelname`.
+#' and R continues to execute the old code until the file is replaced. To avoid
+#' this, the constructors call `unique_modelname()` once `modelname` is set.
 #' If a DLL of that base name is already loaded, a numeric suffix (`_2`, `_3`,
 #' ...) is appended and a warning is issued.
 #'
@@ -74,12 +74,13 @@ unique_modelname <- function(modelname) {
 .cSym <- function(sym, ...)
   do.call(.C, c(list(sym$name), list(...), list(PACKAGE = sym$dll)))
 
-#' Forget Which Shared Object Exports Which Entry Point
+#' Clear the Cached Entry Points of Shared Objects
 #'
-#' [cppFUN()] objects and [solveODE()] remember the shared object that exports
-#' each generated entry point. Recompiling a model into a shared object of
-#' another name makes that pairing stale; call this to drop it. [compile()]
-#' calls it itself, and loading or unloading a shared object does not need it.
+#' [cppFUN()] objects and [solveODE()] cache the shared object that exports each
+#' generated entry point. Recompiling a model into a shared object of another
+#' name invalidates the cached entry; this function clears the cache. [compile()]
+#' calls it automatically. It is not required after loading or unloading a shared
+#' object.
 #'
 #' @return `NULL`, invisibly.
 #' @example inst/examples/clearNativeSymbols.R
@@ -98,19 +99,19 @@ clearNativeSymbols <- function() {
 #' `R CMD SHLIB`. The compile-time flags stored in an object's
 #' `"compileArgs"` attribute apply to the source of that object only, also
 #' when `output` links several sources into one library; flags passed
-#' through `args` apply to every source. Every object is compiled anew, with
+#' through `args` apply to every source. Every object is recompiled with
 #' the makefiles of `R CMD SHLIB`, so a user Makevars (`R_MAKEVARS_USER` or
-#' `~/.R/Makevars`) reaches the compile of each object as well as the link.
+#' `~/.R/Makevars`) applies to compilation and linking.
 #'
 #' @section Environment variables:
 #' `CPPDE_EXTRA_CXXFLAGS` is appended to the compiler flags of every
-#' model compiled in the session, after `"compileArgs"` and `args`. Use
-#' it to apply a define, an `-march` setting or a sanitizer to a whole
-#' run without touching the call sites. Exporting `PKG_CXXFLAGS` has no
-#' effect: `compile()` sets that variable itself.
+#' model compiled in the session, after `"compileArgs"` and `args`. It
+#' applies a define, an `-march` setting or a sanitizer to a whole run
+#' without changes to the individual calls. Exporting `PKG_CXXFLAGS` has no
+#' effect, since `compile()` sets that variable.
 #'
 #' `CPPDE_EXTRA_LIBS` is the linker counterpart, appended last to
-#' `PKG_LIBS`. A sanitizer needs both: `CPPDE_EXTRA_CXXFLAGS` and
+#' `PKG_LIBS`. A sanitizer requires both: `CPPDE_EXTRA_CXXFLAGS` and
 #' `CPPDE_EXTRA_LIBS` set to `-fsanitize=thread` builds and links the
 #' generated models under ThreadSanitizer.
 #'
@@ -121,12 +122,12 @@ clearNativeSymbols <- function() {
 #' @param args Optional additional compiler arguments, appended after the
 #'   flags from `"compileArgs"`. Default `NULL`.
 #' @param cores Number of parallel compilation jobs: separate libraries, or
-#'   the objects of a combined `output`, are built side by side. Default `1`.
+#'   the objects of a combined `output`, are built in parallel. Default `1`.
 #' @param verbose Logical; if `TRUE`, show compiler commands. Default `FALSE`.
 #'
 #' @return Invisibly returns `TRUE` on successful compilation.
 #' @note The compiler package exports a function of the same name,
-#'   `compiler::compile()`; where both are attached, qualify the call.
+#'   `compiler::compile()`; where both are attached, the call must be qualified.
 #' @seealso [clearNativeSymbols()]
 #' @example inst/examples/compile.R
 #' @export
@@ -440,11 +441,11 @@ compile <- function(..., output = NULL, args = NULL, cores = 1, verbose = FALSE)
 
 #' Match a `derivMode` argument against what an entry point supports.
 #'
-#' `derivMode` names which derivative products to build, and more than one may
-#' be asked for: `"forward"` and `"reverse"` are separate build products and can
+#' `derivMode` specifies the derivative products to build. Several can be
+#' requested: `"forward"` and `"reverse"` are separate build products and can
 #' be combined.
 #'
-#' @param x What the caller passed.
+#' @param x The value supplied by the caller.
 #' @param choices The values this entry point supports.
 #' @return A deduplicated subset of `choices`, in the order of `choices`.
 #' @noRd
@@ -461,13 +462,13 @@ matchDerivMode <- function(x, choices) {
 
 
 
-#' Can Code Be Generated and Compiled Here?
+#' Check Whether Models Can Be Generated and Compiled
 #'
 #' @description
 #' Reports whether [cppODE()], [cvode()] and [cppFUN()] can generate and
-#' compile a model without installing anything first. Code generation needs
-#' Python with SymPy, which reticulate provisions on first use and may download;
-#' this check never triggers that.
+#' compile a model without prior installation of further software. Code
+#' generation requires Python with SymPy, which reticulate provisions on first
+#' use and may download; this check never triggers the provisioning.
 #'
 #' @param backend `"native"` (default) for [cppODE()] and [cppFUN()],
 #'   `"cvode"` to also require the SUNDIALS libraries of the [cvode()] backend.

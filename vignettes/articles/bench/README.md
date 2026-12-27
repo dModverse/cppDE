@@ -157,7 +157,7 @@ CVODES has no second-order sensitivities, so this is a cost, not a comparison:
 | repetitions | 5 |
 | date | 2026-12-02 13:10:07 |
 
-Full options: `jobname=cppde_bench_1202 machine=helix partition=cpu-single jobscript=/home/sb1335/dModverse/cppDE/.claude/worktrees/blas-threads/benchmarks/results/.jobs/helix-python.sh cores=1 bench-cores=1 mem-per-core=8 walltime=01:00:00 shards=118 split=cell tier=full modes=nosens,sens1,sens2 conditions=1 max-states=520 max-sens=32 max-sens2=10 max-sens2-fr=32 max-states-sens2=30 max-states-ff=10 reverse-from=120 models= tol=default nrep=5 min-time=0.25 sparse-sweep=TRUE max-density=0.25 min-sweep-states=8 compile-slots=1 max-compile-gb=8 max-worker-gb= outdir=/home/sb1335/dModverse/cppDE/.claude/worktrees/blas-threads/benchmarks/results petab-root=/home/sb1335/dModverse/cppDE/.claude/worktrees/blas-threads/benchmarks/cache/petab/problems libs=/gpfs/bwfor/home/fr/fr_fr/fr_sb1335/R/lib-bench python=/home/fr/fr_fr/fr_sb1335/venvs/cppde-bench/bin/python`
+Full options: `jobname=cppde_bench_1202 machine=helix partition=cpu-single jobscript=benchmarks/results/.jobs/helix-python.sh cores=1 bench-cores=1 mem-per-core=8 walltime=01:00:00 shards=118 split=cell tier=full modes=nosens,sens1,sens2 conditions=1 max-states=520 max-sens=32 max-sens2=10 max-sens2-fr=32 max-states-sens2=30 max-states-ff=10 reverse-from=120 models= tol=default nrep=5 min-time=0.25 sparse-sweep=TRUE max-density=0.25 min-sweep-states=8 compile-slots=1 max-compile-gb=8 max-worker-gb= outdir=benchmarks/results petab-root=benchmarks/cache/petab/problems libs=R/lib-bench python=venvs/cppde-bench/bin/python`
 
 ## Problems
 

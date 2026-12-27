@@ -14,10 +14,10 @@ do.call(knitr::read_chunk, list("helpers.R"))
 ```{r style, include = FALSE}
 ```
 
-[`cppFUN()`](../reference/cppFUN.html) compiles a system of algebraic equations $y = g(x, p)$,
-evaluated on the rows of a matrix of variables $x$ with parameters $p$ shared by all rows, with
-first and second derivatives. Typical uses are observation functions and reparameterizations of the
-inputs of `solveODE()`. The equations follow the
+[`cppFUN()`](../reference/cppFUN.html) compiles a system of algebraic equations $y = g(x, p)$ with
+first and second derivatives. The system is evaluated on the rows of a matrix of variables $x$ with
+parameters $p$ shared by all rows. Typical applications are observation functions and
+reparameterizations of the inputs of `solveODE()`. The equations follow the
 [expression language](../reference/expressions.html) of `cppODE()`; the generated code is
 described in [Derivative directions of cppFUN()](methods-cppfun.html).
 
@@ -28,15 +28,15 @@ library(ggplot2)
 
 ## Function definition
 
-`variables` are given per row, `parameters` once; `variables` defaults to all symbols of the
-equations not in `parameters` ([`getSymbols()`](../reference/getSymbols.html)). `derivMode` names
-the derivative products built, any of `"forward"` (default: `jac`, `hess`, `evaluate`,
-`evaluateBatch`), `"reverse"` (`vjp`) and `"forward-reverse"` (`vjp` with curvature); `deriv2 = TRUE`
-adds the second derivatives, `deriv = FALSE` builds `func` alone, and `fixed` excludes symbols from
+`variables` are specified per row, `parameters` once; `variables` defaults to all symbols of the
+equations not in `parameters` ([`getSymbols()`](../reference/getSymbols.html)). `derivMode` selects
+the derivative products to be generated, any of `"forward"` (default: `jac`, `hess`, `evaluate`,
+`evaluateBatch`), `"reverse"` (`vjp`) and `"forward-reverse"` (`vjp` with curvature). `deriv2 = TRUE`
+adds the second derivatives, `deriv = FALSE` generates `func` alone, and `fixed` excludes symbols from
 differentiation at compile time. As with `cppODE()`, `compile = FALSE` (here the default) writes
 the source to `outdir` for a joint `compile()`.
 
-The guide uses an observable $y = s(A + B)$ of the decay chain and the fraction
+The examples are an observable $y = s(A + B)$ of the decay chain and the fraction
 $z = B/(A + B)$, a reparameterization $k_i = \exp(\lambda_i)$, and an error model
 $\sigma = \sqrt{a^2 + b^2 B^2}$.
 
@@ -63,24 +63,24 @@ compile(chain, chainR, g, gM, trafo, err, output = "guide7", cores = 2)
 
 ## Values and derivatives
 
-The returned list holds `func`, `jac`, `hess`, `evaluate`, `evaluateBatch` and `vjp`, each `NULL`
-when not built. They take the inputs as named arguments, a variable as a vector with one element
+The returned list contains `func`, `jac`, `hess`, `evaluate`, `evaluateBatch` and `vjp`, each `NULL`
+if not generated. The inputs are passed as named arguments, a variable as a vector with one element
 per row. `func` returns the outputs, [row, output].
 
 ```{r func}
 g$func(A = c(0.2, 0.1), B = c(0.5, 0.4), s = 2)
 ```
 
-`jac` returns the first derivatives, [row, output, direction], by default in the variables and the
-parameters; `fixed` excludes parameters at run time.
+`jac` returns the first derivatives, [row, output, direction], by default with respect to the variables
+and the parameters; `fixed` excludes parameters at run time.
 
 ```{r jac}
 g$jac(A = 0.2, B = 0.5, s = 2)[1, , ]
 dimnames(g$jac(A = 0.2, B = 0.5, s = 2, fixed = "s"))[[3]]
 ```
 
-`hess` returns the second derivatives, [row, output, direction, direction]; `evaluate` returns
-value, first and, with `deriv2 = TRUE`, second derivatives from one pass.
+`hess` returns the second derivatives, [row, output, direction, direction]. `evaluate` computes the
+value, the first and, with `deriv2 = TRUE`, the second derivatives in one pass.
 
 ```{r hess}
 g$hess(A = 0.2, B = 0.5, s = 2)[1, "z", , ]
@@ -91,9 +91,9 @@ names(g$evaluate(A = 0.2, B = 0.5, s = 2, deriv2 = TRUE))
 
 `tangentX`, [row, variable, direction], and `tangentP`, [parameter, direction], are the
 derivatives of the inputs in the directions $\theta$; `hessianX` and `hessianP` are the second
-derivatives. The results are then derivatives in $\theta$. With the sensitivities of the chain as
-`tangentX` and a unit row for $s$ as `tangentP`, `evaluate` returns the observables with their
-derivatives in $\theta = (A_0, B_0, k_1, k_2, s)$:
+derivatives. The results are then derivatives with respect to $\theta$. With the sensitivities of the
+chain as `tangentX` and a unit row for $s$ as `tangentP`, `evaluate` returns the observables with their
+derivatives with respect to $\theta = (A_0, B_0, k_1, k_2, s)$:
 
 ```{r observables}
 out    <- solveODE(chain, times, parms)
@@ -108,22 +108,23 @@ obsOut <- g$evaluate(A = out$variable[, "A"], B = out$variable[, "B"], s = 2,
 obsOut$tangent[101, , ]
 ```
 
-```{r observables-plot, fig.height = 4.2}
+```{r observables-plot, fig.width = 7.5, fig.height = 5.25, out.width = "85%"}
 traj <- list(time = out$time, variable = obsOut$y, tangent = obsOut$tangent)
 ggplot(longFormat(traj, "y"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y", ncol = 3) +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
-A tangent not given as an argument is taken from attribute `"deriv"` of the variables or
-parameters, a second derivative from attribute `"deriv2"`.
+If a tangent is not passed as an argument, it is read from the attribute `"deriv"` of the variables or
+parameters; a second derivative is read from the attribute `"deriv2"`.
 
 ## Reparameterization
 
-A function of the parameters alone has no variables and one row. The Jacobian, rows named by the
-outputs, is a partial `tangent` of `solveODE()`: the sensitivities are then derivatives in the
-logarithms $\lambda_i$ of the rate constants.
+A function of the parameters alone has no variables and one row. The Jacobian, with rows named by the
+outputs, is a partial `tangent` of `solveODE()`. The resulting sensitivities are derivatives with
+respect to the logarithms $\lambda_i$ of the rate constants.
 
 ```{r trafo}
 k <- trafo$evaluate(lk1 = log(0.5), lk2 = log(0.2))
@@ -137,9 +138,9 @@ out$tangent[101, "B", c("k1", "k2")] * c(0.5, 0.2)
 
 `vjp` contracts a cotangent of the outputs, [row, output] or [row, output, seed], with the
 Jacobian in one reverse sweep. It returns `cotangentX`, [row, variable, seed], and `cotangentP`,
-[parameter, seed], summed over the rows because the parameters are shared. `cotangentX` is the
-cotangent of the states for a reverse-mode `solveODE()`, so the gradient of $\sum_t y(t)$ in
-$\theta$ takes two backward sweeps:
+[parameter, seed], which is summed over the rows because the parameters are shared. `cotangentX` is the
+cotangent of the states for a reverse-mode `solveODE()`, so the gradient of $\sum_t y(t)$ with
+respect to $\theta$ requires two backward sweeps:
 
 ```{r vjp}
 x <- out$variable
@@ -149,10 +150,10 @@ c(solveODE(chainR, times, parms, cotangent = v$cotangentX[, , 1])$cotangent[, 1]
 colSums(obsOut$tangent[, "y", ])
 ```
 
-Under `"forward-reverse"`, `vjp` also takes `tangentX`, `tangentP` and `curvature`, the derivative
-of the cotangent along the tangent, and returns `curvatureX` and `curvatureP`, the derivative of
+Under `"forward-reverse"`, `vjp` also accepts `tangentX`, `tangentP` and `curvature`, the derivative
+of the cotangent along the tangent. It then returns `curvatureX` and `curvatureP`, the derivative of
 the contraction along the tangent ([forward over reverse](methods-forward-reverse.html)). These
-seeds are positional. Along $k_1$:
+seeds are matched by position. The derivative along $k_1$ is:
 
 ```{r vjp-curvature}
 vk <- g$vjp(vars = x, params = c(s = 2), cotangent = cbind(y = rep(1, nrow(x)), z = 0),
@@ -163,8 +164,8 @@ sum(out$tangent[, c("A", "B"), "k1"])
 
 ## Matrix interface
 
-With `convenient = FALSE`, `func`, `jac`, `hess` and `evaluate` take a matrix `vars`, columns
-named by the variables, and a named vector `params`; `evaluateBatch` and `vjp` always do.
+With `convenient = FALSE`, `func`, `jac`, `hess` and `evaluate` accept a matrix `vars`, with columns
+named by the variables, and a named vector `params`; `evaluateBatch` and `vjp` always use this interface.
 `attach.input = TRUE` appends the inputs that are neither variables nor parameters to the result.
 
 ```{r matrix}
@@ -174,9 +175,9 @@ gM$func(vars = cbind(x[1:3, ], time = out$time[1:3]), params = c(s = 2, dose = 1
 
 ## Argument sets in one call
 
-`evaluateBatch(sets, cores, deriv2)` runs `evaluate` over a list of argument sets, each with
-`vars`, `params` and optionally the seeds, `fixed` and `attach.input`, in one call and on `cores`
-threads. Here the observables at three scales:
+`evaluateBatch(sets, cores, deriv2)` applies `evaluate` to a list of argument sets in one call and on
+`cores` threads. Each set contains `vars`, `params` and optionally the seeds, `fixed` and
+`attach.input`. The example evaluates the observables at three scales:
 
 ```{r evaluateBatch}
 sets <- lapply(c(1, 2, 4), function(s) list(vars = x[c(11, 51, 101), ], params = c(s = s)))

@@ -2,10 +2,9 @@
  Dense kernels of the step path in plain loops: the LU factorization with partial
  pivoting and the solves with it, and the products of the corrector and Nordsieck updates.
 
- OpenBLAS takes the work buffers of the level-2 and level-3 routines from an
- allocator behind one process-wide lock. Called once per step from the threads of
- a batch, that lock serializes them; these loops take none. All matrices are
- column-major.
+ OpenBLAS allocates the work buffers of the level-2 and level-3 routines behind
+ one process-wide lock. Called once per step from the threads of a batch, that
+ lock serializes them; these loops use no lock. All matrices are column-major.
 
  Copyright (C) 2026 Simon Beyer
  */

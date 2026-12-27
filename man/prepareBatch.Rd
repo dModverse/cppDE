@@ -41,24 +41,24 @@ Recognized names are \code{times}, \code{parms}, \code{tangent}, \code{hessian},
 batch-wide argument of the same name.}
 
 \item{times, parms}{Batch-wide \code{times} and \code{parms} as in \code{\link[=solveODE]{solveODE()}}, for
-the conditions that do not give their own. Default \code{NULL}.}
+conditions without values of their own. Default \code{NULL}.}
 
 \item{tangent}{Optional numeric matrix, the tangent of the inputs; shapes in
 Details. Default \code{NULL}: the identity on the active sensitivities.}
 
 \item{hessian}{Optional numeric array, the second derivative of the inputs;
-shapes in Details. Needs a model with \code{attr(model, "deriv2")}. Default
+shapes in Details. Requires a model with \code{attr(model, "deriv2")}. Default
 \code{NULL}: the inputs are affine in \eqn{\theta}.}
 
 \item{fixed}{Optional character vector, sensitivity names held fixed in this
 call, a subset of \code{attr(model, "dimNames")$sens}. Unlike \code{fixed} of
-\code{\link[=cppODE]{cppODE()}} it changes without recompiling. Not with a full or partial
-\code{tangent}. Default \code{NULL}.}
+\code{\link[=cppODE]{cppODE()}}, it can be changed without recompilation. Not available with a
+full or partial \code{tangent}. Default \code{NULL}.}
 
 \item{forcings}{Named list of forcing data, one element per name in
 \code{attr(model, "forcings")}: a \code{data.frame} with columns \code{time} and \code{value},
-or a two-column matrix. \code{\link[=cppODE]{cppODE()}} and \code{\link[=cvode]{cvode()}} take the forcing names,
-this argument the data. A forcing is the monotone cubic Hermite
+or a two-column matrix. The forcing names are declared in \code{\link[=cppODE]{cppODE()}} and
+\code{\link[=cvode]{cvode()}}, the data are supplied here. A forcing is the monotone cubic Hermite
 interpolant (PCHIP) of the data points and constant beyond the first and the
 last point, see \code{\link[=forcingValues]{forcingValues()}}. Default \code{NULL}.}
 
@@ -93,37 +93,37 @@ sum_{t,i} w_{t,i} dx_i(t)/dtheta}, one column per seed. Default \code{NULL}.}
 
 \item{curvature}{Optional, \code{"forward-reverse"} only: the derivative of
 \code{cotangent} along the tangent, \verb{[n_t, n_x, n_seed, n_s]}. For a cotangent
-that is the gradient of a functional of the outputs, this is that
-functional's Hessian applied to the output tangent. Default \code{NULL}: the
+that is the gradient of a functional of the outputs, this is the Hessian
+of the functional applied to the output tangent. Default \code{NULL}: the
 cotangent is constant in \eqn{\theta}.}
 
 \item{keepStore}{Logical, default \code{FALSE}. Return the checkpoints of a
-reverse solve as \verb{$store}, for a later solve to reuse through \code{store}. The
-\code{cotangent} may then be omitted, and the solve returns the values alone.
+reverse solve as \verb{$store}, for reuse in a later solve through \code{store}. The
+\code{cotangent} may then be omitted, and the solve returns only the values.
 Only on a \code{\link[=cppODE]{cppODE()}} model compiled with \code{derivMode = "reverse"}.}
 
 \item{store}{The \verb{$store} of an earlier solve of the same model at the same
-\code{times} and \code{parms}. The solve then integrates nothing and runs the
-backward sweep alone. A store from a different point is an error. A store
-may be reused any number of times. Default \code{NULL}.}
+\code{times} and \code{parms}. The solve then performs only the backward sweep,
+without a forward integration. A store from a different point is an error. A
+store may be reused any number of times. Default \code{NULL}.}
 
 \item{sensErrCon}{Logical. Include the sensitivities, under
 \code{derivMode = "forward-reverse"} the tangents, in the error test and the
-first step. Default \code{TRUE}. \code{FALSE} takes the steps and corrector
-iterations of a value run, up to rounding: cheaper and less accurate, the
-sensitivities are the derivative of the computed solution, as the reverse
-mode of \code{"adams"} returns; that of \code{"bdf"} solves the corrector equations
-instead. Under \code{"forward-reverse"} the step grid does not depend on the
-directions of the tangent. Needs a model with sensitivities,
-has no effect under \code{derivMode = "reverse"}; a \code{\link[=cvode]{cvode()}} model takes
-\code{TRUE} only.}
+first step. Default \code{TRUE}. With \code{FALSE}, the steps and corrector
+iterations are those of a value run, up to rounding. This is cheaper and
+less accurate. The sensitivities are then the derivative of the computed
+solution, as in the reverse mode of \code{"adams"}; the reverse mode of \code{"bdf"}
+solves the corrector equations instead. Under \code{"forward-reverse"} the step
+grid then does not depend on the directions of the tangent. Requires a model
+with sensitivities and has no effect under \code{derivMode = "reverse"}; a
+\code{\link[=cvode]{cvode()}} model accepts only \code{TRUE}.}
 
 \item{adjoint}{Optional \code{\link[=adjointControl]{adjointControl()}} object for a model compiled with
 \code{derivMode = "reverse"}. Default \code{NULL}, the same as \code{adjointControl()}.}
 
 \item{maxOrder}{Optional upper bound on the order of a multistep method,
 1 to 5 for \code{"bdf"} and 1 to 12 for \code{"adams"}. Default \code{NULL}, the
-method's own maximum. An error on \code{"rb4"} and \code{"tsit5"}.}
+maximum of the method. An error on \code{"rb4"} and \code{"tsit5"}.}
 
 \item{stald}{Logical, default \code{FALSE}. Stability limit detection for method
 \code{"bdf"}: the order drops when the step size leaves the stability region
@@ -134,10 +134,10 @@ of the current order. See
 An object of class \code{"cppDEbatch"} for \code{\link[=solveBatch]{solveBatch()}}.
 }
 \description{
-Validates and converts a set of conditions once, so that repeated solves
-with \code{\link[=solveBatch]{solveBatch()}}, an optimizer evaluating the same model at new
-parameters, only pass the numbers that changed. \code{\link[=solveODEBatch]{solveODEBatch()}} repeats
-that work on every call.
+Validates and converts a set of conditions once. Repeated solves with
+\code{\link[=solveBatch]{solveBatch()}}, for instance in an optimization of the parameters, then pass
+only the changed values. \code{\link[=solveODEBatch]{solveODEBatch()}} repeats the validation and
+conversion on every call.
 }
 \examples{
 \donttest{

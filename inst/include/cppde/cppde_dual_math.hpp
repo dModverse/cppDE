@@ -4,12 +4,12 @@
 
  All defined in namespace cppde so generated codegen output `cppde::exp(x)`
  etc resolves via ADL or qualified call. Math functions use the `using std::fn`
- idiom to dispatch to std (T=double) or to user-namespace overloads (T=mpfr).
+ idiom to resolve to std (T=double) or to user-namespace overloads (T=mpfr).
 
  Convention:
  - Result tangent for unary y = f(x):    y.tan[i] = f'(x.val) * x.tan[i]
  - Result tangent for binary y = f(a,b): y.tan[i] = f_a * a.tan[i] + f_b * b.tan[i]
- - Comparisons fall back to .x().
+ - Comparisons act on .x().
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -29,10 +29,10 @@ namespace cppde {
 // =============================================================================
 // Scalar (arithmetic-type) overloads.
 //
-// The codegen writes every math call as cppde::<fn>, so one emitted expression
-// compiles for double, dual and dual2nd. The AD overloads are constrained to AD
+// The codegen emits every math call as cppde::<fn>, so one expression compiles
+// for double, dual and dual2nd. The AD overloads are constrained to AD
 // operands, which leaves an all-numeric call, such as a folded derivative
-// constant, without a candidate. These forward to <cmath>.
+// constant, without a candidate. These overloads forward to <cmath>.
 // =============================================================================
 namespace detail {
 template<class... Ts>
@@ -65,9 +65,9 @@ CPPDE_DEFINE_SCALAR_UNARY(erfc)
 
 #undef CPPDE_DEFINE_SCALAR_UNARY
 
-// abs: std::abs has no unsigned overload (and the integral one lives in
-// <cstdlib>), so route unsigned types around it instead of letting the call
-// go ambiguous.
+// abs: std::abs has no unsigned overload (and the integral one is declared in
+// <cstdlib>), so unsigned types are handled separately to avoid an ambiguous
+// call.
 template<class T, std::enable_if_t<std::is_arithmetic_v<T>, int> = 0>
 inline auto abs(T x) {
   if constexpr (std::is_unsigned_v<T>) return x;
@@ -98,9 +98,9 @@ inline std::common_type_t<A, B> max(A a, B b) {
 }
 
 // =============================================================================
-// Eager against ET routing. The expression overlay covers every dual over a
-// non-AD scalar. Eager stays only where T is itself an
-// AD type, that is the outer layer of a nested dual2nd.
+// Selection between eager and ET path. The expression templates cover every dual
+// over a non-AD scalar. The eager path applies only where T is itself an AD
+// type, that is the outer layer of a nested dual2nd.
 // =============================================================================
 namespace detail {
 template<class T>
@@ -316,10 +316,9 @@ inline dual<T>& dual<T>::operator/=(const dual<T>& o) {
 // Math: unary functions  y = f(x), y.tan[i] = f'(x.val) * x.tan[i]
 // =============================================================================
 
-// VAL_EXPR and DERIV_EXPR may invoke any std math function (e.g. asin's
-// derivative needs sqrt). Bringing the whole std-math suite into scope keeps
-// ADL working for both T=double (resolves to std::) and T=user-namespace
-// (resolves to that namespace via ADL).
+// VAL_EXPR and DERIV_EXPR may call any std math function (e.g. the
+// derivative of asin needs sqrt). With the whole std-math suite in scope, ADL
+// resolves T=double to std:: and T=user-namespace to that namespace.
 #define CPPDE_DEFINE_UNARY(NAME, VAL_EXPR, DERIV_EXPR)                        \
   template<class T, CPPDE_EAGER_GATE(T)>                                      \
   inline dual<T> NAME(const dual<T>& a) {                                     \
@@ -443,7 +442,7 @@ CPPDE_DEFINE_UNARY(erfc,  erfc(xv), -T(1.1283791670955126) * exp(-xv * xv))
 #undef CPPDE_DEFINE_UNARY
 
 // =============================================================================
-// abs: piecewise linear, derivative sign(x); at x=0 we return 0
+// abs: piecewise linear, derivative sign(x), set to 0 at x=0
 // =============================================================================
 template<class T, CPPDE_EAGER_GATE(T)>
 inline dual<T> abs(const dual<T>& a) {

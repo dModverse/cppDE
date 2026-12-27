@@ -2,8 +2,8 @@
 #'
 #' Populated at load time from `inst/cvodeConfig.dcf` (written by
 #' `./configure` or `./configure.win` at install time).  Defaults mark
-#' the backend as disabled so the package loads cleanly even if the DCF
-#' is missing; in that case `cvode()` errors with a clear hint.
+#' the backend as disabled so the package loads even if the DCF is
+#' missing; in that case `cvode()` raises an informative error.
 #'
 #' @keywords internal
 #' @noRd

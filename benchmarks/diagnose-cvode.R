@@ -2,7 +2,7 @@
 ##  diagnose-cvode.R: why does the CVODE backend fail on *this* host?
 ## =====================================================================
 
-##      ssh <host> 'R --vanilla --no-echo' < dev/diagnose-cvode.R
+##      ssh <host> 'R --vanilla --no-echo' < benchmarks/diagnose-cvode.R
 
 ##  Everything static prints first and the solve is attempted last, because an
 ##  MPI abort or a segfault in a linked library kills the process rather than

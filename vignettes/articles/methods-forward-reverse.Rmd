@@ -6,12 +6,12 @@ link-citations: true
 ---
 
 `cppODE()` computes Hessian-vector products of a scalar functional
-$\mathcal{J}(\theta)$ of the solution, such as the objective function of a fit, by
-differentiating the reverse sweep in forward mode. Symbols are those of
-the [notation table](methods-overview.html#notation). R interface:
-`derivMode = "forward-reverse"` of [`cppODE()`](../reference/cppODE.html)
-and `cotangent`, `tangent` and `curvature` of
-[`solveODE()`](../reference/solveODE.html).
+$\mathcal{J}(\theta)$ of the solution, such as the objective function of a
+fit, by differentiating the reverse sweep in forward mode. Symbols are those
+of the [notation table](methods-overview.html#notation). The R interface
+consists of `derivMode = "forward-reverse"` of
+[`cppODE()`](../reference/cppODE.html) and `cotangent`, `tangent` and
+`curvature` of [`solveODE()`](../reference/solveODE.html).
 
 ## Hessian-vector products
 
@@ -24,13 +24,13 @@ $$
 $$
 with Jacobian $\nabla^2_\theta \mathcal{J}$. The sweep evaluating
 [(1)](#eq-gradient-map) is generic in the scalar type. On
-$\mathtt{dual}\langle\mathtt{double}\rangle$ with $N$ tangent slots,
-seeded with $V \in \mathbb{R}^{M \times N}$, it returns the exact
-$(\nabla_\theta \mathcal{J},\; \nabla^2_\theta \mathcal{J}\,V)$ [@pearlmutter1994fast];
-$V = I_M$ gives the Hessian. For an ODE this is the second-order adjoint
-[@wang1992second; @ozyurt2005cheap]. The result `curvature`, of shape
-$[n_x + n_p, N, n_{\text{seed}}]$, comes with the `cotangent` and
-`tangent` of the same run.
+$\mathtt{dual}\langle\mathtt{double}\rangle$ with $N$ tangent slots, seeded
+with $V \in \mathbb{R}^{M \times N}$, it returns the exact
+$(\nabla_\theta \mathcal{J},\; \nabla^2_\theta \mathcal{J}\,V)$
+[@pearlmutter1994fast]; $V = I_M$ yields the Hessian. For an ODE this is the
+second-order adjoint [@wang1992second; @ozyurt2005cheap]. The result
+`curvature`, of shape $[n_x + n_p, N, n_{\text{seed}}]$, is returned
+together with the `cotangent` and `tangent` of the same run.
 
 ## Second-order adjoint system
 
@@ -43,8 +43,8 @@ $$
              + \frac{\partial f}{\partial p}\,v_p,
   \qquad \sigma(t_0) = v_0, \tag{2}
 $$
-and the tangent $\mu$ of $\lambda$ along $v$, the derivative of
-[Reverse (2)](methods-reverse.html#eq-adjoint-ode), runs backwards from
+and the tangent $\mu$ of $\lambda$ along $v$, the derivative of [Reverse
+(2)](methods-reverse.html#eq-adjoint-ode), is integrated backwards from
 $\mu(T^+) = 0$,
 []{#eq-soa-adjoint}
 $$
@@ -54,16 +54,15 @@ $$
               + \sum_m \frac{\partial^2 f_k}{\partial x_i\, \partial p_m}\,v_m
               \right), \tag{3}
 $$
-with jumps $\mu(t_o^-) = \mu(t_o^+) + \dot w_o$, $\dot w_o$ the
-derivative of the cotangent row $w_o$ along $v$, zero for a cotangent
-independent of $\theta$. A cotangent formed from the solution, such as a
-weighted residual, passes $\dot w_o$ as the `curvature` argument, an
-array $[n_{\mathrm{obs}}, n_x, n_{\mathrm{seed}}, N]$; without it the
-Hessian misses the dependence of the cotangent on $\theta$, the gradient
-not. Differentiating
-[Reverse (5)](methods-reverse.html#eq-adjoint-quadrature) along $v$ gives
-the state half $\mu(t_0)$ of $\nabla^2_\theta \mathcal{J}\,v$ and the parameter
-half
+with jumps $\mu(t_o^-) = \mu(t_o^+) + \dot w_o$, where $\dot w_o$ is the
+derivative of the cotangent row $w_o$ along $v$ and is zero for a cotangent
+independent of $\theta$. For a cotangent computed from the solution, such as
+a weighted residual, $\dot w_o$ is passed as the `curvature` argument, an
+array $[n_{\mathrm{obs}}, n_x, n_{\mathrm{seed}}, N]$. Without this
+argument, the Hessian neglects the dependence of the cotangent on $\theta$;
+the gradient is not affected. Differentiating [Reverse
+(5)](methods-reverse.html#eq-adjoint-quadrature) along $v$ yields the state
+part $\mu(t_0)$ of $\nabla^2_\theta \mathcal{J}\,v$ and the parameter part
 []{#eq-soa-quadrature}
 $$
   \int_{t_0}^{T}\left(
@@ -75,47 +74,27 @@ $$
 $$
 
 cppDE does not integrate [(2)](#eq-soa-tangent) to
-[(4)](#eq-soa-quadrature); the dual instantiation gives their discrete
-counterpart. The tangent of $\lambda$ is $\mu$ on the forward grid, the
-tangent of the parameter accumulator is [(4)](#eq-soa-quadrature). The
-second derivatives of $f$ in [(3)](#eq-soa-adjoint) and
-[(4)](#eq-soa-quadrature) come from $J^{\mathsf T}\lambda$ and
-$(\partial f/\partial p)^{\mathsf T}\lambda$ over duals, so the
-first-order sweep needs no further generated expression. For a Rosenbrock
-method these include the contractions of $J v$, second derivatives of
-$f$.
+[(4)](#eq-soa-quadrature); the dual instantiation yields the discrete
+counterpart of these equations. The tangent of $\lambda$ is $\mu$ on the
+forward grid, the tangent of the parameter accumulator is
+[(4)](#eq-soa-quadrature). The second derivatives of $f$ are obtained from
+the generated $J^{\mathsf T}\lambda$ and
+$(\partial f/\partial p)^{\mathsf T}\lambda$ evaluated over duals.
 
 ## Cost and memory
 
-The sweep reads tangents from the checkpoints, so the forward pass is a
-sensitivity run in the same $N$ directions. A checkpoint holds
-$(q+1)\,n_x (N+1)$ numbers; memory is linear in the number of steps. The
-error test and first step of the forward pass include the tangents by
-`sensErrCon` (default `TRUE`); with `sensErrCon = FALSE` the grid does
-not depend on the directions. The cost, one sensitivity integration and
-one sweep of width $N$, is linear in $N$. A difference quotient of the
-gradient would cost $N$ gradient evaluations and lose half the digits.
+The sweep reads the tangents from the checkpoints, so that the forward pass
+is a sensitivity run in the same $N$ directions. Cost and memory are linear
+in $N$, and memory is also linear in the number of steps. `sensErrCon`
+(default `TRUE`) controls whether the error test of the forward pass
+includes the tangents; with `sensErrCon = FALSE` the grid does not depend on
+the directions.
 
 | | forward over forward | forward over reverse |
 |:--|:--|:--|
 | argument | `derivMode = "forward-forward"` or `deriv2 = TRUE` | `derivMode = "forward-reverse"` |
 | result | `hessian`: every state, every parameter pair | Hessian of one functional |
-| cost | quadratic in $M$ | lower by a factor $M$ for a likelihood |
-| use | state Hessians (only route); any functional by contraction | Hessian of a likelihood |
-
-## Linear solves and tangent storage
-
-The matrix of a Rosenbrock stage has tangents, so the transposed solve
-applies the implicit function theorem with the transposed matrix
-(`cppde_ad_lu.hpp` dense, `cppde_sparse_ad_lu.hpp` sparse). The
-iteration matrix of a `bdf` or `adams` corrector has none: the sweep
-solves against it on values, with the tangents as further right-hand
-sides. Under `bdf` the sweep solves the corrector equation ([Adjoint of
-the step map](methods-reverse.html#adjoint-of-the-step-map)) with a
-stopping test on the values, so every block of directions takes the same
-iterations. A generated model body releases on return the tangent
-storage it allocated, so the sweep binds the tangent storage of every
-buffer before passing it to the model, as the stepper does for internal
-buffers.
+| cost | quadratic in $M$ | lower by a factor $M$ for an objective function |
+| use | state Hessians (only option); any functional by contraction | Hessian of an objective function |
 
 ## References

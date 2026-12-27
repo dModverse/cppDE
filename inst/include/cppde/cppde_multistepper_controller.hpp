@@ -16,8 +16,8 @@
        - LONG_WAIT for qwait after restart
  3. On success: complete step, prepare next step, set eta
 
- Works for any multistepper instantiation: pure BDF (with optional
- NDF kappa) and pure Adams: and for both double and AD types.
+ Applies to every multistepper instantiation: BDF (with optional NDF kappa) and
+ Adams, for double and AD types.
 
  References:
  - Shampine & Reichelt, "The MATLAB ODE Suite",
@@ -48,14 +48,14 @@
 
 namespace cppde {
 
-// (scalar_value lives in cppde::ndf_detail, defined in cppde_multistepper.hpp)
+// (scalar_value is in cppde::ndf_detail, defined in cppde_multistepper.hpp)
 
 // ============================================================================
 //  multistepper_controller<Stepper>
 //
-//  Unified step-size / order controller for any cppde::multistepper
-//  instantiation.  Works for both double and AD types; error norms
-//  come from the stepper and are already AD-aware.
+//  Step-size and order controller for any cppde::multistepper instantiation,
+//  for double and AD types; the error norms are computed by the stepper and are
+//  AD-aware.
 // ============================================================================
 
 template<class Stepper>
@@ -85,18 +85,18 @@ public:
     , m_n_rejected(0)
   {}
 
-  // The slab-bound tangent pointers reference our own storage, so a copy would
-  // leave two objects sharing one set of addresses. Moving is safe, a vector
-  // move preserves data().
+  // The slab-bound tangent pointers refer to the storage of this object, so a
+  // copy would leave two objects with the same addresses. Moving is safe, a
+  // vector move preserves data().
   multistepper_controller(const multistepper_controller&)            = delete;
   multistepper_controller& operator=(const multistepper_controller&) = delete;
   multistepper_controller(multistepper_controller&&)                 = default;
   multistepper_controller& operator=(multistepper_controller&&)      = default;
 
-  // Stores n_sens, primes the inner stepper's slabs, and primes our own
-  // m_xerr/m_xnew/m_ftemp slabs (they may still be size 0 here: the
-  // resize_* helpers call prime again once the buffers grow). No-op for
-  // non-dynamic-dual value_type.
+  // Stores n_sens and primes the slabs of the inner stepper and of
+  // m_xerr/m_xnew/m_ftemp. These may still have size 0 here; the resize_*
+  // helpers prime again after a resize. No-op for a value_type that is not a
+  // dynamic dual.
   void prepare_sensitivities(unsigned n_sens)
   {
     m_n_sens = n_sens;
@@ -185,8 +185,9 @@ public:
     int nef = 0;   // Error test failure count (this step attempt)
 
     // nflag: whether a Jacobian setup is forced
-    // FIRST_CALL or PREV_ERR_FAIL: normal setup decision (convfail = CV_NO_FAILURES)
-    // PREV_CONV_FAIL: force setup (convfail = CV_FAIL_OTHER)
+    // FIRST_CALL: normal setup decision (convfail = CV_NO_FAILURES)
+    // PREV_ERR_FAIL: forced setup (convfail = CV_NO_FAILURES)
+    // PREV_CONV_FAIL: forced setup (convfail = CV_FAIL_OTHER)
     enum class NFlag { first_call, prev_err_fail, prev_conv_fail };
     NFlag nflag = NFlag::first_call;
 
@@ -196,11 +197,11 @@ public:
     for (;;) {
 
   // --- HMIN guard ------------------------------------------------
-  // Abort once t + h == t in double, where no step can make representable
-  // progress: without it a roundoff-dominated error estimate can trap the retry
-  // loop in an endless stall. The test uses tn_abs rather than max(tn_abs, 1),
-  // so that a stiff AD-extended system can still take a sub-eps step near t = 0
-  // while the floor grows with t afterwards.
+  // Aborts once t + h == t in double, where no step makes representable
+  // progress: a roundoff-dominated error estimate could otherwise keep the
+  // retry loop from terminating. The test uses tn_abs and not max(tn_abs, 1),
+  // so a stiff AD-extended system can take a sub-eps step near t = 0 while the
+  // floor grows with t.
       {
         using ndf_detail::scalar_value;
         const double tn_abs = std::abs(static_cast<double>(scalar_value(t)));
@@ -215,10 +216,10 @@ public:
 
   // --- callSetup and convfail decision (cvNlsNewton) ---
   //
-  // callSetup fires on a previous convergence or error failure, on the first
-  // call, on the MSBP interval, or on gamrat drifting past DGMAX. convfail is
-  // no_failures then, and fail_other after a Newton failure, which forces a
-  // fresh Jacobian.
+  // callSetup is set after a convergence or error failure, on the first call,
+  // at the MSBP interval, or when gamrat drifts past DGMAX. convfail is then
+  // no_failures, and fail_other after a Newton failure, which forces a fresh
+  // Jacobian.
       bool force_setup = (nflag == NFlag::prev_conv_fail)
       || (nflag == NFlag::prev_err_fail);
 
@@ -271,8 +272,9 @@ public:
         m_stepper.stald_record();
         m_stepper.set_tn_current(t_new);
 
-        // Snapshot Nordsieck for dense output BEFORE order/stepsize changes.
-        // Taken only for steps whose interval is interpolated.
+        // Snapshot of the Nordsieck array for dense output, before order and
+        // step-size changes. Taken only for steps whose interval is
+        // interpolated.
         if (dense_output_needed(t_new))
           m_stepper.prepare_dense_output();
 
@@ -347,9 +349,8 @@ public:
 
   // --- At order 1: full restart with a fresh step estimate ---
   //
-  // Rather than applying ETAMIN blindly, the step is the one the curvature of
-  // the solution allows, clamped below the step that just failed and above the
-  // floor.
+  // Instead of a reduction by ETAMIN, the step is derived from the curvature of
+  // the solution, clamped below the step that just failed and above the floor.
       {
         using odeint_utils::scalar_value;
 
@@ -363,7 +364,7 @@ public:
         double h_est = odeint_utils::curvature_step<value_type>(
             deriv_func, x_cur, t, m_atol, m_rtol, m_stepper.sens_err_con());
 
-        // Clamp: don't exceed the h that just failed, stay above floor.
+        // Clamp: at most the h that just failed, at least the floor.
         h_est = std::min(h_est, h_cur);
         h_est = std::max(h_est, h_min);
 
@@ -434,7 +435,8 @@ private:
       }
     }
 
-    // STALD overrides any choice but a decrease, as cvBDFStab does.
+    // A STALD order reduction overrides any choice except a decrease, as in
+    // cvBDFStab.
     if (new_q >= m_stepper.current_order() && stald_reduce()) return;
 
     if (order_decision_step) {
@@ -456,8 +458,8 @@ private:
     apply_eta_limits();
   }
 
-  // One order down at the step size of order q-1 when STALD finds the dominant
-  // root outside the stability region of the current order.
+  // Reduces the order by one, at the step size of order q-1, when STALD finds
+  // the dominant root outside the stability region of the current order.
   bool stald_reduce()
   {
     if (!m_stepper.stald_violation()) return false;
@@ -483,7 +485,7 @@ private:
       m_eta = 1.0;
     } else {
       m_eta = std::min(m_eta, m_stepper.etamax());
-      // No hmax, so no limit from it.
+      // No hmax is defined, hence no upper limit.
     }
   }
 
@@ -491,9 +493,10 @@ public:
   // ====================================================================
   //  Dense-output demand
   //
-  //  The driver announces the next time it will interpolate at, and steps short
-  //  of it are not snapshotted. `always` disables that and is the default: root
-  //  finding and a termination predicate interpolate anywhere.
+  //  The driver announces the next interpolation time, and steps that end
+  //  before it are not snapshotted. `always` disables this selection and is the
+  //  default: root finding and a termination predicate interpolate at arbitrary
+  //  times.
   // ====================================================================
 
   void set_dense_demand(time_type next_eval, bool always, bool forward)
@@ -550,8 +553,8 @@ public:
   mutable cppde::profiler m_prof;
   void finalize_profiler() const { m_prof.merge(m_stepper.m_prof); }
 
-  // Compile-time label derived from the stepper's multistep_method so
-  // profile output is self-identifying for all instantiations.
+  // Compile-time label derived from the multistep_method of the stepper, which
+  // identifies the instantiation in the profile output.
   static constexpr const char* method_label() {
     using M = cppde::multistep_method;
     switch (stepper_type::method) {

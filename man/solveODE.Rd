@@ -44,18 +44,18 @@ Names must include all of
 Details. Default \code{NULL}: the identity on the active sensitivities.}
 
 \item{hessian}{Optional numeric array, the second derivative of the inputs;
-shapes in Details. Needs a model with \code{attr(model, "deriv2")}. Default
+shapes in Details. Requires a model with \code{attr(model, "deriv2")}. Default
 \code{NULL}: the inputs are affine in \eqn{\theta}.}
 
 \item{fixed}{Optional character vector, sensitivity names held fixed in this
 call, a subset of \code{attr(model, "dimNames")$sens}. Unlike \code{fixed} of
-\code{\link[=cppODE]{cppODE()}} it changes without recompiling. Not with a full or partial
-\code{tangent}. Default \code{NULL}.}
+\code{\link[=cppODE]{cppODE()}}, it can be changed without recompilation. Not available with a
+full or partial \code{tangent}. Default \code{NULL}.}
 
 \item{forcings}{Named list of forcing data, one element per name in
 \code{attr(model, "forcings")}: a \code{data.frame} with columns \code{time} and \code{value},
-or a two-column matrix. \code{\link[=cppODE]{cppODE()}} and \code{\link[=cvode]{cvode()}} take the forcing names,
-this argument the data. A forcing is the monotone cubic Hermite
+or a two-column matrix. The forcing names are declared in \code{\link[=cppODE]{cppODE()}} and
+\code{\link[=cvode]{cvode()}}, the data are supplied here. A forcing is the monotone cubic Hermite
 interpolant (PCHIP) of the data points and constant beyond the first and the
 last point, see \code{\link[=forcingValues]{forcingValues()}}. Default \code{NULL}.}
 
@@ -81,14 +81,14 @@ covers the sensitivities as well.}
 
 \item{maxroot}{Maximum number of triggers per root event. Default \code{1}.}
 
-\item{onFailure}{How to react when the solver returns a non-zero
-return code. One of \code{"stop"} (default; raise an error with the solver
+\item{onFailure}{Reaction to a non-zero return code of the solver.
+One of \code{"stop"} (default; raise an error with the solver
 message and no partial results), \code{"warn"} (emit a warning and return
 partial results up to \code{t_reached}), or \code{"silent"} (return the partial
 result without any signal).}
 
 \item{traceFile}{Optional path of a CSV file the step trace is written to.
-Needs a model compiled with \code{stepTrace = TRUE}, ignored otherwise. Default
+Requires a model compiled with \code{stepTrace = TRUE}, ignored otherwise. Default
 \code{NULL}.}
 
 \item{cotangent}{The cotangent of the outputs, \verb{[n_t, n_x]} or
@@ -100,37 +100,37 @@ sum_{t,i} w_{t,i} dx_i(t)/dtheta}, one column per seed. Default \code{NULL}.}
 
 \item{curvature}{Optional, \code{"forward-reverse"} only: the derivative of
 \code{cotangent} along the tangent, \verb{[n_t, n_x, n_seed, n_s]}. For a cotangent
-that is the gradient of a functional of the outputs, this is that
-functional's Hessian applied to the output tangent. Default \code{NULL}: the
+that is the gradient of a functional of the outputs, this is the Hessian
+of the functional applied to the output tangent. Default \code{NULL}: the
 cotangent is constant in \eqn{\theta}.}
 
 \item{keepStore}{Logical, default \code{FALSE}. Return the checkpoints of a
-reverse solve as \verb{$store}, for a later solve to reuse through \code{store}. The
-\code{cotangent} may then be omitted, and the solve returns the values alone.
+reverse solve as \verb{$store}, for reuse in a later solve through \code{store}. The
+\code{cotangent} may then be omitted, and the solve returns only the values.
 Only on a \code{\link[=cppODE]{cppODE()}} model compiled with \code{derivMode = "reverse"}.}
 
 \item{store}{The \verb{$store} of an earlier solve of the same model at the same
-\code{times} and \code{parms}. The solve then integrates nothing and runs the
-backward sweep alone. A store from a different point is an error. A store
-may be reused any number of times. Default \code{NULL}.}
+\code{times} and \code{parms}. The solve then performs only the backward sweep,
+without a forward integration. A store from a different point is an error. A
+store may be reused any number of times. Default \code{NULL}.}
 
 \item{sensErrCon}{Logical. Include the sensitivities, under
 \code{derivMode = "forward-reverse"} the tangents, in the error test and the
-first step. Default \code{TRUE}. \code{FALSE} takes the steps and corrector
-iterations of a value run, up to rounding: cheaper and less accurate, the
-sensitivities are the derivative of the computed solution, as the reverse
-mode of \code{"adams"} returns; that of \code{"bdf"} solves the corrector equations
-instead. Under \code{"forward-reverse"} the step grid does not depend on the
-directions of the tangent. Needs a model with sensitivities,
-has no effect under \code{derivMode = "reverse"}; a \code{\link[=cvode]{cvode()}} model takes
-\code{TRUE} only.}
+first step. Default \code{TRUE}. With \code{FALSE}, the steps and corrector
+iterations are those of a value run, up to rounding. This is cheaper and
+less accurate. The sensitivities are then the derivative of the computed
+solution, as in the reverse mode of \code{"adams"}; the reverse mode of \code{"bdf"}
+solves the corrector equations instead. Under \code{"forward-reverse"} the step
+grid then does not depend on the directions of the tangent. Requires a model
+with sensitivities and has no effect under \code{derivMode = "reverse"}; a
+\code{\link[=cvode]{cvode()}} model accepts only \code{TRUE}.}
 
 \item{adjoint}{Optional \code{\link[=adjointControl]{adjointControl()}} object for a model compiled with
 \code{derivMode = "reverse"}. Default \code{NULL}, the same as \code{adjointControl()}.}
 
 \item{maxOrder}{Optional upper bound on the order of a multistep method,
 1 to 5 for \code{"bdf"} and 1 to 12 for \code{"adams"}. Default \code{NULL}, the
-method's own maximum. An error on \code{"rb4"} and \code{"tsit5"}.}
+maximum of the method. An error on \code{"rb4"} and \code{"tsit5"}.}
 
 \item{stald}{Logical, default \code{FALSE}. Stability limit detection for method
 \code{"bdf"}: the order drops when the step size leaves the stability region
@@ -157,8 +157,8 @@ the last two dimensions is that of a Hessian, not that of the argument
 \item \code{correction}: under \code{derivMode = "reverse"} with
 \code{adjointControl(refine = TRUE)}, length \code{n_seed}, named as the seed
 columns: the first-order change of each seeded functional from the
-computed trajectory to the one the refined sweep differentiated. Value
-plus \code{correction} is the value whose gradient \code{cotangent} is. See
+computed trajectory to the trajectory differentiated by the refined sweep.
+\code{cotangent} is the gradient of the value plus \code{correction}. See
 \href{https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html#value-correction}{The value of the refined sweep}.
 \item \code{diagnostics}: solver statistics, printed by \code{\link[=diagnostics]{diagnostics()}}:
 \code{return_code} (0 on success, negative codes as in SUNDIALS CVODE),
@@ -170,15 +170,15 @@ on a \code{\link[=cvode]{cvode()}} model, \code{backend}.
 \item \code{trace}: with \code{stepTrace = TRUE}, a \code{data.frame} with one row per step
 attempt: \code{nst} (accepted steps before the attempt), \code{t} (time at the end
 of the step), \code{h} (signed step size), \code{q} (order), \code{dsm} (error test
-value, the step passes below 1), \code{acnrm} and \code{acnrm_state} (weighted RMS
+value, the step is accepted below 1), \code{acnrm} and \code{acnrm_state} (weighted RMS
 norm of the local error over all components and over the states alone),
 \code{tq2} (error constant), \code{gamma} and \code{gamrat} (step size times the leading
 coefficient, and the ratio of that product to the value at the last factorization),
 \code{newton_conv} (1 when the corrector converged), \code{mode} (\code{"BDF"}, \code{"NDF"},
 \code{"ADAMS"}, \code{"ONESTEP"}, or \code{"CVODE"} and \code{"CVODE_event"} on a \code{\link[=cvode]{cvode()}}
 model), \code{nfe}, \code{njev} and \code{nsetups} (cumulative counters) and
-\code{setup_reason} (what triggered the last factorization). A \code{\link[=cvode]{cvode()}} model
-reports \code{NaN} where CVODES exposes no value.
+\code{setup_reason} (trigger of the last factorization). A \code{\link[=cvode]{cvode()}} model
+reports \code{NaN} where CVODES provides no value.
 \item \code{adjoint}: under \code{adjointControl(trace = TRUE)}, see \code{\link[=adjointControl]{adjointControl()}}.
 \item \code{store}: with \code{keepStore = TRUE}, an external pointer to the checkpoints.
 }
@@ -202,12 +202,12 @@ cotangent columns.
 \subsection{Derivative arguments and results}{
 
 A derivative argument and the corresponding result have the same name. \code{tangent} and
-\code{hessian} are the first and second derivative in \eqn{\theta} of the
-inputs going in, and of the states coming out. \code{cotangent} is the gradient
-of a functional with respect to the outputs going in, and with respect to
-the inputs coming out. \code{curvature} is the derivative of the cotangent
-along the tangent: that functional's Hessian applied to the tangent, on the
-outputs going in and on the inputs coming out.
+\code{hessian} are the first and second derivative in \eqn{\theta}, of the
+inputs as arguments and of the states as results. \code{cotangent} is the gradient
+of a functional, with respect to the outputs as an argument and with respect
+to the inputs as a result. \code{curvature} is the derivative of the cotangent
+along the tangent, that is, the Hessian of the functional applied to the
+tangent, for the outputs as an argument and for the inputs as a result.
 }
 
 \subsection{Shapes of \code{tangent} and \code{hessian}}{
@@ -215,8 +215,8 @@ outputs going in and on the inputs coming out.
 \code{tangent} is the Jacobian \eqn{\partial\Phi/\partial\theta} and \code{hessian} the second
 derivative \eqn{\partial^2\Phi/\partial\theta^2} of a reparameterization
 \eqn{p = \Phi(\theta)} of the initial states and parameters; the results are
-then derivatives in \eqn{\theta}. \code{tangent} takes one of three shapes, told
-apart by the row count and row names. \code{hessian} has the rows of \code{tangent} and
+then derivatives in \eqn{\theta}. \code{tangent} has one of three shapes, distinguished
+by the row count and row names. \code{hessian} has the rows of \code{tangent} and
 two dimensions of length \code{n_s}.
 \itemize{
 \item State-only, \verb{[n_x, n_s]}, rows unnamed or named by the states. The
@@ -226,11 +226,11 @@ can seed a following solve.
 \item Full, \verb{[n_x + n_p, n_s]}, states first: \eqn{\partial\Phi/\partial\theta} itself. \code{n_s}
 may change from call to call.
 \item Partial, \verb{[k, n_s]} with \code{k < n_x + n_p}. The row names, a subset of
-\code{c(variables, parameters)}, place the rows; missing rows are zero, so
-those inputs are fixed.
+\code{c(variables, parameters)}, assign the rows to the inputs; missing rows are
+zero, so those inputs are fixed.
 }
 
-Run-time \code{fixed} takes the state-only shape only. Column names, when given,
+Run-time \code{fixed} requires the state-only shape. Column names, when given,
 are the active sensitivity names (state-only) or name the directions
 \eqn{\theta} (full and partial); unnamed full or partial columns are named
 \code{theta1}, \code{theta2}, and so on.

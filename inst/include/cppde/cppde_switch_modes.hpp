@@ -1,14 +1,14 @@
 /*
  Modes of the state switches of the right-hand side.
 
- A comparison of the model that reads a state is held as a mode, one boolean
- per switch, which the generated right-hand side, the Jacobian and every
- derivative code read instead of the comparison. The integration loops locate
- the root of the comparison's argument and set the mode there, see
+ A comparison in the model that depends on a state is represented by a mode, one
+ boolean per switch. The generated right-hand side, the Jacobian and all
+ derivative code read the mode instead of the comparison. The integration loops
+ locate the root of the comparison's argument and set the mode there, see
  cppde_event_engine.hpp; between two roots f is smooth in x.
 
- The generated solve hands the modes over per thread, since a batch runs
- several solves at once. Plain types and free of R.
+ The generated solve sets the modes per thread, since a batch runs several
+ solves at once. Plain types and independent of R.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -26,8 +26,8 @@ struct switch_modes {
   std::size_t  n = 0;
 };
 
-// Where the generated code reads the modes of the running solve. Trivially
-// destructible, see cppde_tls.hpp.
+// Storage from which the generated code reads the modes of the running solve.
+// Trivially destructible, see cppde_tls.hpp.
 inline switch_modes& switch_mode_sink() {
   thread_local switch_modes s;
   return s;
@@ -43,7 +43,7 @@ struct switch_mode_scope {
   switch_mode_scope& operator=(const switch_mode_scope&) = delete;
 };
 
-// Mode k of the running solve. A sliding mode reads as held; the sliding
+// Mode k of the running solve. A sliding mode evaluates to true; the sliding
 // right-hand side sets either value while it evaluates a branch.
 inline bool switch_mode(int k) { return switch_mode_sink().m[k] != 0; }
 
@@ -83,13 +83,13 @@ inline std::vector<int> sliding_switches() {
   return out;
 }
 
-// The modes as they stand, empty for a model without any.
+// The current modes, empty for a model without any.
 inline std::vector<signed char> switch_mode_snapshot() {
   const switch_modes& s = switch_mode_sink();
   return std::vector<signed char>(s.m, s.m + s.n);
 }
 
-// Puts back a snapshot; an empty one leaves the modes alone.
+// Restores a snapshot; an empty one leaves the modes unchanged.
 inline void use_switch_modes(const std::vector<signed char>& v) {
   const switch_modes& s = switch_mode_sink();
   for (std::size_t i = 0; i < v.size() && i < s.n; ++i) s.m[i] = v[i];

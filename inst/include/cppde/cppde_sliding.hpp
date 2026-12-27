@@ -2,16 +2,16 @@
  * @file cppde_sliding.hpp
  * @brief State switches that slide along their surfaces (Filippov).
  *
- * Where the branches of the switches in a set S push the solution onto their
+ * Where the branches of the switches in a set S drive the solution onto their
  * surfaces g_k = 0, the solution stays on them and f is the mix
  * sum_c w_c(a) f_c over the combinations c of their modes, w_c the product of
  * a_k or 1 - a_k, with the weights a chosen so that r'_k = dg_k/dt +
  * grad g_k . f is zero for every k in S. For one switch
  * a = r'_off / (r'_off - r'_on). A slide ends where the weight reaches 0 or 1,
  * a separate root, and the solution leaves to that side; f is continuous
- * there. a is formed in the model's scalar type, so dual sensitivities take
- * the dependence of a on x and the parameters; the derivatives in x and t come from
- * the implicit function theorem on the generated gradients of the rates r'.
+ * there. a is computed in the scalar type of the model, so dual sensitivities
+ * include the dependence of a on x and the parameters; the derivatives in x and t
+ * follow from the implicit function theorem on the generated gradients of the rates r'.
  *
  * Copyright (C) 2026 Simon Beyer
  */
@@ -39,7 +39,7 @@
 namespace cppde {
 namespace detail {
 
-// The model's right-hand side with the switch roots it slides along.
+// The right-hand side of the model with the switch roots along which it slides.
 template<class System, class State, class Time>
 struct sliding_core {
   using V = typename State::value_type;
@@ -53,13 +53,13 @@ struct sliding_core {
   std::vector<State> fm;       // f of each combination of the slides
   State f_tmp;
 
-  // Whether the last Jacobian wrote entries outside the model's pattern, and
-  // whether a slide met a Jacobian it could not write exactly.
+  // Whether the last Jacobian wrote entries outside the pattern of the model,
+  // and whether a slide required a Jacobian that could not be written exactly.
   bool wrote_full = false;
   bool inexact = false;
 
   // f is cleared before it is filled: fm and f_tmp outlive the arena scopes of the mixes, and an
-  // assignment would write into tangents a closed scope released.
+  // assignment would write into tangents released by a closed scope.
   void eval(const State& x, State& f, const Time& t) {
     f.clear();
     f.assign(x.size(), V(0.0));
@@ -80,10 +80,10 @@ struct sliding_core {
   }
 
   // The weights a of the slides S at (x, t): the mix of the combinations in fm
-  // under which r' of every root in S is zero. Newton in double, then in the
-  // model's scalar so a takes derivatives; false where it does not
-  // converge. A weight may leave [0, 1] by a step before the exit is located.
-  // `rr` receives r' of root k under combination c.
+  // for which r' of every root in S is zero. Newton in double, then in the
+  // scalar type of the model to obtain the derivatives of a; false if the
+  // iteration does not converge. A weight may leave [0, 1] by a step before the
+  // exit is located. `rr` receives r' of root k under combination c.
   bool solve(const std::vector<int>& S, const State& x, const Time& t, std::vector<V>& a,
              std::vector<std::vector<V>>* rr = nullptr) {
     const std::size_t n = S.size(), M = std::size_t(1) << n;
@@ -188,8 +188,8 @@ struct sliding_core {
     return root_rate(roots[root_of[k]], x, t, f_tmp, terms);
   }
 
-  // The derivatives of the weights a of the slides S at (x, t), solve() having
-  // given a and the rates r: Ga[k * n + j] = da_k/dx_j and at[k] = da_k/dt,
+  // The derivatives of the weights a of the slides S at (x, t), for the weights a
+  // and the rates r from solve(): Ga[k * n + j] = da_k/dx_j and at[k] = da_k/dt,
   // -R_a^{-1} times the derivatives of the rates' mixes (implicit function theorem).
   void weight_derivatives(const std::vector<int>& S, const State& x, const Time& t,
                           const std::vector<V>& a, const std::vector<std::vector<V>>& r,
@@ -233,7 +233,8 @@ struct sliding_core {
   }
 
   // The gradient in x and the partial in t of the weight of slide k at (x, t),
-  // zero where k does not slide; both bound before the arena scope of the weights.
+  // zero if k does not slide; both are bound before the arena scope of the
+  // weights.
   void weight_grad(int k, const State& x, const Time& t, State& gx, V& gt) {
     unsigned w = 0;
     for (const V& v : x) w = std::max(w, ad_traits::tangent_count(v));
@@ -256,7 +257,7 @@ struct sliding_core {
   }
 
   // J v + df/dt of the mix f = sum_c w_c(a) f_c where the switches in S slide:
-  // the combinations' own, and the change of the weights,
+  // the terms of the combinations plus the change of the weights,
   // sum_k df/da_k (grad a_k . v + da_k/dt).
   void slide_ydd(const std::vector<int>& S, const State& x, const State& v, const Time& t,
                  State& out) {
@@ -290,8 +291,8 @@ struct sliding_core {
     }
   }
 
-  // The weight of slide k at (x, t); k slides. The result is bound before the
-  // arena scope the Newton iteration of the weights allocates in.
+  // The weight of slide k at (x, t); k must slide. The result is bound before
+  // the arena scope in which the Newton iteration of the weights allocates.
   V weight(int k, const State& x, const Time& t) {
     const std::vector<int> S = sliding_switches();
     V out(0.0);
@@ -307,11 +308,11 @@ struct sliding_core {
   }
 };
 
-// The pair (right-hand side, Jacobian) the steppers take, sliding where
-// switches slide. A dense Jacobian is that of the slide,
-// sum_c w_c J_c + sum_k df/da_k grad a_k', exact, since the reverse mode and
-// the Rosenbrock stages read it; a sparse one keeps the combination with the
-// largest weight, enough for the Newton iteration.
+// The pair (right-hand side, Jacobian) for the steppers, sliding where switches
+// slide. A dense Jacobian is that of the slide,
+// sum_c w_c J_c + sum_k df/da_k grad a_k', and exact, as required by the
+// reverse mode and the Rosenbrock stages; a sparse one uses the combination
+// with the largest weight, which suffices for the Newton iteration.
 template<class System, class State, class Time>
 struct sliding_system {
   using core_type = sliding_core<System, State, Time>;
@@ -325,13 +326,15 @@ struct sliding_system {
         c->rhs(x, dxdt, t);
         return;
       }
-      // the temporaries of the mix go with the scope, dxdt is bound before it
+      // the temporaries of the mix are released with the scope, dxdt is bound
+      // before it
       ad_traits::arm_outputs(dxdt, dxdt, x, x);
       dual_arena::scope scope;
       c->slide(S, x, dxdt, t);
     }
 
-    // J v + df/dt of the field as it stands, sliding where switches slide.
+    // J v + df/dt of the field at the current modes, sliding where switches
+    // slide.
     void ydd(const State& x, const State& v, const Time& t, State& out) const {
       const std::vector<int> S = sliding_switches();
       if (S.empty()) {
@@ -444,7 +447,7 @@ struct sliding_system {
     on = rate_sign(scalar_value(first.c->rate(k, true, x, t, terms)), terms);
   }
 
-  // Whether the slides as they stand have a mix at (x, t), weights in [0, 1].
+  // Whether the current slides have a mix at (x, t) with weights in [0, 1].
   bool mixable(const State& x, const Time& t) const {
     const std::vector<int> S = sliding_switches();
     if (S.empty()) return true;
@@ -488,9 +491,10 @@ make_sliding_system(const System& system, const std::vector<RootEvent<State, Tim
         return on ? a - V(1.0) : V(0.0) - a;
       };
       ex.func = g;
-      // The exit time moves with the parameters, which the second order takes
+      // The exit time depends on the parameters, which enters the second order
       // through a saltation: the derivatives of g are those of the weight, in
-      // the model's scalar type so they have their own sensitivities.
+      // the scalar type of the model, so that they have sensitivities of their
+      // own.
       ex.dg_dx = [cp, k, on](const State& x, const Time& t, State& out) {
         V gt(0.0);
         cp->weight_grad(k, x, t, out, gt);
@@ -504,7 +508,7 @@ make_sliding_system(const System& system, const std::vector<RootEvent<State, Tim
         return on ? gt : V(0.0) - gt;
       };
       // f is continuous where a slide ends, so the curvature of the exit time
-      // enters the transport across it only scaled by the jump of f, zero.
+      // enters the transport only scaled by the jump of f, which is zero.
       ex.g_dot_dot = [](const State&, const Time&) { return 0.0; };
       ex.state_index = -1;
       ex.value_func = nullptr;

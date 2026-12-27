@@ -192,13 +192,12 @@ inline double cvhub_max_ratio(
 //  https://dmodverse.github.io/cppDE/articles/methods-stepping.html.
 // =========================================================================================
 
-constexpr double HLB_FACTOR = 100.0;
 constexpr double HUB_FACTOR = 0.1;
 
-// The smallest first step, in ticks of the time variable: a step of about one
-// tick either rounds away in t + h, at a late start and a tight atol, or
-// leaves the stage times of the method unresolved, and the stepper fails on
-// it. Four ticks of max(|t0|, |t_final|, 1) keep t + h exact to a quarter.
+// The smallest first step, in ticks (eps) of the time variable: a step of about
+// one tick either vanishes in t + h, at a late start and a tight atol, or does
+// not resolve the stage times of the method, and the stepper fails. Four ticks
+// of max(|t0|, |t_final|, 1) keep t + h exact to a quarter.
 constexpr double H_TICKS = 4.0;
 
 inline double min_first_step(double t0, double t_final)
@@ -207,8 +206,8 @@ inline double min_first_step(double t0, double t_final)
          std::max({std::abs(t0), std::abs(t_final), 1.0});
 }
 
-// The first step of a single-step method (HNW II.4), from y'' = J f + df/dt
-// at the start, which the system's generated ydd() gives exactly.
+// The first step of a single-step method (HNW II.4), from y'' = J f + df/dt at
+// the start, computed exactly by the generated ydd() of the system.
 template<class Value, class System>
 inline double estimate_initial_dt(
     System      system,
@@ -245,9 +244,9 @@ inline double estimate_initial_dt(
 
   // --- 4. HNW phase-2 h1 formula ---
   //
-  // ||y''|| stands in for ||y^(p+1)||, which is exact only at p = 1, so the
-  // formula is that of p = 1 whatever the method; a single-step method ramps
-  // up within a few steps.
+  // The norm ||y''|| replaces ||y^(p+1)||, which is exact only at p = 1, so the
+  // formula for p = 1 is used for every method; a single-step method increases
+  // the step within a few steps.
   double h1;
   double max_d = std::max(d1, d2);
   if (max_d <= 1e-15) {
@@ -258,9 +257,10 @@ inline double estimate_initial_dt(
 
   // --- 5. Hub cap on the relative Euler change ---
   //
-  // That scale is max(|y_i|, |f_i|*h0), not |y_i|: a component starting at zero
-  // with a non-zero rate would otherwise collapse the denominator onto atol and
-  // cap h far below what the integrator can take. State only, no AD components.
+  // The scale of the change is max(|y_i|, |f_i|*h0), not |y_i|: for a component
+  // starting at zero with a non-zero rate the denominator would otherwise
+  // reduce to atol and limit h far below the attainable step. State only, no AD
+  // components.
   double hub_inv = 0.0;
   for (std::size_t i = 0; i < n; ++i) {
     double yi = std::abs(scalar_value(x0[i]));
@@ -284,8 +284,8 @@ inline double estimate_initial_dt(
   // --- 6. hlb floor ---
   //
   // h is not clamped up to the CVODES seed HLB*eps*max(|t0|,|t_final|). That
-  // quantity only seeds cvHin's refinement, whose result can be far smaller,
-  // and on an AD-extended system it has to be. Only t0 + h > t0 is enforced.
+  // quantity only seeds the refinement of cvHin, whose result can be far
+  // smaller, as an AD-extended system requires. Only t0 + h > t0 is enforced.
 
   // --- 7. Combine ---
   double h = std::min({100.0 * h0, h1, hub});
@@ -303,12 +303,12 @@ inline double estimate_initial_dt(
 // =========================================================================================
 //  cppde_hin: port of CVODES cvHin (sundials/src/cvodes/cvodes.c).
 //
-//  Used by the multistep methods: the bounds of CVODES's first step, with y''
-//  from the system's generated ydd() instead of cvHin's secant, so the
-//  refinement ends in one round. See "The first step" of
+//  Used by the multistep methods: the bounds of the first step of CVODES, with
+//  y'' from the generated ydd() of the system instead of the secant of cvHin,
+//  so the refinement ends in one round. See "The first step" of
 //  https://dmodverse.github.io/cppDE/articles/methods-stepping.html. The WRMS
-//  norm sweeps AD components unless sens_err_con is off, which makes the first
-//  step value-only too.
+//  norm includes AD components unless sens_err_con is off, which makes the
+//  first step depend on values only.
 // =========================================================================================
 
 template<class Value, class System>
@@ -351,19 +351,20 @@ inline double cppde_hin(
   double hub     = HUB_F * tdist;
   if (hub * hub_inv > 1.0) hub = 1.0 / hub_inv;
 
-  // --- 3. Bounds that cross: their geometric mean, as cvHin takes it ---
+  // --- 3. Crossed bounds: their geometric mean, as in cvHin ---
   //
-  // A huge rate relative to atol, as a sensitivity starting at zero shows
-  // under a tight tolerance, puts hub far below hlb. cvHin then takes
-  // sqrt(hlb*hub), not hub, which can lie below a tick of t at a late start.
+  // A rate that is large relative to atol, such as that of a sensitivity
+  // starting at zero under a tight tolerance, puts hub far below hlb. cvHin
+  // then uses sqrt(hlb*hub), not hub, which can lie below a tick of t at a late
+  // start.
   if (hub < hlb) {
     return sign * std::max(std::sqrt(hlb * hub), min_first_step(t0_s, t_final));
   }
 
   // --- 4. The refinement from the geometric-mean seed ---
   //
-  // cvHin refines a secant estimate of y'' over trial steps. With y'' exact at
-  // the start the iteration ends after one round at what follows.
+  // cvHin refines a secant estimate of y'' over trial steps. With the exact y''
+  // at the start the iteration ends after one round, with the result below.
   const double hg = std::sqrt(hlb * hub);
   std::vector<Value> ydd(n);
   system.ydd(x0, f0, t0, ydd);
@@ -379,9 +380,9 @@ inline double cppde_hin(
   return sign * h0;
 }
 
-// The step a restart takes where no end of the interval is in view: the one
-// the curvature of the solution allows, half of sqrt(2 / ||y''||) as the first
-// step takes it, infinite where y'' is zero.
+// The step of a restart without a known end of the interval, derived from the
+// curvature of the solution: half of sqrt(2 / ||y''||), as for the first step,
+// infinite if y'' is zero.
 template<class Value, class System>
 inline double curvature_step(
     System      system,

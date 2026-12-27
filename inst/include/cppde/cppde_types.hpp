@@ -4,7 +4,7 @@
  dense_matrix<T>   = flat column-major array with (i,j) access
  csc_matrix<T>     = compressed sparse column (Ap, Ai, Ax)
 
- Dense LU loops for small systems (cppde_small_la.hpp), LAPACK above.
+ Dense LU uses loops for small systems (cppde_small_la.hpp) and LAPACK for larger ones.
  Sparse LU uses KLU from the system SuiteSparse.
 
  Copyright (C) 2026 Simon Beyer
@@ -36,8 +36,8 @@ using vector_t = std::vector<T>;
 // ============================================================================
 //  dense_matrix<T>: column-major flat array
 //
-//  Layout: element (row, col) lives at data[col * n_rows + row].
-//  This matches Fortran/LAPACK column-major convention.
+//  Layout: element (row, col) is stored at data[col * n_rows + row].
+//  This is the column-major convention of Fortran and LAPACK.
 // ============================================================================
 
 template<class T>

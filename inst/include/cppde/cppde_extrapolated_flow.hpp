@@ -3,13 +3,13 @@
  * @brief The flow between two grid points and the adjoint, by extrapolated
  *        linearly implicit Euler.
  *
- * The checked sweep of a multistep model takes the flow over each interval of
- * the forward grid from the state stored at the interval start. Here that flow is the
- * extrapolation of linearly implicit Euler chains,
+ * The checked sweep of a multistep model uses the flow over each interval of
+ * the forward grid from the state stored at the interval start. The flow is
+ * computed by extrapolation of linearly implicit Euler chains,
  *
  *   (I/h_j - J) D_k = f(x_k, t_k),   x_{k+1} = x_k + D_k,   h_j = H / n_j,
  *
- * on one matrix J for every chain and every substep, as SEULEX takes it
+ * with one matrix J for every chain and every substep, as in SEULEX
  * [Hairer, Wanner II, IV.9]. A chain is a W-method: it is consistent for any
  * J, so the error has an expansion in h_j and the Aitken-Neville tableau over
  * n_j = 1, 2, 3, ... raises the order by one per column. A chain costs one
@@ -17,22 +17,22 @@
  *
  * J is the Jacobian at the start of the interval or of a later interval of the
  * same length, at most max_jacobian_age intervals back, so the factorization
- * of each chain serves a run of equal intervals. J is a constant of the map:
- * the extrapolated state is a fixed linear combination of the chains' end
- * states, so the adjoint is the same combination of the chains' adjoints, and
- * the tableau is built on those directly: the cotangent of the start state
- * and the interval's share of the gradient. Two neighboring entries of the
- * tableau give the error estimate the local test of CVODES' backward problem
- * reads. An interval the last column does not pass is halved.
+ * of each chain is reused over a run of equal intervals. J is a constant of the
+ * map: the extrapolated state is a fixed linear combination of the chains' end
+ * states, so the adjoint is the same combination of the chains' adjoints. The
+ * tableau is therefore built directly on the cotangent of the start state and
+ * the interval's share of the gradient. Two neighboring entries of the tableau
+ * yield the error estimate for the local test of CVODES' backward problem. An
+ * interval that fails the test in the last column is halved.
  *
  * Several seed columns share the chains and the factorizations: the tableau
  * holds the adjoint of every column, and an interval passes when every column
  * passes.
  *
  * The tableau also extrapolates the chains' end states, so the accepted column
- * gives the map the adjoint differentiates. Its defects against the computed
- * trajectory, weighted by the cotangents, are the first-order change of the
- * seeded functional, correction().
+ * defines the map the adjoint differentiates. The defects of this map against the
+ * computed trajectory, weighted by the cotangents, are the first-order change of
+ * the seeded functional, correction().
  *
  * Copyright (C) 2026 Simon Beyer
  */
@@ -57,7 +57,7 @@ public:
   using T = double;
   static constexpr int max_columns = 8;
   static constexpr int max_depth = 10;
-  /// Intervals one Jacobian serves before the next is taken.
+  /// Number of intervals that use one Jacobian before a new one is evaluated.
   static constexpr int max_jacobian_age = 10;
 
   /// The local error test of CVODES' backward problem: lambda to rtol, atol,
@@ -79,8 +79,8 @@ public:
   /// The value correction of seed column s since begin_flow(): the cotangents
   /// times the defects of the accepted maps against the computed trajectory.
   double correction(std::size_t s = 0) const { return m_corr[s]; }
-  /// The pieces since begin_flow() that met neither test at the finest
-  /// halving, counted per seed column.
+  /// The number of pieces since begin_flow() that failed the adjoint or the state
+  /// test at the finest halving, counted per seed column.
   std::size_t refine_failures() const { return m_ref_fail; }
 
   /// The interval [t0, t0 + dt] from `x0`, `dt` of either sign, for every seed
@@ -103,8 +103,8 @@ public:
     // Distance from t0 in the direction of integration.
     const double len = std::abs(dt);
     auto along = [&](double t) { return dt > 0 ? t - t0 : t0 - t; };
-    // The interval is cut at the observations inside it: each cut is a point
-    // a seed lands on.
+    // The interval is cut at the observations inside it, so that every seed
+    // acts at a cut.
     m_cut.assign(1, t0);
     for (std::size_t c = 0; c < S; ++c)
       for (const auto& o : *obs[c]) {
@@ -118,7 +118,7 @@ public:
                 m_cut.end());
     m_cut.push_back(t1);
     const std::size_t K = m_cut.size() - 1;
-    // The cut an observation lands on.
+    // The cut at which an observation is seeded.
     auto cut_of = [&](double t) -> std::size_t {
       const double s = along(t);
       if (s <= eps) return 0;
@@ -133,13 +133,13 @@ public:
           if (cut_of(o.t) == p)
             for (std::size_t i = 0; i < n; ++i) lam[c][i] += o.w[i];
     };
-    // The start states of the pieces, forward under the state's own test.
+    // The start states of the pieces, from the forward flow under the error test of the state.
     m_starts.resize(K);
     m_starts[0] = x0;
     for (std::size_t p = 1; p < K; ++p)
       forward(sys, m_starts[p - 1], m_cut[p - 1], m_cut[p], m_starts[p], 0);
-    // The state at the interval end the pieces are compared with: the run's
-    // own, or, without it, the value observed there.
+    // The state at the interval end the pieces are compared with: that of the
+    // run or, without it, the value observed there.
     const double* s_end = xh_end;
     for (std::size_t c = 0; c < S; ++c)
       for (const auto& o : *obs[c])
@@ -147,7 +147,7 @@ public:
     auto state_at = [&](std::size_t q) -> const T* {
       return q == K ? s_end : m_starts[q].data();
     };
-    // An observation the run read at cut q, against the value the pieces put there.
+    // An observation the run evaluated at cut q, against the value of the pieces there.
     for (std::size_t c = 0; c < S; ++c)
       for (const auto& o : *obs[c]) {
         const T* sq = state_at(cut_of(o.t));
@@ -185,9 +185,9 @@ public:
   }
 
 private:
-  // The Jacobian for an interval of length H from (x, t): the one in use while
-  // H stays and it is younger than max_jacobian_age, else, or on `fresh`, a new
-  // one at (x, t). Returns whether it is new.
+  // The Jacobian for an interval of length H from (x, t): the current one while
+  // H is unchanged and it is younger than max_jacobian_age; otherwise, or on
+  // `fresh`, a new one at (x, t). Returns whether it is new.
   bool linearize(const std::vector<T>& x, double t, double H, bool fresh) {
     if (!fresh && m_jac_valid && H == m_jac_H && m_jac_age < max_jacobian_age) {
       ++m_jac_age;
@@ -350,15 +350,15 @@ private:
     // A Jacobian kept from another interval is replaced before the interval is halved.
     if (!ok && kept) { linearize(x, a, H, true); columns(); }
     if (!ok && can_split) {
-      // Halved: the right half first, from the midpoint the state's own test
-      // reaches, then the left half on the cotangent it hands down.
+      // Halved: the right half first, from the midpoint of the forward flow under
+      // the state test, then the left half on the cotangent returned by the right.
       const double mid = a + 0.5 * H;
       std::vector<T> xm, xe_left;
       std::vector<std::vector<T>> lam_mid(S);
       forward(sys, x, a, mid, xm, depth + 1);
       int sub = backward(sys, adj, xm, mid, b, lam_out, lam_mid, depth + 1, xe);
       sub += backward(sys, adj, x, a, mid, lam_mid, lam_in, depth + 1, xe_left);
-      // The right half was linearized at xm, the left half ends elsewhere.
+      // The right half starts at xm, the left half ends at a different state.
       for (std::size_t c = 0; c < S; ++c)
         for (std::size_t i = 0; i < n; ++i) m_corr[c] += lam_mid[c][i] * (xe_left[i] - xm[i]);
       return sub;
@@ -379,7 +379,7 @@ private:
     return used;
   }
 
-  // The flow's end state over [a, b] from `x`, under the state's own test.
+  // The end state of the flow over [a, b] from `x`, under the error test of the state.
   template<class System>
   void forward(System& sys, const std::vector<T>& x, double a, double b,
                std::vector<T>& out, int depth)

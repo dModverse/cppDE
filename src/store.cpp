@@ -1,6 +1,7 @@
 /*
  Early release of the checkpoints of a reverse solve, which R would free only at a garbage
- collection: the model's finalizer sits in the protected slot of the store and runs at once.
+ collection: the finalizer of the model is stored in the protected slot of the store and is
+ run immediately.
 
  Copyright (C) 2026 Simon Beyer
  */

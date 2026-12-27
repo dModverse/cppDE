@@ -14,10 +14,10 @@ do.call(knitr::read_chunk, list("helpers.R"))
 ```{r style, include = FALSE}
 ```
 
-Discontinuities of the decay chain: resets of a state at a time or at a root, switches of the
-right-hand side, a terminating root, and input data. The sensitivities take every jump, also where
-a parameter moves the time of the jump. Mechanism and transport of the sensitivities:
-[Events, switches and saltation](methods-events.html).
+The chapter covers discontinuities of the decay chain: resets of a state at a time or at a root,
+switches of the right-hand side, a terminating root, and input data. The sensitivities account for
+every jump, including jumps whose time depends on a parameter. The mechanism and the transport of the
+sensitivities are described in [Events, switches and saltation](methods-events.html).
 
 ```{r library}
 library(cppDE)
@@ -36,9 +36,9 @@ library(ggplot2)
 | `value` | the value, a number or an expression of states, parameters and `time` |
 | `method` | `"replace"` (default), `"add"` or `"multiply"` |
 
-Each row has exactly one of `time` and `root`, the other `NA`. Below, a dose of $A$ at `t_e`, a
-loss of $B$ by the factor `f` at `t_e + delay`, and a refill of $A$ by `dose` whenever $A$ falls
-to `Amin`.
+Each row specifies exactly one of `time` and `root`, the other is `NA`. The example comprises a dose of
+$A$ at `t_e`, a reduction of $B$ by the factor `f` at `t_e + delay`, and a refill of $A$ by `dose`
+whenever $A$ decreases to `Amin`.
 
 ```{r events-model}
 eqns  <- c(A = "-k1*A", B = "k1*A - k2*B")
@@ -55,9 +55,9 @@ halved <- cppODE(eqns, events = data.frame(var = "B", time = "t_e", value = "B/2
                  modelname = "g2_halved", compile = FALSE)
 ```
 
-`rootfunc`, a vector of expressions, ends the solve at the first zero crossing of any of them.
+`rootfunc`, a vector of expressions, terminates the solve at the first zero crossing of any of them.
 A switch is a comparison on a state or on `time` in the right-hand side, also inside
-`piecewise()`, `ifelse()`, `Heaviside()` or `sign()`. `forcings` names input data.
+`piecewise()`, `ifelse()`, `Heaviside()` or `sign()`. `forcings` declares the names of input data.
 
 ```{r other-models}
 stopped <- cppODE(eqns, rootfunc = "B - Bmax", modelname = "g2_stopped", compile = FALSE)
@@ -74,17 +74,18 @@ attr(dosed, "parameters")
 ## Events
 
 The symbols of the event columns are parameters of the model. `maxroot` of
-[`solveODE()`](../reference/solveODE.html) caps the firings per root event (default 1), `roottol`
-is the tolerance of the root location.
+[`solveODE()`](../reference/solveODE.html) limits the number of firings per root event (default 1),
+and `roottol` is the tolerance of the root location.
 
-```{r events, fig.height = 4.2}
+```{r events, fig.width = 6, fig.height = 3, out.width = "75%"}
 pE   <- c(parms, t_e = 2, dose = 1, delay = 3, f = 0.5, Amin = 0.3)
 outE <- solveODE(dosed, times, pE, maxroot = 3)
 
 ggplot(longFormat(outE, sens = FALSE), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y") +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 A time event inside the output window adds the event time to the output, with the state after the
@@ -96,38 +97,39 @@ before <- which(diff(outE$time) < 1e-12)
 cbind(time = outE$time, outE$variable)[sort(c(before, before + 1)), ]
 ```
 
-The sensitivities in the event parameters include the shift of the event times:
+The sensitivities with respect to the event parameters include the shift of the event times:
 
 ```{r event-sens}
 outE$tangent[nrow(outE$variable), , c("t_e", "delay", "dose", "f", "Amin")]
 ```
 
-A `value` may read the states: `"B/2"` with `"replace"` halves $B$.
+A `value` can depend on the states: `"B/2"` with `"replace"` halves $B$.
 
 ```{r replace}
 outH <- solveODE(halved, times, c(parms, t_e = 2))
 outH$variable[outH$time == 2, ]
 ```
 
-A time event at the first output time applies before the solve starts; one before the first or at
-or after the last output time is ignored.
+A time event at the first output time is applied before the integration starts. Time events before the
+first or at or after the last output time are ignored.
 
 ## Terminating root
 
-The solve ends at the first zero of a `rootfunc` expression, here when $B$ reaches `Bmax`.
+The solve terminates at the first zero of a `rootfunc` expression, here when $B$ reaches `Bmax`.
 
 ```{r rootfunc}
 outR <- solveODE(stopped, times, c(parms, Bmax = 0.4))
 tail(cbind(time = outR$time, outR$variable), 2)
 ```
 
-`rootfunc = "equilibrate"` ends at a steady state instead ([chapter 5](guide-steady-states.html)).
+`rootfunc = "equilibrate"` terminates at a steady state instead ([chapter 5](guide-steady-states.html)).
 
 ## Switches
 
 The solver locates every switch of the right-hand side as a root and continues on the other
-branch, so a short pulse is not stepped over. A switch adds no output row and does not count
-towards `maxroot`. The sensitivities in `t1` and `t2` come from the jump of the right-hand side.
+branch, so that short pulses are not missed. A switch adds no output row and does not count
+towards `maxroot`. The sensitivities with respect to `t1` and `t2` result from the jump of the
+right-hand side.
 
 ```{r pulse, fig.height = 4.2}
 outP <- solveODE(pulse, times, c(A = 0, B = 0, k1 = 0.5, k2 = 0.2, u = 1, t1 = 1, t2 = 1.5))
@@ -135,32 +137,34 @@ outP <- solveODE(pulse, times, c(A = 0, B = 0, k1 = 0.5, k2 = 0.2, u = 1, t1 = 1
 ggplot(longFormat(outP, "B"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y", ncol = 4) +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
-Where both branches point onto the switching surface, the solution slides along it
-([sliding](methods-events.html#sliding)). Above `xc` the state decays, below it grows towards
-`p/k`; it reaches `xc` and stays, and depends on `xc` alone from then on. $\partial x/\partial p$
-is zero throughout and left out.
+If the vector fields of both branches point towards the switching surface, the solution slides along it
+([sliding](methods-events.html#sliding)). Above `xc` the state decays, below it the state increases
+towards `p/k`. After reaching `xc`, the state remains there and depends on `xc` alone.
+$\partial x/\partial p$ is identically zero and omitted from the figure.
 
-```{r slide, fig.height = 3}
+```{r slide, fig.height = 2.4}
 outS <- solveODE(slide, times, c(x = 2, k = 1, p = 3, xc = 1))
 
 ggplot(subset(longFormat(outS), panel != "∂x/∂p"), aes(time, value)) +
   geom_line() +
   facet_wrap(~panel, scales = "free_y", ncol = 4) +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
-`floor()`, `round()`, `abs()`, `max()` and the other kinks and steps take parameters and forcings
-only: on a state or on the time they are an error, since no root locates them. Write such a step
-with comparisons, see [expressions](../reference/expressions.html).
+`floor()`, `round()`, `abs()`, `max()` and the other functions with kinks or steps accept parameters and
+forcings only. Applied to a state or to the time they raise an error, since no root locates the kink or
+step. Such a step has to be formulated with comparisons, see [expressions](../reference/expressions.html).
 
 ## Forcings
 
-A forcing is input data, given to `solveODE()` as a named list of data frames with columns `time`
-and `value`. The model sees the monotone cubic Hermite interpolant of the points, constant outside
-them; [`forcingValues()`](../reference/forcingValues.html) evaluates it the same way.
+A forcing is input data, passed to `solveODE()` as a named list of data frames with columns `time`
+and `value`. The model uses the monotone cubic Hermite interpolant of the points, which is constant
+outside their range; [`forcingValues()`](../reference/forcingValues.html) evaluates the same interpolant.
 
 ```{r forcings, fig.height = 3}
 tu   <- seq(0, 10, by = 0.5)
@@ -173,7 +177,8 @@ ggplot(rbind(input, longFormat(outF, sens = FALSE)), aes(time, value)) +
   geom_line() +
   geom_point(data = transform(u$u, panel = "u"), size = 1) +
   facet_wrap(~panel, scales = "free_y") +
-  scale_x_continuous(n.breaks = 3)
+  scale_x_continuous(n.breaks = 3) +
+  theme(aspect.ratio = 1)
 ```
 
 A forcing is data, not a parameter, and has no sensitivity.

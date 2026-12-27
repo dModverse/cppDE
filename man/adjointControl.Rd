@@ -9,7 +9,7 @@ adjointControl(refine = FALSE, gradtol = NULL, trace = FALSE)
 \arguments{
 \item{refine}{Logical, default \code{FALSE}. Check each step of the sweep against
 \code{reltol} and \code{abstol}, and with \code{gradtol} the contribution of the step to the
-gradient as well; a step that fails is swept again in substeps. The solve
+gradient as well; a step that fails the test is repeated in substeps. The solve
 then also returns \verb{$correction}, see \code{\link[=solveODE]{solveODE()}}.}
 
 \item{gradtol}{Positive number, the absolute tolerance on the gradient.
@@ -23,17 +23,17 @@ gradient quadrature in the backward problem's error test.}
 A list of class \code{cppDEadjointControl}.
 
 A solve with \code{trace} returns \verb{$adjoint}, of class \code{cppDEadjoint}: \code{time}
-and \code{h}, the start and length of each step the sweep ran on; \code{lambda},
+and \code{h}, the start and length of each step of the sweep; \code{lambda},
 \verb{[n_steps, n_states, n_seed]}, the adjoint state at each step's start;
 \code{eta}, \verb{[n_steps, n_seed]}, lambda times each step's local error estimate,
 \code{NA} for \code{bdf} and \code{adams} under \code{refine}. Under \code{refine} also \code{substeps},
-the substeps each step was swept in, and \code{failures}, the steps over all seed
-columns that failed the test at the largest substep count.
+the number of substeps per step, and \code{failures}, the number of steps over all
+seed columns that failed the test at the largest substep count.
 }
 \description{
 Options for the backward sweep of a model compiled with
-\code{derivMode = "reverse"}: check the sweep against the tolerances and report
-the grid it ran on. Handed to \code{\link[=solveODE]{solveODE()}}, \code{\link[=solveODEBatch]{solveODEBatch()}},
+\code{derivMode = "reverse"}: verification of the sweep against the tolerances and
+output of the grid used. Passed to \code{\link[=solveODE]{solveODE()}}, \code{\link[=solveODEBatch]{solveODEBatch()}},
 \code{\link[=prepareBatch]{prepareBatch()}} and \code{\link[=solveBatch]{solveBatch()}} as \code{adjoint}.
 }
 \details{

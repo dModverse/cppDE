@@ -72,7 +72,7 @@ struct has_reset_after_event<S, Time,
                                 std::declval<Time>()))>
 > : std::true_type {};
 
-// A dense stepper that can move past a jump of the right-hand side in t
+// Detects a dense stepper that can move past a jump of the right-hand side in t
 // without a step, see multistepper_dense_output::bridge().
 template<class S, class State, class Time, class = void>
 struct has_bridge : std::false_type {};
@@ -83,7 +83,8 @@ struct has_bridge<S, State, Time,
                       std::declval<const State&>(), std::declval<Time>()))>
 > : std::true_type {};
 
-// A dense stepper whose next step can be shortened to end at a given time.
+// Detects a dense stepper whose next step can be shortened to end at a given
+// time.
 template<class S, class Time, class = void>
 struct has_limit_step : std::false_type {};
 
@@ -117,20 +118,20 @@ inline void reset_stepper_unified(S& st, State& x, Time t, Time& dt) {
 struct no_dt_estimator {};
 
 // ============================================================================
-// What one intervention between two steps did.
+// Record of one intervention between two steps.
 //
-// Which events fire and when is a control decision, so the reverse mode reads
-// it off this note rather than deciding again; what the jump did to the state
-// is arithmetic and gets replayed. t_before is where the state entering the
-// jump was read, which is the localized root time for a root event and the
-// output time for a fixed one.
+// Which events fire and when is a control decision, which the reverse mode
+// takes from this note and does not recompute; the effect of the jump on the
+// state is arithmetic and is replayed. t_before is the time of the state
+// entering the jump, the localized root time for a root event and the output
+// time for a fixed one.
 // ============================================================================
 
 template<class State>
 struct event_note {
   double t          = 0.0;
   double t_before   = 0.0;
-  bool   root       = false;   // root-triggered, so the saltation batch applies
+  bool   root       = false;   // root-triggered, treated by the saltation batch
   bool   restart    = false;   // the stepper was reinitialized on the far side
   // A restart after the stepper stalled, see advance(): past a jump of the
   // right-hand side in t, or in place. The state follows f(t_before, x_before)
@@ -140,11 +141,11 @@ struct event_note {
   const State* x_before = nullptr;
   const State* x_after  = nullptr;
   const std::vector<TriggeredEvent>* triggered = nullptr;
-  // Root conditions a fixed jump switched on, in the order they were applied on
-  // the event surface. Non-null only where a model has both kinds.
+  // Root conditions switched on by a fixed jump, in the order of application on
+  // the event surface. Non-null only for a model with both kinds.
   const std::vector<size_t>* switched = nullptr;
   // The modes of the state switches on both sides of the jump. Null for a model
-  // without switches and for a crossing, which leaves them alone.
+  // without switches and for a crossing, which does not change them.
   const std::vector<signed char>* modes_before = nullptr;
   const std::vector<signed char>* modes_after  = nullptr;
 };
@@ -178,12 +179,12 @@ public:
  void set_termination(TerminationFunc f) { m_termination = std::move(f); }
 
  // Called after every accepted step of the dense loop, where the reverse mode
- // drops a checkpoint; it reads the stepper itself. The controlled loop is
- // not hooked, so the reverse mode needs dense output.
+ // stores a checkpoint. The controlled loop has no such hook, so the reverse
+ // mode requires dense output.
  void set_step_observer(StepObserver f) { m_step_obs = std::move(f); }
 
- // Called at every jump the dense loop applies, with the state on both sides of
- // it. Unset, the state is not even copied.
+ // Called at every jump the dense loop applies, with the state on both sides.
+ // The state is copied only if an observer is set.
  void set_event_observer(EventObserver f) { m_event_obs = std::move(f); }
 
  cppde::profiler& get_profiler() const {
@@ -220,8 +221,8 @@ private:
  }
 
  // A switch leaving the surface shows no sign change; it counts as left once
- // |g| exceeds the root's residual and rounding. Two such flips in a row mean
- // the solution slides along the surface.
+ // |g| exceeds the residual and the rounding error of the root. Two such flips
+ // in a row mean that the solution slides along the surface.
  void leave_surface(size_t i, double g, const State& x_lo, const Time& t_lo,
                     std::vector<TriggeredEvent>& triggered) {
    const auto& e = m_root[i];
@@ -236,14 +237,14 @@ private:
    triggered.push_back({i, on ? 1e-300 : -1e-300, g});
  }
 
- // What a root reads on the surface at (x, t): the residual there plus the
- // rounding of the terms of g, |g_x| |x| + |g_t| |t| a few doubles deep.
+ // The magnitude of a root function on the surface at (x, t): the residual plus
+ // the rounding error of the terms of g, |g_x| |x| + |g_t| |t| times a few eps.
  double surface_noise(const RootEvent<State, Time>& e, const State& x, const Time& t) {
    return std::abs(scalar_value(e.func(x, t))) +
           16.0 * std::numeric_limits<double>::epsilon() * root_terms(e, x, t);
  }
 
- // The sizes of the terms of g at (x, t), |g_x| |x| + |g_t| |t|.
+ // The sum of the sizes of the terms of g at (x, t), |g_x| |x| + |g_t| |t|.
  double root_terms(const RootEvent<State, Time>& e, const State& x, const Time& t) {
    double m = 0.0;
    if (e.dg_dx) {
@@ -256,9 +257,9 @@ private:
    return m;
  }
 
- // A mode read afresh after a jump, except on the switch surface: there the jump left
- // the root where it was, and the crossing that put it there, or leave_surface
- // after the restart, decides the mode.
+ // Re-evaluates a mode after a jump, except on the switch surface: there the jump
+ // left the root unchanged, and the mode is determined by the preceding crossing or
+ // by leave_surface after the restart.
  void reread_mode(size_t i, const State& xs, const Time& ts) {
    const auto& e = m_root[i];
    const double t = scalar_value(ts);
@@ -322,9 +323,10 @@ private:
    return has_terminal;
  }
 
- // Events triggered together share one dt* and one roundtrip, except
- // switches alone: two that coincide at the nominal parameters move apart with
- // them, so each takes a separate saltation, in the order triggered.
+ // Events triggered together share one dt* and one roundtrip, except when all
+ // of them are switches: switches that coincide at the nominal parameters
+ // separate under a parameter change, so each gets a separate saltation, in the
+ // order triggered.
  void saltate_switches_apart(State& x_root, const State& x_before, const Time& t_root,
                              const std::vector<TriggeredEvent>& triggered) {
    std::vector<TriggeredEvent> apart;
@@ -355,8 +357,8 @@ private:
                                    at_surface);
  }
 
- // The roots that just fired sit on their surface, and so does the switch a
- // slide just left: zero, so the crossing is not seen a second time.
+ // Sets the roots that just fired, and the switch whose slide just ended, to
+ // zero on their surface, so that the crossing is not detected a second time.
  void mark_on_surface(std::vector<double>& last_val,
                       const std::vector<TriggeredEvent>& triggered) const {
    for (const auto& te : triggered) {
@@ -374,7 +376,7 @@ private:
        "branches that keeps the solution on all their surfaces");
  }
 
- // Switch k slides where both branches move onto the surface at (x, t).
+ // Switch k slides if both branches move onto the surface at (x, t).
  void enter_slide(int k, const State& x, const Time& t) {
    if constexpr (is_sliding_system<System>::value) {
      int off = 0, on = 0;
@@ -387,7 +389,7 @@ private:
    }
  }
 
- // Where the integration starts or restarts: the switches on their surface.
+ // Applied at the start and at every restart, to the switches on their surface.
  void enter_slides_on_surface(const State& x, const Time& t) {
    if (!m_has_modes) return;
    for (size_t i = 0; i < m_root.size(); ++i) {
@@ -399,7 +401,7 @@ private:
  }
 
  // The modes after a crossing: a triggered switch takes the side the root
- // crossed to, and a reset among the events reads every other mode afresh.
+ // crossed to, and a reset among the events re-evaluates every other mode.
  void switch_after_roots(const std::vector<TriggeredEvent>& triggered,
                          const State& xs, const Time& ts) {
    if (!m_has_modes) return;
@@ -424,8 +426,8 @@ private:
    }
  }
 
- // Whether a crossing writes a row before and after it: only a state event
- // does. A switch writes none, a terminal root only the closing row.
+ // Whether a crossing writes a row before and after it: true only for a state
+ // event. A switch writes none, a terminal root only the closing row.
  bool observes(const std::vector<TriggeredEvent>& triggered) const {
    for (const auto& te : triggered)
      if (m_root[te.index].mode < 0 && m_root[te.index].slide_exit < 0 &&
@@ -437,16 +439,17 @@ private:
    if (m_has_modes && m_event_obs) out = switch_mode_snapshot();
  }
 
- // The note's view of the two snapshots, none for a model without switches.
+ // Sets the pointers of the note to the two snapshots; none for a model without
+ // switches.
  void attach_modes(event_note<State>& e) const {
    if (!m_has_modes) return;
    e.modes_before = &m_modes_before;
    e.modes_after = &m_modes_after;
  }
 
- // An event puts the state on a different trajectory, so the step size is
- // re-estimated from the post-event state the way the solve estimated the
- // first. A multistep method also loses the history at this point.
+ // An event moves the state to a different trajectory, so the step size is
+ // re-estimated from the post-event state by the estimate used for the first
+ // step. A multistep method also discards the history at this point.
  void recalibrate_dt(State& x, Time t, Time& dt) {
    if constexpr (!std::is_same_v<DtEstimator, no_dt_estimator>) {
      dt = m_dt_estimator(x, t);
@@ -472,8 +475,8 @@ private:
      m_st.controlled_stepper().stepper().initialize(x, t, f0, dt);
      m_st.controlled_stepper().reset_after_event(dt);
    } else if constexpr (has_controlled_stepper_method<Stepper>::value) {
-     // The controller's memory, and a stage a first-same-as-last method
-     // recycles, belong to the trajectory before the restart.
+     // The controller state and the recycled stage of a first-same-as-last
+     // method belong to the trajectory before the restart.
      using Ctl = std::decay_t<decltype(m_st.controlled_stepper())>;
      if constexpr (has_reset_after_event<Ctl, Time>::value)
        m_st.controlled_stepper().reset_after_event(dt);
@@ -516,13 +519,13 @@ private:
      last_state[j] = x_at_start;
      last_time[j] = t_start;
    }
-   // The step restarts on the surface of the events that just fired. Their
-   // round-off residual there has a sign, and keeping it would let the
-   // crossing that was just handled be detected a second time.
+   // The step restarts on the surface of the events that just fired. The sign
+   // of the round-off residual there would cause a second detection of the same
+   // crossing.
    mark_on_surface(last_val, triggered);
  }
 
- // Whether t is the last output time to within a tick of t.
+ // Whether t is the last output time up to a rounding error of t.
  bool at_final_time(const Time& t) const {
    const double tf = m_t_final;
    return m_dir * (tf - scalar_value(t)) <=
@@ -534,8 +537,8 @@ private:
      cv[i] = scalar_value(m_root[i].func(x, t));
  }
 
- // The reset alone, without the transport. Used to read the state a jump ends
- // on, which decides which root conditions it switches.
+ // The reset alone, without the transport. It yields the state after the jump,
+ // which determines the root conditions that switch.
  bool apply_fixed_events_plain(State& x, const Time& t) {
    const double tt = scalar_value(t);
    bool any = false;
@@ -547,9 +550,9 @@ private:
    return any;
  }
 
- // Fixed events at t, plus the root events their jump switches on. A jump is
- // not a crossing, so every condition is read on both sides of it and fires on
- // a change of sign, one per sweep. Terminal conditions are left out.
+ // Fixed events at t and the root events switched on by their jump. A jump is
+ // not a crossing, so every condition is evaluated on both sides and fires on a
+ // change of sign, one per sweep. Terminal conditions are excluded.
  bool apply_fixed_events(State& x, const Time& t,
                          std::vector<size_t>& fired, size_t max_trigger)
  {
@@ -557,8 +560,8 @@ private:
    if (m_root.empty())
      return apply_fixed_events_at_time(x, t, m_fixed, m_sys);
 
-   // Called at every output time, so nothing is read or copied until a reset
-   // actually sits here.
+   // Called at every output time, so nothing is evaluated or copied unless a
+   // reset is due at t.
    const double tt = scalar_value(t);
    bool here = false;
    for (const auto& e : m_fixed)
@@ -568,7 +571,7 @@ private:
    std::vector<double> before(m_root.size());
    eval_root_funcs(before, x, t);
 
-   // Which conditions switch is a property of the scalar states, and the
+   // Which conditions switch depends on the scalar states only, and the
    // transported jump has the same scalar part as the plain one.
    State probe = x;
    apply_fixed_events_plain(probe, t);
@@ -590,8 +593,8 @@ private:
      apply_event_action(probe, probe, t, m_root[pick]);
    }
 
-   // The jump can move the state across a switch, so the modes are read off
-   // the state it ends on, before f is read on the far side.
+   // The jump can move the state across a switch, so the modes are evaluated at
+   // the state after the jump, before f is evaluated on the far side.
    auto at_surface = [&](State& xs, const auto& ts) {
      const Time t_surface(ts);
      for (size_t i : order) apply_event_action(xs, xs, t_surface, m_root[i]);
@@ -688,9 +691,9 @@ public:
            recalibrate_dt(x, t, dt);
            reset_stepper_unified(m_st, x, t, dt);
 
-           // As in the dense loop: every root read where the step restarts, and
-           // those that just fired on their surface, so a root of the same step
-           // that crosses later is still found.
+           // As in the dense loop: every root is evaluated where the step
+           // restarts, and those that just fired are set to zero, so a root of
+           // the same step that crosses later is still detected.
            for (size_t j = 0; j < m_root.size(); ++j) {
              last_val[j] = scalar_value(m_root[j].func(x, t));
              last_state[j] = x; last_time[j] = t;
@@ -706,7 +709,7 @@ public:
        }
      }
 
-     // A crossing can leave t a few doubles past the output time.
+     // A crossing can move t a few doubles past the output time.
      if (scalar_value(t) < t_target_s) t = t_target;
      if (apply_fixed_events(x, t_target, fired, max_trigger)) {
        obs(x, t_target);
@@ -753,8 +756,8 @@ public:
        snapshot_modes(m_modes_after);
        recalibrate_dt(x, *it, dt);
        m_st.initialize(x, *it, dt);
-       // No restart note: the trajectory's own start is initialized below, and
-       // the reverse mode reads that from the first checkpoint.
+       // No restart note: the start of the trajectory is initialized below, and
+       // the reverse mode takes it from the first checkpoint.
        event_note<State> e;
        e.t = e.t_before = scalar_value(*it);
        e.x_before = &x_pre; e.x_after = &x;
@@ -884,8 +887,9 @@ public:
          if (rows && std::abs(scalar_value(t_eval) - scalar_value(t_root)) >= 1e-14)
            obs(x_root, t_root);
          x = x_root;
-         // An event at the last output time leaves no room for a restarted step:
-         // the remaining outputs read the state the event ends on.
+         // An event at the last output time leaves no interval for a restarted
+         // step: the remaining outputs are evaluated at the state after the
+         // event.
          if (at_final_time(t_root)) {
            for (; it != end; ++it) {
              apply_fixed_events(x, *it, fired, max_trigger);
@@ -941,11 +945,11 @@ public:
 
 private:
  // --------------------------------------------------------------------------
- // One accepted step of the dense stepper. A stepper that stalls at a jump of
- // the right-hand side in t is bridged over it; the bridge is no step, leaves
- // no checkpoint, and the stepper restarts past it before the next step. A
- // stall with no jump ahead restarts the stepper where it stands: the history
- // may still hold the right-hand side from before a jump a step went across.
+ // One accepted step of the dense stepper. A stall at a jump of the right-hand
+ // side in t is bridged; the bridge is not a step and stores no checkpoint, and
+ // the stepper restarts past it before the next step. A stall without a jump
+ // ahead restarts the stepper in place: the history may still contain the
+ // right-hand side from before a jump that a step has crossed.
  // --------------------------------------------------------------------------
  template<class Checker>
  void advance(size_t& steps, Checker& checker) {
@@ -960,7 +964,7 @@ private:
      } catch (const step_size_stall& e) {
        if (bridge_time_jump(e.failed_step())) break;
        const double t0 = scalar_value(m_st.current_time());
-       // Once per point of time, so a stall of another kind still stops.
+       // Once per point of time, so a stall with another cause still aborts.
        if (t0 == m_restarted_at) throw;
        m_restarted_at = t0;
        const State x0 = m_st.current_state();
@@ -971,8 +975,8 @@ private:
    checker.set_last_order(get_stepper_order(m_st));
  }
 
- // The state the stepper stalled on is held fixed and f(., x) searched for a
- // jump within the step that failed. False where there is no such jump.
+ // Searches f(., x) for a jump within the failed step, with x fixed at the
+ // state where the stepper stalled. False if there is no such jump.
  bool bridge_time_jump(double h) {
    if constexpr (has_bridge<Stepper, State, Time>::value) {
      const double t0 = scalar_value(m_st.current_time());
@@ -989,8 +993,7 @@ private:
    }
  }
 
- // The next step ends within the step-size bound of a refined run where one is
- // set.
+ // Limits the next step to the step-size bound of a refined run, if one is set.
  void limit_to_cap() {
    if constexpr (has_limit_step<Stepper, Time>::value) {
      const double t0 = scalar_value(m_st.current_time());
@@ -1001,8 +1004,8 @@ private:
    }
  }
 
- // The state follows f0 from (t0, x0) to t1, where the next advance restarts
- // the stepper.
+ // Extends the state linearly with slope f0 from (t0, x0) to t1, where the next
+ // advance restarts the stepper.
  void bridge_to(const State& x0, const State& f0, double t0, double t1) {
    if constexpr (has_bridge<Stepper, State, Time>::value) {
      m_bridge_x0 = x0;
@@ -1017,9 +1020,10 @@ private:
  }
 
  // The first double in (t0, t0 + h] from which on f(., x0) differs from f0 by
- // more than a step of size h can absorb, NaN if there is none. The difference
- // is measured as the error test measures it, and a jump has to sit between
- // two adjacent doubles, which a continuous f never shows at this h.
+ // more than the error test tolerates for a step of size h, NaN if there is
+ // none. The difference is measured in the norm of the error test. A jump has
+ // to occur between two adjacent doubles, which a continuous f does not show at
+ // this h.
  double locate_time_jump(const State& x0, const State& f0, double t0, double h) {
    const double nan = std::numeric_limits<double>::quiet_NaN();
    const size_t n = x0.size();
@@ -1060,8 +1064,8 @@ private:
    return jump(hi, f_lo) > 0.5 ? hi : nan;
  }
 
- // Restarts the stepper on the current state, noted for the reverse mode as a
- // crossing that began at (t_before, x_before).
+ // Restarts the stepper at the current state and records the restart for the
+ // reverse mode as a crossing that began at (t_before, x_before).
  void restart_crossing(double t_before, const State& x_before) {
    State x = m_st.current_state();
    const Time t = m_st.current_time();
@@ -1077,17 +1081,18 @@ private:
    }
  }
 
- // How closely a root is localized. A switch is not an event the caller times,
- // and the switch time enters the state through the jump of f, so it gets the bracket
- // of a few doubles whatever root_tol says.
+ // Localization tolerance of a root. The switch time is not specified by the caller
+ // and enters the state through the jump of f, so a switch is localized to a few
+ // doubles independently of root_tol.
  double root_tol_for(size_t idx, double tol, double t) const {
    if (m_root[idx].mode < 0) return tol;
    return std::min(tol, 1e-13 * std::max(1.0, std::abs(t)));
  }
 
- // The roots of `triggered` localized on the dense output, each from where the
- // bracket opens. Those at the earliest of them, within the root tolerance,
- // stay; a later one crosses after the restart and is found again there.
+ // Localizes the roots of `triggered` on the dense output, each from the lower
+ // end of the bracket. Those at the earliest root, within the root tolerance,
+ // are retained; a later one crosses after the restart and is detected again
+ // there.
  void localize_cluster_dense(std::vector<TriggeredEvent>& triggered,
                              const std::vector<Time>& lo_time, Time t_hi,
                              double tol, State& x_root, Time& t_root) {
@@ -1106,8 +1111,8 @@ private:
    keep_cluster(triggered, at, best, tol);
  }
 
- // The same for the controlled loop, which localizes by stepping again from
- // the lower end of each bracket; x and t end on the earliest root.
+ // The same for the controlled loop, which localizes by repeating the step from
+ // the lower end of each bracket; x and t end at the earliest root.
  template<class Checker>
  void localize_cluster_controlled(std::vector<TriggeredEvent>& triggered,
                                   const std::vector<State>& lo_state,
@@ -1141,7 +1146,7 @@ private:
    triggered.swap(kept);
  }
 
- // The switch roots read afresh at (x, t), where the loop restarts.
+ // Re-evaluates the switch roots at (x, t), where the loop restarts.
  void read_mode_roots(std::vector<double>& last_val, const State& x, const Time& t) {
    for (size_t i = 0; i < m_root.size(); ++i)
      if (m_root[i].mode >= 0) last_val[i] = scalar_value(m_root[i].func(x, t));
@@ -1167,8 +1172,8 @@ private:
        dt_tmp = sd;
      }
      double g_mid = scalar_value(m_root[idx].func(x_mid, t_mid));
-     // An exact zero is the root itself. Moving the lower end onto it and
-     // continuing would step past it and lose the bracket.
+     // An exact zero is the root. Moving the lower end onto it and continuing
+     // would step past it and lose the bracket.
      if (g_mid == 0.0) { x_lo = x_mid; t_lo = t_mid; break; }
      if ((g_lo < 0.0) != (g_mid < 0.0)) { x_hi = x_mid; t_hi = t_mid; g_hi = g_mid; }
      else { x_lo = x_mid; t_lo = t_mid; g_lo = g_mid; }
@@ -1189,8 +1194,8 @@ private:
      Time t_mid = t_lo + Time(alpha * dti);
      State x_mid(x_root.size()); m_st.calc_state(t_mid, x_mid);
      double g_mid = scalar_value(m_root[idx].func(x_mid, t_mid));
-     // An exact zero is the root itself. Moving the lower end onto it and
-     // continuing would step past it and lose the bracket.
+     // An exact zero is the root. Moving the lower end onto it and continuing
+     // would step past it and lose the bracket.
      if (g_mid == 0.0) { t_lo = t_mid; break; }
      if ((g_lo < 0.0) != (g_mid < 0.0)) { t_hi = t_mid; g_hi = g_mid; }
      else { t_lo = t_mid; g_lo = g_mid; x_root = x_mid; t_root = t_mid; }
@@ -1205,7 +1210,8 @@ private:
  TerminationFunc m_termination;
  StepObserver m_step_obs;
  EventObserver m_event_obs;
- // What the last fixed jump switched on, read by the event note.
+ // Root conditions switched on by the last fixed jump, referenced by the event
+ // note.
  std::vector<size_t> m_switched;
  // Whether any root is a state switch, and the modes around the last jump.
  bool m_has_modes = false;
@@ -1215,13 +1221,14 @@ private:
  std::vector<bool> m_off_surface;
  std::vector<double> m_switch_t;   // when each switch last flipped
 
- // A bridge over a jump in t whose restart is still due, and where it began.
+ // A bridge over a jump in t whose restart is pending, and the start of the
+ // bridge.
  bool   m_bridge_pending = false;
  double m_bridge_t0 = 0.0;
  State  m_bridge_x0;
  // The direction of integration of the running loop, +1 or -1.
  double m_dir = 1.0;
- // Where a stall without a jump ahead last restarted the stepper.
+ // Time of the last restart after a stall without a jump ahead.
  double m_restarted_at = std::numeric_limits<double>::quiet_NaN();
 
  void note_step() { if (m_step_obs) m_step_obs(); }

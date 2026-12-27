@@ -98,16 +98,16 @@ public:
     m_has_numeric = false;
   }
 
-  // Below this reciprocal pivot growth a reused pivot order is not worth
-  // trusting. eps^(2/3) is the threshold SUNDIALS uses for the same decision.
+  // Below this reciprocal pivot growth a reused pivot order is rejected.
+  // eps^(2/3) is the threshold SUNDIALS uses for the same decision.
   static double rgrowth_floor() {
     static const double f =
       std::pow(std::numeric_limits<double>::epsilon(), 2.0 / 3.0);
     return f;
   }
 
-  // Floating-point work of one refactorization over that of one pair of
-  // triangular solves, read off the factors the last full factorization built.
+  // Floating-point work of one refactorization relative to one pair of
+  // triangular solves, computed from the factors of the last full factorization.
   // Zero before the first one.
   double refactor_solve_ratio()
   {
@@ -162,7 +162,7 @@ public:
       if (ok) {
         klu_rgrowth(const_cast<int*>(Ap), const_cast<int*>(Ai),
                     const_cast<double*>(Ax), m_symbolic, m_numeric, &m_common);
-        // Written so a NaN falls through to the full factorization.
+        // Written so that a NaN leads to the full factorization.
         if (!(m_common.rgrowth > rgrowth_floor())) ok = 0;
       }
       if (!ok) {
@@ -195,8 +195,8 @@ public:
   { solve(b.data()); }
 
   // ------------------------------------------------------------------
-  //  Solve against the transpose: b <- W^-T b. KLU factorizes once and
-  //  serves both directions, which is what the reverse mode needs.
+  //  Solve against the transpose: b <- W^-T b. One KLU factorization
+  //  serves both directions, as the reverse mode requires.
   // ------------------------------------------------------------------
   void solve_transposed(double* b) const
   {

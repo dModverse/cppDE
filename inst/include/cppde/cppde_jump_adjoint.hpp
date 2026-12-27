@@ -1,7 +1,7 @@
 /**
  * @file cppde_jump_adjoint.hpp
  * @brief The adjoint across the jumps between two steps: root and fixed events,
- * switches, restarts after a stall, and the observations that sit on them.
+ * switches, restarts after a stall, and the observations at the jumps.
  *
  * Copyright (C) 2026 Simon Beyer
  */
@@ -33,9 +33,9 @@ inline void zero_armed(std::vector<T>& v, std::size_t n) {
   for (std::size_t i = 0; i < n; ++i) cppde::ad_traits::arm_tangents(v[i]);
 }
 
-/// What a trajectory needs to take a jump apart: the right-hand side, the
+/// The terms required for the adjoint of a jump: the right-hand side, the
 /// model's derivatives of the event expressions, and the events themselves.
-/// A model without any passes `no_jumps`, and the boundary compiles out.
+/// A model without events passes `no_jumps`, and the boundary is compiled out.
 struct no_jumps { static constexpr bool active = false; };
 
 template<class System, class EvAdj, class FixedEvents, class RootEvents>
@@ -52,10 +52,10 @@ jump_terms<System, EvAdj, FixedEvents, RootEvents>
 make_jump_terms(System& s, const EvAdj& e, const FixedEvents& f,
                 const RootEvents& r) { return {s, e, f, r}; }
 
-/// The restart, transposed. initialize() builds the whole Nordsieck history out
-/// of one state, zn[0] = x and zn[1] = h f(x, t) with the rest zero, so the
-/// history's cotangent collapses onto that state and nothing is left above it.
-/// The trajectory start and every event boundary apply the same map.
+/// The restart, transposed. initialize() builds the whole Nordsieck history from
+/// one state, zn[0] = x and zn[1] = h f(x, t) with the rest zero, so the cotangent
+/// of the history collapses onto that state. The trajectory start and every event
+/// boundary apply the same map.
 template<class AdjTerms, class T>
 void collapse_restart(const std::vector<T>& w_carry, std::size_t n,
                       const std::vector<T>& x0, double t0, double h0,
@@ -91,7 +91,7 @@ struct jump_workspace {
 ///     Replace   z[k] = h(y, t)
 ///     Add       z[k] = y[k] + h(y, t)
 ///     Multiply  z[k] = y[k] * h(y, t)
-/// `w_time` takes what the reset contributes to the event time's cotangent.
+/// `w_time` accumulates the contribution of the reset to the event time's cotangent.
 template<class GradX, class GradP, class GradT, class T>
 void reset_transpose(int k, cppde::detail::EventMethod method, const T& h,
                      int idx,
@@ -109,19 +109,19 @@ void reset_transpose(int k, cppde::detail::EventMethod method, const T& h,
     case EventMethod::Add:      break;
     case EventMethod::Multiply: w_y[k] += wk * (h - T(1.0)); c = y[k]; break;
   }
-  // A zero cotangent contributes nothing, and asking is not free of the
-  // scalar type: under tangents the value alone does not say so.
+  // No early exit for a zero cotangent: under tangents a zero value does not
+  // imply zero derivatives.
   zero_armed(g, n);
   dh_dx(idx, y, t, g);
   for (std::size_t i = 0; i < n; ++i) w_y[i] += wk * c * g[i];
   dh_dp_axpy(idx, y, t, wk * c, w_theta);
-  // A reset that reads the clock moves with the event time, so dh/dt belongs
-  // on the scalar the shift is scaled by.
+  // A reset that depends explicitly on time moves with the event time, so dh/dt
+  // contributes to the scalar that scales the shift.
   dh_dt_axpy(idx, y, t, wk * c, &w_time);
 }
 
-/// A batch of root events, which share one surface and one dt*. f reads the
-/// modes `mb` on the near side of the surface and `ma` on the far side.
+/// A batch of root events, which share one surface and one dt*. f is evaluated
+/// under the modes `mb` on the near side of the surface and `ma` on the far side.
 template<class System, class RootEvents, class EvAdj, class AdjTerms, class T>
 void apply_root_jump_adjoint(const std::vector<T>& x_before,
                              const std::vector<T>& x_after,
@@ -139,8 +139,8 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
   zero_armed(ws.fb, n);
   sys.first(x_before, ws.fb, t);
 
-  // Which event dt* came from, picked the way the forward run picks it: the
-  // first triggered, non-terminal one whose gradients are there.
+  // The event that defines dt*, selected as in the forward run: the first
+  // triggered, non-terminal one with gradients.
   std::size_t src = triggered.size();
   T g_dot = T(0.0);
   for (std::size_t j = 0; j < triggered.size(); ++j) {
@@ -160,10 +160,10 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
   const T t_ad = T(t);
 
   // The shift, s = -(g - value(g)) / g_dot: zero in value, dt*/dv in the
-  // tangent. It reads off the stored state because the localization is
+  // tangent. It is evaluated on the stored state: the localization is
   // tangent-blind, so that state holds dx/dv at a fixed time and g contracts
-  // it to the event time's. Zero without gradients, which collapses everything
-  // below to the bare reset transpose.
+  // it to that of the event time. Without gradients the shift is zero, and the
+  // code below reduces to the bare reset transpose.
   T s = T(0.0);
   if (shifted) {
     const T gv = root_events[triggered[src].index].func(x_before, t_ad);
@@ -185,10 +185,10 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
                   &wfa, &wfk, &wfb, &wfe, &wxb, &wv, &wa})
     zero_armed(*v, n);
 
-  // The forward sandwich, rebuilt as saltation_root_analytical_batch builds it.
+  // The forward sandwich, rebuilt as in saltation_root_analytical_batch.
   // The transpose below reverses that straight-line program assignment by
   // assignment: pruning on the value of s would drop an s^2 factor, which
-  // leaves the gradient and stays in the Hessian.
+  // vanishes in the gradient and remains in the Hessian.
   for (std::size_t i = 0; i < n; ++i) xe[i] = x_before[i] + ws.fb[i] * s;
   sys.first(xe, fe, t_s);
   for (std::size_t i = 0; i < n; ++i)
@@ -230,7 +230,7 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
   adj.dfdp_t_vec_axpy(xa, wfa, t, T(1.0), w_theta);
   w_s += adj.dfdt_dot(xa, wfa, t_s);
 
-  //  x_a = R(x_*), every reset reading the surface state the forward reset
+  //  x_a = R(x_*), every reset evaluated on the surface state as in the forward run
   for (std::size_t i = 0; i < n; ++i) w_in[i] = wa[i];
   for (std::size_t j = triggered.size(); j-- > 0;) {
     const std::size_t idx = triggered[j].index;
@@ -261,7 +261,7 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
     w_s   += T(0.5) * (ws.fb[i] + fe[i]) * w_in[i];
   }
 
-  //  f_e = f(x_e, t_s), the same pair the other way
+  //  f_e = f(x_e, t_s), as for f_a with the opposite sign of s
   adj.jac_t_vec(xe, wfe, t, wv);
   adj.dfdp_t_vec_axpy(xe, wfe, t, T(1.0), w_theta);
   w_s += adj.dfdt_dot(xe, wfe, t_s);
@@ -276,8 +276,8 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
 
   if (!shifted) return;
 
-  // Where the shift comes from: s = -(grad g . dx + dg/dp . dp) / g_dot, and
-  // the forward run corrects it, so ds/ds_lin is 1 + 2 c2 s, one in value and
+  // The origin of the shift: s = -(grad g . dx + dg/dp . dp) / g_dot. The
+  // forward run corrects it, so ds/ds_lin is 1 + 2 c2 s, one in value and
   // a tangent in the second order.
   const std::size_t idx = triggered[src].index;
   const double c2 = cppde::detail::root_ift_curvature(
@@ -288,21 +288,21 @@ void apply_root_jump_adjoint(const std::vector<T>& x_before,
   for (std::size_t i = 0; i < n; ++i) w_in[i] += c * ws.g[i];
   eadj.root_dg_dp_axpy(static_cast<int>(idx), x_before, t, c, w_theta);
 
-  // g_dot reads the state too, so the quotient has a second half:
+  // g_dot depends on the state too, so the quotient has a second term:
   //
   //   ds/dx = -grad g / g_dot - (s / g_dot) grad g_dot,
   //
-  // which contains g, zero in value: absent from the gradient and full
-  // strength in the Hessian. The model differentiates g_dot whole, because
-  // J' grad g alone holds only for a g linear in x and blind to the clock.
+  // which contains g, zero in value: absent from the gradient and at full
+  // strength in the Hessian. The model differentiates g_dot as a whole, because
+  // J' grad g alone holds only for a g linear in x and without explicit time dependence.
   const T cs = c * s;
   zero_armed(wv, n);
   eadj.root_gdot_dx(static_cast<int>(idx), x_before, t, wv);
   for (std::size_t i = 0; i < n; ++i) w_in[i] += cs * wv[i];
   eadj.root_gdot_dp_axpy(static_cast<int>(idx), x_before, t, cs, w_theta);
 
-  //  f_b = f(x_b, t). grad g_dot already includes the route through f_b that
-  //  the shift takes, so only the two Heun legs feed this one.
+  //  f_b = f(x_b, t). grad g_dot already includes the dependence of the shift
+  //  on f_b, so only the two Heun legs contribute here.
   adj.jac_t_vec(x_before, wfb, t, wv);
   for (std::size_t i = 0; i < n; ++i) w_in[i] += wv[i];
   adj.dfdp_t_vec_axpy(x_before, wfb, t, T(1.0), w_theta);
@@ -341,15 +341,15 @@ void apply_fixed_jump_adjoint(const std::vector<T>& x_before,
                               const std::vector<signed char>& ma = {})
 {
   using cppde::detail::use_switch_modes;
-  // Which of them fire here, and which is last: the same test the engine makes.
+  // The events that fire here, and the last of them, by the test of the event engine.
   std::vector<int> fired;
   for (std::size_t j = 0; j < fixed_events.size(); ++j)
     if (std::abs(ad_traits::scalar_value(fixed_events[j].time) - t) < 1e-14)
       fired.push_back(static_cast<int>(j));
 
-  // The path the forward took, which the store does not keep: one whole
+  // The path of the forward run, which the store does not hold: one whole
   // sandwich per event, the switched resets on the surface of the last. A bare
-  // reset agrees in value and misses dx_after/dt* = f_before - f_after.
+  // reset agrees in value but omits dx_after/dt* = f_before - f_after.
   const std::size_t nf = fired.size();
   std::vector<T> tmp;
   zero_armed(tmp, n);
@@ -380,9 +380,9 @@ void apply_fixed_jump_adjoint(const std::vector<T>& x_before,
     }
   }
 
-  // Backwards through the same chain: the root path's sandwich with the event
-  // time's residual tau in place of the shift. Products of two factors that
-  // vanish in value are dropped.
+  // Backwards through the same chain: the sandwich of the root path with the
+  // residual tau of the event time in place of the shift. Products of two factors
+  // that vanish in value are dropped.
   std::vector<T> w(w_out, w_out + n);
   std::vector<T> f1, f2, g1, g2, xe, xk, jv;
   zero_armed(f1, n); zero_armed(f2, n);
@@ -396,8 +396,8 @@ void apply_fixed_jump_adjoint(const std::vector<T>& x_before,
     const std::vector<T>& y = ws.path[j];
     const T tau = evt.time - T(ad_traits::scalar_value(evt.time));
 
-    // The half that reaches the surface, replayed so the resets are
-    // transposed where the forward applied them.
+    // The half that reaches the surface, recomputed so that the resets are
+    // transposed at the states where the forward run applied them.
     use_switch_modes(mb);
     sys.first(y, f1, t);
     for (std::size_t i = 0; i < n; ++i) xe[i] = y[i] + f1[i] * tau;
@@ -435,7 +435,7 @@ void apply_fixed_jump_adjoint(const std::vector<T>& x_before,
     w_s += adj.dfdt_dot(xa, ws.wy, evt.time);
     for (std::size_t i = 0; i < n; ++i) w[i] -= tau * jv[i];
 
-    // The resets on that surface, switched ones first because they came last.
+    // The resets on that surface, the switched ones first because they were applied last.
     for (std::size_t q = n_res; q-- > 1;) {
       const auto& re = root_events[switched[q - 1]];
       const std::vector<T>& yy = ws.micro[q];
@@ -474,7 +474,7 @@ void apply_fixed_jump_adjoint(const std::vector<T>& x_before,
       w.swap(ws.wy);
     }
 
-    // Entering it: x_* = x_b + (f1 + f2) tau / 2, the same pair the other way.
+    // Entering it: x_* = x_b + (f1 + f2) tau / 2, as above with the opposite sign of tau.
     use_switch_modes(mb);
     for (std::size_t i = 0; i < n; ++i) ws.wy[i] = w[i];
     adj.jac_t_vec(y, ws.wy, t, jv);
@@ -486,27 +486,27 @@ void apply_fixed_jump_adjoint(const std::vector<T>& x_before,
     w_s += adj.dfdt_dot(xe, ws.wy, evt.time);
     for (std::size_t i = 0; i < n; ++i) w[i] += tau * jv[i];
 
-    // kappa scales the event time's derivative, which reads the parameters.
+    // kappa scales the derivative of the event time, which depends on the parameters.
     eadj.fixed_dtime_dp_axpy(fired[j], w_s, w_theta);
   }
 
   for (std::size_t i = 0; i < n; ++i) w_in[i] = w[i];
 }
 
-/// One seed inside a step: the time, the row of seeds, and the value the run
-/// had there, nullptr where the store holds none.
+/// One seed inside a step: the time, the row of seeds, and the value of the run
+/// there, nullptr where the store holds none.
 template<class T>
 struct obs_ref { double t; const T* w; const double* xh = nullptr; };
 
-/// The most substeps a checked step is swept in, the most pieces for the
+/// The maximum number of substeps of a checked step, and of pieces for the
 /// extrapolated flow.
 constexpr int default_max_sub = 1024;
 /// From this many substeps on, a halving that does not shrink the difference
 /// ends the refinement.
 constexpr int stall_substeps = 32;
 
-/// The cotangent on the state entering a jump that was read off the dense
-/// output of the step below it, waiting for that step's sweep.
+/// The cotangent on the state entering a jump that was evaluated by the dense
+/// output of the earlier step, held until the sweep of that step.
 template<class T>
 struct jump_handover {
   std::vector<T> w;
@@ -514,8 +514,8 @@ struct jump_handover {
   double t = 0.0;
   bool armed = false;
 
-  /// Hands `w_before` on to the step below, or onto the initial state `w_x`
-  /// when the jump is at the run's own start.
+  /// Passes `w_before` to the earlier step, or adds it to the initial state `w_x`
+  /// when the jump is at the start of the run.
   template<class Event>
   void take(const Event& e, const std::vector<T>& w_before, std::vector<T>& w_x) {
     if (e.after_step > 0) {
@@ -529,9 +529,9 @@ struct jump_handover {
   }
 };
 
-/// The seeds step `k` holds into `out`: the handover a jump left, then the
-/// observations inside it. One a jump produced is a value and is seeded at the
-/// boundary instead. Returns whether anything observes inside the step.
+/// Collects the seeds of step `k` in `out`: the handover of a jump, then the
+/// observations inside the step. An observation of a post-jump value is seeded at
+/// the boundary instead. Returns whether an observation lies inside the step.
 template<class Store, class T>
 bool step_seeds(const Store& store, std::size_t k, const T* seeds, std::size_t n,
                 std::size_t& next_obs, jump_handover<T>& h, std::vector<obs_ref<T>>& out)
@@ -553,7 +553,7 @@ bool step_seeds(const Store& store, std::size_t k, const T* seeds, std::size_t n
 }
 
 /// The observations before the first step, which are the initial state itself,
-/// except the value a jump at the start produced, which that jump seeded.
+/// except the post-jump value of a jump at the start, which that jump seeded.
 template<class Store, class T>
 void seed_initial_state(const Store& store, std::size_t next_obs, const T* seeds,
                         std::size_t n, std::vector<T>& w_x)
@@ -566,9 +566,9 @@ void seed_initial_state(const Store& store, std::size_t next_obs, const T* seeds
   }
 }
 
-/// Switches triggered together, and nothing else, each took their own sandwich
-/// in the forward run, in the order triggered; their transposes run backwards.
-/// A switch moves no state, so every sandwich starts from the stored state.
+/// Switches triggered together, without other events, each had a separate sandwich
+/// in the forward run, in the order triggered; the transposes run backwards.
+/// A switch does not change the state, so every sandwich starts from the stored state.
 template<class System, class RootEvents, class EvAdj, class AdjTerms, class T>
 void apply_root_jumps_adjoint(const std::vector<T>& x_before,
                               const std::vector<T>& x_after,
@@ -611,8 +611,8 @@ void apply_root_jumps_adjoint(const std::vector<T>& x_before,
 }
 
 /// The adjoint of the intervention `ei`: `w_after`, the cotangent on the state
-/// it produced, gets the observations of that value and goes through the jump
-/// into `w_before` on the state entering it, the share of theta into `wp`.
+/// it produced, receives the observations of that value and is passed through the
+/// jump into `w_before` on the state entering it, the share of theta into `wp`.
 template<class Store, class AdjTerms, class Jumps, class T>
 void event_adjoint(const Store& store, std::size_t ei, const T* seeds, std::size_t n,
                    const AdjTerms& adj, const Jumps& jumps, std::vector<T>& w_after,
@@ -639,11 +639,10 @@ void event_adjoint(const Store& store, std::size_t ei, const T* seeds, std::size
 }
 
 // ---------------------------------------------------------------------------
-//  A run that took no step, which is a run over a single time. Every
-//  observation there is the initial state itself, or the value a jump at that
-//  time produced, which reaches the initial state and the parameters through
-//  that jump's adjoint. The flow in between has length zero and is the
-//  identity.
+//  A run without a step, that is over a single time. Every observation there is
+//  the initial state itself, or the value a jump at that time produced, which
+//  reaches the initial state and the parameters through the adjoint of that
+//  jump. The flow in between has length zero and is the identity.
 // ---------------------------------------------------------------------------
 template<class Store, class AdjTerms, class Jumps, class T>
 void sweep_without_steps(const Store& store, std::size_t n, const T* seeds,

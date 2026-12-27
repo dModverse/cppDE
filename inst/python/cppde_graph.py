@@ -41,7 +41,6 @@ F_STATE, F_PARAM, F_INIT, F_TIME, F_FORCING, F_FRATE, F_VEC, F_LINROW, \
     F_TABLE, F_LOOPVAR, F_MODE, F_FRATE2 = (1 << k for k in range(12))
 
 BOOL_OPS = frozenset((BOOL, CMP, AND, OR, NOT))
-CMP_OPS = ("<", "<=", ">", ">=", "==", "!=")
 
 # Nested sums up to this many terms are merged into the enclosing sum.
 FLAT_LIMIT = 8
@@ -59,7 +58,7 @@ def as_number(v):
     """`v` as Fraction if rational or a float with a small power-of-two
     denominator, else as float.
 
-    Equal numbers share a node whatever their type, so a float equal to a
+    Equal numbers share a node regardless of type, so a float equal to a
     Fraction is stored as that Fraction.
     """
     t = type(v)
@@ -164,12 +163,6 @@ NUMERIC_FUNCS = {
     "erfc": math.erfc, "gamma": math.gamma, "loggamma": math.lgamma,
     "atan2": math.atan2, "min": min, "max": max, "_prod": lambda x: x,
 }
-
-# Functions with a built-in derivative rule.
-ELEMENTARY = frozenset((
-    "exp", "log", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh",
-    "tanh", "asinh", "acosh", "atanh", "abs", "sign", "floor", "ceiling",
-    "Heaviside", "delta", "min", "max"))
 
 
 class GraphError(ValueError):
@@ -1016,7 +1009,7 @@ def _minmax(name):
 
 
 def _round(g, a):
-    """Half to even, as R rounds; x - floor(x) is exact."""
+    """Rounding half to even, as in R; x - floor(x) is exact."""
     x = _one(a, 'round')
     f = g.call('floor', x)
     d = g.sub(x, f)
@@ -1069,7 +1062,7 @@ def _not(g, a):
 
 def _piecewise_flat(g, a):
     """piecewise(v1, c1, ..., otherwise) as nested selects. Without an
-    otherwise branch SymPy decides whether the conditions are exhaustive."""
+    otherwise branch SymPy determines whether the conditions are exhaustive."""
     if len(a) % 2 == 0:
         raise Fallback()
     out = a[-1]
@@ -1126,7 +1119,7 @@ _KEYWORDS = frozenset(("and", "or", "not", "in", "is", "if", "else", "lambda"))
 
 def _flat_sums(src):
     """`src` with long +/- chains as _SUM_CALL(+(t1), -(t2), ...), a flat
-    call that Parser._walk reads as the same sum."""
+    call that Parser._walk interprets as the same sum."""
     # frames: [items of the current segment, finished text, closing bracket]
     stack = [[[], [], None]]
     pos = 0
@@ -1370,7 +1363,7 @@ class Parser:
 
     def _term(self, n, sign):
         """(coefficient, node) of one operand of a sum; a literal times a
-        symbol is read without building the product."""
+        symbol is evaluated without building the product."""
         if type(n) is ast.BinOp and type(n.op) is ast.Mult:
             a, b = n.left, n.right
             if type(a) is ast.Name:

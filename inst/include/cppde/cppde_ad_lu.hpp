@@ -5,8 +5,8 @@
  small_la::max_n unknowns and by LAPACK dgetrf/dgetrs above.
  Nested AD types (dual<dual<T>>) are handled by recursive IFT peeling.
 
- The derivative layer goes out as one batched solve (nrhs = n_derivs), and
- the IFT matvec reads each W entry once.
+ The derivative layer is solved as one batch (nrhs = n_derivs), and the IFT
+ matvec reads each W entry once.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -66,10 +66,10 @@ public:
     factor();
   }
 
-  // Factorize by MOVING the data out of the source matrix (zero-copy).
+  // Factorize by moving the data out of the source matrix (zero-copy).
   // The source matrix is left in a valid but unspecified state.
-  // Use when the caller no longer needs the original W (e.g. m_W_temp
-  // which gets rebuilt from scratch on every factorize_W call).
+  // For callers that no longer need the original W (e.g. m_W_temp, which is
+  // rebuilt on every factorize_W call).
   void factorize_move(dense_matrix<Scalar>& W)
   {
     const int n = W.rows();
@@ -90,8 +90,8 @@ public:
     solve_rhs('N', B.data(), nrhs);
   }
 
-  // Solve in-place against the transpose: b <- W^-T b. The reverse mode's
-  // implicit-function step, where the same factorization serves both directions.
+  // Solve in-place against the transpose: b <- W^-T b. The reverse mode uses it
+  // for the implicit-function step, on the same factorization as the forward solve.
   void solve_transposed(std::vector<Scalar>& b) const
   { solve_rhs('T', b.data(), 1); }
 
@@ -129,7 +129,7 @@ private:
     //    direction j: W_val * dx_j  = db_j - dW_j * x_val, reusing the factors
     //
     //  The scalar matrix, the stored AD matrix and the solve buffers persist
-    //  across calls, and the derivative layer goes out as one batched solve.
+    //  across calls, and the derivative layer is solved as one batch.
     // ============================================================================
 
 // Generic AD specialization for cppde::dual<Inner>.
@@ -434,10 +434,9 @@ private:
     //  element-wise pass over m_W_stored.
     // ================================================================
 
-  // The same correction with dW transposed, for a transposed solve. Stated
-  // apart rather than behind a flag: the stacked dW block transposes inside
-  // each direction's own square, which is a different BLAS call and not a
-  // different argument to the same one.
+  // The same correction with dW transposed, for a transposed solve. A separate
+  // function rather than a flag: the stacked dW block is transposed within the
+  // square block of each direction, which requires a different BLAS call.
   void ift_matvec_transposed(int n, unsigned n_derivs) const
   {
     if (m_frozen) return;

@@ -2,7 +2,7 @@
 % Please edit documentation in R/tools.R
 \name{codegenAvailable}
 \alias{codegenAvailable}
-\title{Can Code Be Generated and Compiled Here?}
+\title{Check Whether Models Can Be Generated and Compiled}
 \usage{
 codegenAvailable(backend = c("native", "cvode"))
 }
@@ -16,9 +16,9 @@ anything, \code{FALSE} otherwise.
 }
 \description{
 Reports whether \code{\link[=cppODE]{cppODE()}}, \code{\link[=cvode]{cvode()}} and \code{\link[=cppFUN]{cppFUN()}} can generate and
-compile a model without installing anything first. Code generation needs
-Python with SymPy, which reticulate provisions on first use and may download;
-this check never triggers that.
+compile a model without prior installation of further software. Code
+generation requires Python with SymPy, which reticulate provisions on first
+use and may download; this check never triggers the provisioning.
 }
 \examples{
 codegenAvailable()

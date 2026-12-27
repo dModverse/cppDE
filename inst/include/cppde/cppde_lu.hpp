@@ -82,7 +82,7 @@ public:
 
   // ====================================================================
   //  Jacobian evaluation into internal storage. The dense codegen writes -J
-  //  straight into m_W_temp, pre-negated, clearing only the entries it wrote
+  //  directly into m_W_temp, pre-negated, clearing only the entries it wrote
   //  before; the sparse one writes -J into m_W_sparse.Ax.
   // ====================================================================
 
@@ -113,8 +113,8 @@ public:
     factorize_built_W();
   }
 
-  // The two halves apart, for a caller that times them apart. The dense path
-  // swaps the matrix into the solver and has nothing left to hand over, so the
+  // The two halves separately, for a caller that times each of them. The dense
+  // path swaps the matrix into the solver and leaves no assembled matrix, so the
   // factorization happens in the first half and the second is empty.
   void build_W(size_t n, value_type inv_gamma_dt)
   {
@@ -193,9 +193,9 @@ public:
   }
 
   // ====================================================================
-  //  solve_transposed: W^-T b, the reverse mode's half of the same
-  //  factorization. Value type only, the derivative side of an implicit
-  //  equation being the caller's own sweep.
+  //  solve_transposed: W^-T b on the same factorization, for the reverse mode.
+  //  Value type only: the caller propagates the derivatives of an implicit
+  //  equation.
   // ====================================================================
 
   void solve_transposed(state_type& b)
@@ -217,7 +217,7 @@ public:
   //  Lagged Jacobian / LU state tracking
   // ====================================================================
 
-  // Work of one factorization over that of one pair of triangular solves.
+  // Work of one factorization relative to one pair of triangular solves.
   double refactor_solve_ratio()
   {
     static_assert(std::is_same<value_type, double>::value,
@@ -389,7 +389,7 @@ private:
 
     // Structural setup, redone whenever the pattern is not the one already
     // held.  Comparing nnz alone would keep stale diagonal offsets for a
-    // different pattern that happens to have the same entry count.
+    // different pattern with the same entry count.
     if (m_W_work.n != m_W_sparse.n || m_W_work.nnz != nnz ||
         m_W_work.Ap != m_W_sparse.Ap || m_W_work.Ai != m_W_sparse.Ai) {
       m_W_work = m_W_sparse;  // deep-copy
@@ -411,8 +411,8 @@ private:
       }
     }
 
-    // Hot path: copy pre-negated Jacobian + diagonal add. A contiguous copy of
-    // a few hundred doubles, so memcpy rather than a BLAS call whose dispatch
+    // Hot path: copy pre-negated Jacobian + diagonal add. The contiguous copy of
+    // a few hundred doubles uses memcpy, because the dispatch of a BLAS call
     // costs more than the copy.
     if constexpr (!ad_lu::is_ad<value_type>::value) {
       std::memcpy(m_W_work.Ax.data(), m_W_sparse.Ax.data(),

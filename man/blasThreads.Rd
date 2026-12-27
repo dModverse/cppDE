@@ -10,7 +10,7 @@ blasThreads(n = NULL)
 \item{n}{Thread count to set, or \code{NULL} to only read it.}
 }
 \value{
-The thread count before the call, \code{NA} when the BLAS offers no
+The thread count before the call, \code{NA} when the BLAS provides no
 getter, invisibly when \code{n} is given. Attribute \code{api}: the BLAS whose count
 is read and set, \code{NA} when no entry point resolved.
 }

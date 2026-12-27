@@ -9,9 +9,9 @@
  *   J' lambda = sum_c w_c J_c' lambda - sum_k u_k sum_c w_c grad r'_{k,c},
  *   u = R_a^{-T} q,  q_j = df/da_j . lambda,
  *
- * and the same in the parameters. grad r'_{k,c} is the generated gradient of
- * root k's rate with the slides held at combination c. The terms of the
- * second order the Rosenbrock and refined sweeps read differentiate these
+ * and analogously in the parameters. grad r'_{k,c} is the generated gradient of
+ * root k's rate with the slides held at combination c. The second-order terms
+ * of the Rosenbrock and refined sweeps differentiate these
  * pullbacks along v or in t: the weights through da = grad a . v or da/dt,
  * the multipliers through du = R_a^{-T} (dq - dR_a' u), and the generated
  * second derivatives of the rates.
@@ -110,7 +110,7 @@ struct sliding_adjoint {
     }
     const std::vector<T> u = multipliers(m, lam);
     out.assign(x.size(), T(0.0));
-    // Armed, so the generated callees write their tangents into these.
+    // Armed, so that the generated callees write the tangents into these buffers.
     Vec jc, gk;
     for (std::size_t cc = 0; cc < m.fm.size(); ++cc) {
       const T w = cppde::detail::combo_weight(m.a, cc);
@@ -154,7 +154,7 @@ struct sliding_adjoint {
     dfdp_t_vec_axpy(x, lam, t, sc, outp);
   }
 
-  // df/dt . lambda: the combinations' own and the change of the weights in t.
+  // df/dt . lambda: the terms of the combinations and of the change of the weights in t.
   T dfdt_dot(const Vec& x, const Vec& lam, const T& t) const {
     mix m;
     if (!prepare(x, t, m)) return adj.dfdt_dot(x, lam, t);
@@ -336,14 +336,14 @@ struct sliding_adjoint {
     dfdp_t_vec_change(x, nullptr, lam, t, sc, out);
   }
 
-  // The fused matrix forms are not offered, so the sweeps take the vector forms.
+  // The fused matrix forms are not provided, so the sweeps use the vector forms.
 };
 
-// The event terms of a model where switches slide. A root read while others
+// The event terms of a model where switches slide. A root evaluated while others
 // slide has the rate of the mix, sum_c w_c r'_{i,c}, whose gradient adds
 // sum_j dR_i/da_j grad a_j; an exit root, a_k - 1 or -a_k, has the parameter
-// derivative of a_k. The gradients of the rate enter only scaled by a quantity zero
-// at an exit, where f is continuous, so they are left zero.
+// derivative of a_k. The gradients of the rate enter only scaled by a quantity that
+// is zero at an exit, where f is continuous, so they are left zero.
 template<class EvAdj, class Slider>
 struct sliding_event_adjoint {
   using core_type = typename Slider::core_type;

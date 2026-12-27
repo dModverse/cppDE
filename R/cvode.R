@@ -11,9 +11,9 @@
 #' Available methods are `"bdf"` (default) and `"adams"`. Forward
 #' sensitivities are of first order only; `deriv2` is not supported. Events,
 #' forcings, `rootfunc`, `fixed` and a switch on a state or the time behave
-#' as in [cppODE()]; the switch is located by CVODES' root finding.
+#' as in [cppODE()]; the switch is located by the root finding of CVODES.
 #'
-#' Needs SUNDIALS (>= 6.0) at install time, see [installLibs()]; otherwise
+#' Requires SUNDIALS (>= 6.0) at install time, see [installLibs()]; otherwise
 #' `cvode()` stops with platform-specific install instructions.
 #' KLU, required when `sparse = TRUE`, is detected the same way.
 #'
@@ -28,10 +28,10 @@
 #' @param asaCheckpoints Number of forward steps between two checkpoints of the
 #'   adjoint, under `derivMode = "reverse"`. Fewer steps take more memory and
 #'   interpolate the forward state more accurately. Default `200`.
-#' @param derivMode Direction the derivatives are taken in. `"forward"`
-#'   (default) is the CVODES forward sensitivity solver, driven by `deriv`.
+#' @param derivMode Direction of differentiation. `"forward"`
+#'   (default) is the CVODES forward sensitivity solver, controlled by `deriv`.
 #'   `"reverse"` is the CVODES adjoint, one backward solve per cotangent
-#'   column; it needs `deriv = FALSE`.
+#'   column; it requires `deriv = FALSE`.
 #' @param stepTrace Logical, default `FALSE`. Record per-step diagnostics,
 #'   returned as `$trace` by [solveODE()]; with `events` or `rootfunc` one row
 #'   per output time and event.
@@ -160,7 +160,6 @@ cvode <- function(rhs, events = NULL, rootfunc = NULL, fixed = NULL, forcings = 
   sens_initials  <- if (deriv) setdiff(variables, fixed_initials) else character(0)
   sens_params    <- if (deriv) setdiff(params,    fixed_params)   else character(0)
   sens_names     <- c(sens_initials, sens_params)
-  n_total_sens   <- length(sens_names)
 
   # --- Unique model name ---
   if (is.null(modelname)) {

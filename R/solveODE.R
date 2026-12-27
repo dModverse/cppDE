@@ -569,20 +569,20 @@
 #' ## Derivative arguments and results
 #'
 #' A derivative argument and the corresponding result have the same name. `tangent` and
-#' `hessian` are the first and second derivative in \eqn{\theta} of the
-#' inputs going in, and of the states coming out. `cotangent` is the gradient
-#' of a functional with respect to the outputs going in, and with respect to
-#' the inputs coming out. `curvature` is the derivative of the cotangent
-#' along the tangent: that functional's Hessian applied to the tangent, on the
-#' outputs going in and on the inputs coming out.
+#' `hessian` are the first and second derivative in \eqn{\theta}, of the
+#' inputs as arguments and of the states as results. `cotangent` is the gradient
+#' of a functional, with respect to the outputs as an argument and with respect
+#' to the inputs as a result. `curvature` is the derivative of the cotangent
+#' along the tangent, that is, the Hessian of the functional applied to the
+#' tangent, for the outputs as an argument and for the inputs as a result.
 #'
 #' ## Shapes of `tangent` and `hessian`
 #'
 #' `tangent` is the Jacobian \eqn{\partial\Phi/\partial\theta} and `hessian` the second
 #' derivative \eqn{\partial^2\Phi/\partial\theta^2} of a reparameterization
 #' \eqn{p = \Phi(\theta)} of the initial states and parameters; the results are
-#' then derivatives in \eqn{\theta}. `tangent` takes one of three shapes, told
-#' apart by the row count and row names. `hessian` has the rows of `tangent` and
+#' then derivatives in \eqn{\theta}. `tangent` has one of three shapes, distinguished
+#' by the row count and row names. `hessian` has the rows of `tangent` and
 #' two dimensions of length `n_s`.
 #'
 #' - State-only, `[n_x, n_s]`, rows unnamed or named by the states. The
@@ -592,10 +592,10 @@
 #' - Full, `[n_x + n_p, n_s]`, states first: \eqn{\partial\Phi/\partial\theta} itself. `n_s`
 #'   may change from call to call.
 #' - Partial, `[k, n_s]` with `k < n_x + n_p`. The row names, a subset of
-#'   `c(variables, parameters)`, place the rows; missing rows are zero, so
-#'   those inputs are fixed.
+#'   `c(variables, parameters)`, assign the rows to the inputs; missing rows are
+#'   zero, so those inputs are fixed.
 #'
-#' Run-time `fixed` takes the state-only shape only. Column names, when given,
+#' Run-time `fixed` requires the state-only shape. Column names, when given,
 #' are the active sensitivity names (state-only) or name the directions
 #' \eqn{\theta} (full and partial); unnamed full or partial columns are named
 #' `theta1`, `theta2`, and so on.
@@ -608,16 +608,16 @@
 #' @param tangent Optional numeric matrix, the tangent of the inputs; shapes in
 #'   Details. Default `NULL`: the identity on the active sensitivities.
 #' @param hessian Optional numeric array, the second derivative of the inputs;
-#'   shapes in Details. Needs a model with `attr(model, "deriv2")`. Default
+#'   shapes in Details. Requires a model with `attr(model, "deriv2")`. Default
 #'   `NULL`: the inputs are affine in \eqn{\theta}.
 #' @param fixed Optional character vector, sensitivity names held fixed in this
 #'   call, a subset of `attr(model, "dimNames")$sens`. Unlike `fixed` of
-#'   [cppODE()] it changes without recompiling. Not with a full or partial
-#'   `tangent`. Default `NULL`.
+#'   [cppODE()], it can be changed without recompilation. Not available with a
+#'   full or partial `tangent`. Default `NULL`.
 #' @param forcings Named list of forcing data, one element per name in
 #'   `attr(model, "forcings")`: a `data.frame` with columns `time` and `value`,
-#'   or a two-column matrix. [cppODE()] and [cvode()] take the forcing names,
-#'   this argument the data. A forcing is the monotone cubic Hermite
+#'   or a two-column matrix. The forcing names are declared in [cppODE()] and
+#'   [cvode()], the data are supplied here. A forcing is the monotone cubic Hermite
 #'   interpolant (PCHIP) of the data points and constant beyond the first and the
 #'   last point, see [forcingValues()]. Default `NULL`.
 #' @param abstol Absolute error tolerance. Default `1e-6`.
@@ -635,13 +635,13 @@
 #'   |dx_i/dt| <= roottol |x_i| + abstol}; on a [cppODE()] model the test
 #'   covers the sensitivities as well.
 #' @param maxroot Maximum number of triggers per root event. Default `1`.
-#' @param onFailure How to react when the solver returns a non-zero
-#'   return code. One of `"stop"` (default; raise an error with the solver
+#' @param onFailure Reaction to a non-zero return code of the solver.
+#'   One of `"stop"` (default; raise an error with the solver
 #'   message and no partial results), `"warn"` (emit a warning and return
 #'   partial results up to `t_reached`), or `"silent"` (return the partial
 #'   result without any signal).
 #' @param traceFile Optional path of a CSV file the step trace is written to.
-#'   Needs a model compiled with `stepTrace = TRUE`, ignored otherwise. Default
+#'   Requires a model compiled with `stepTrace = TRUE`, ignored otherwise. Default
 #'   `NULL`.
 #' @param cotangent The cotangent of the outputs, `[n_t, n_x]` or
 #'   `[n_t, n_x, n_seed]`. Required by a model compiled with
@@ -651,32 +651,32 @@
 #'   sum_{t,i} w_{t,i} dx_i(t)/dtheta}, one column per seed. Default `NULL`.
 #' @param curvature Optional, `"forward-reverse"` only: the derivative of
 #'   `cotangent` along the tangent, `[n_t, n_x, n_seed, n_s]`. For a cotangent
-#'   that is the gradient of a functional of the outputs, this is that
-#'   functional's Hessian applied to the output tangent. Default `NULL`: the
+#'   that is the gradient of a functional of the outputs, this is the Hessian
+#'   of the functional applied to the output tangent. Default `NULL`: the
 #'   cotangent is constant in \eqn{\theta}.
 #' @param keepStore Logical, default `FALSE`. Return the checkpoints of a
-#'   reverse solve as `$store`, for a later solve to reuse through `store`. The
-#'   `cotangent` may then be omitted, and the solve returns the values alone.
+#'   reverse solve as `$store`, for reuse in a later solve through `store`. The
+#'   `cotangent` may then be omitted, and the solve returns only the values.
 #'   Only on a [cppODE()] model compiled with `derivMode = "reverse"`.
 #' @param store The `$store` of an earlier solve of the same model at the same
-#'   `times` and `parms`. The solve then integrates nothing and runs the
-#'   backward sweep alone. A store from a different point is an error. A store
-#'   may be reused any number of times. Default `NULL`.
+#'   `times` and `parms`. The solve then performs only the backward sweep,
+#'   without a forward integration. A store from a different point is an error. A
+#'   store may be reused any number of times. Default `NULL`.
 #' @param sensErrCon Logical. Include the sensitivities, under
 #'   `derivMode = "forward-reverse"` the tangents, in the error test and the
-#'   first step. Default `TRUE`. `FALSE` takes the steps and corrector
-#'   iterations of a value run, up to rounding: cheaper and less accurate, the
-#'   sensitivities are the derivative of the computed solution, as the reverse
-#'   mode of `"adams"` returns; that of `"bdf"` solves the corrector equations
-#'   instead. Under `"forward-reverse"` the step grid does not depend on the
-#'   directions of the tangent. Needs a model with sensitivities,
-#'   has no effect under `derivMode = "reverse"`; a [cvode()] model takes
-#'   `TRUE` only.
+#'   first step. Default `TRUE`. With `FALSE`, the steps and corrector
+#'   iterations are those of a value run, up to rounding. This is cheaper and
+#'   less accurate. The sensitivities are then the derivative of the computed
+#'   solution, as in the reverse mode of `"adams"`; the reverse mode of `"bdf"`
+#'   solves the corrector equations instead. Under `"forward-reverse"` the step
+#'   grid then does not depend on the directions of the tangent. Requires a model
+#'   with sensitivities and has no effect under `derivMode = "reverse"`; a
+#'   [cvode()] model accepts only `TRUE`.
 #' @param adjoint Optional [adjointControl()] object for a model compiled with
 #'   `derivMode = "reverse"`. Default `NULL`, the same as `adjointControl()`.
 #' @param maxOrder Optional upper bound on the order of a multistep method,
 #'   1 to 5 for `"bdf"` and 1 to 12 for `"adams"`. Default `NULL`, the
-#'   method's own maximum. An error on `"rb4"` and `"tsit5"`.
+#'   maximum of the method. An error on `"rb4"` and `"tsit5"`.
 #' @param stald Logical, default `FALSE`. Stability limit detection for method
 #'   `"bdf"`: the order drops when the step size leaves the stability region
 #'   of the current order. See
@@ -700,8 +700,8 @@
 #' - `correction`: under `derivMode = "reverse"` with
 #'   `adjointControl(refine = TRUE)`, length `n_seed`, named as the seed
 #'   columns: the first-order change of each seeded functional from the
-#'   computed trajectory to the one the refined sweep differentiated. Value
-#'   plus `correction` is the value whose gradient `cotangent` is. See
+#'   computed trajectory to the trajectory differentiated by the refined sweep.
+#'   `cotangent` is the gradient of the value plus `correction`. See
 #'   [The value of the refined sweep](https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html#value-correction).
 #' - `diagnostics`: solver statistics, printed by [diagnostics()]:
 #'   `return_code` (0 on success, negative codes as in SUNDIALS CVODE),
@@ -713,15 +713,15 @@
 #' - `trace`: with `stepTrace = TRUE`, a `data.frame` with one row per step
 #'   attempt: `nst` (accepted steps before the attempt), `t` (time at the end
 #'   of the step), `h` (signed step size), `q` (order), `dsm` (error test
-#'   value, the step passes below 1), `acnrm` and `acnrm_state` (weighted RMS
+#'   value, the step is accepted below 1), `acnrm` and `acnrm_state` (weighted RMS
 #'   norm of the local error over all components and over the states alone),
 #'   `tq2` (error constant), `gamma` and `gamrat` (step size times the leading
 #'   coefficient, and the ratio of that product to the value at the last factorization),
 #'   `newton_conv` (1 when the corrector converged), `mode` (`"BDF"`, `"NDF"`,
 #'   `"ADAMS"`, `"ONESTEP"`, or `"CVODE"` and `"CVODE_event"` on a [cvode()]
 #'   model), `nfe`, `njev` and `nsetups` (cumulative counters) and
-#'   `setup_reason` (what triggered the last factorization). A [cvode()] model
-#'   reports `NaN` where CVODES exposes no value.
+#'   `setup_reason` (trigger of the last factorization). A [cvode()] model
+#'   reports `NaN` where CVODES provides no value.
 #' - `adjoint`: under `adjointControl(trace = TRUE)`, see [adjointControl()].
 #' - `store`: with `keepStore = TRUE`, an external pointer to the checkpoints.
 #'
@@ -788,13 +788,13 @@ solveODE <- function(model, times, parms,
 #'   `sensErrCon`, `adjoint`, `maxOrder` and `stald`; each overrides the
 #'   batch-wide argument of the same name.
 #' @param times,parms Batch-wide `times` and `parms` as in [solveODE()], for
-#'   the conditions that do not give their own. Default `NULL`.
+#'   conditions without values of their own. Default `NULL`.
 #' @param traceFile Optional. Either one path per condition, or a single path
 #'   used as a template, in which case the condition's name (or index) is
-#'   inserted before the extension. Needs a model built with `stepTrace = TRUE`.
+#'   inserted before the extension. Requires a model built with `stepTrace = TRUE`.
 #'   Default `NULL`.
 #' @param cores Number of threads, at most the processors; one for a single
-#'   condition. `NULL` (default) takes the first of `getOption("cppDE.cores")`,
+#'   condition. `NULL` (default) uses the first of `getOption("cppDE.cores")`,
 #'   `getOption("Ncpus")` and `parallel::detectCores(logical = FALSE)` that is
 #'   set. `1` forces the serial loop.
 #' @param onFailure Applied once after all conditions have run. `"stop"`
@@ -940,19 +940,19 @@ solveODEBatch <- function(model, conditions,
 }
 
 
-#' Will a Batch Run in Parallel?
+#' Check Whether a Batch Runs in Parallel
 #'
 #' @description
 #' Reports whether [solveODEBatch()] solves the conditions of a model in
-#' parallel. Without a batch entry point or OpenMP it runs a serial loop and
-#' gives no warning.
+#' parallel. Without a batch entry point or OpenMP, a serial loop is run
+#' without a warning.
 #'
 #' @param model A model handle from [cppODE()] or [cvode()].
 #' @return List with `symbol` (the batch entry resolved), `openmp` (cppDE was
 #'   built with OpenMP), `modelOpenmp` (this model's shared object was), and
-#'   `parallel` (all three). Two further fallbacks are decided at run time and
-#'   are not visible here: inside a forked child, and inside an enclosing
-#'   OpenMP region.
+#'   `parallel` (all three). Two further serial fallbacks are determined at run
+#'   time and are not reported here: inside a forked child, and inside an
+#'   enclosing OpenMP region.
 #' @seealso [solveODEBatch()]
 #' @example inst/examples/batchAvailable.R
 #' @export
@@ -969,10 +969,10 @@ batchAvailable <- function(model) {
 #' Prepare a Batch for Repeated Solving
 #'
 #' @description
-#' Validates and converts a set of conditions once, so that repeated solves
-#' with [solveBatch()], an optimizer evaluating the same model at new
-#' parameters, only pass the numbers that changed. [solveODEBatch()] repeats
-#' that work on every call.
+#' Validates and converts a set of conditions once. Repeated solves with
+#' [solveBatch()], for instance in an optimization of the parameters, then pass
+#' only the changed values. [solveODEBatch()] repeats the validation and
+#' conversion on every call.
 #'
 #' @inheritParams solveODEBatch
 #' @return An object of class `"cppDEbatch"` for [solveBatch()].
@@ -1011,9 +1011,9 @@ prepareBatch <- function(model, conditions,
 #' Solve a Prepared Batch
 #'
 #' @description
-#' Re-solves the conditions of a [prepareBatch()] handle with new numbers.
+#' Re-solves the conditions of a [prepareBatch()] handle with new values.
 #' Only `parms`, `tangent`, `hessian`, `cotangent`, `curvature`, `adjoint`
-#' and `store` may change; anything else needs a fresh handle.
+#' and `store` may change; any other change requires a new handle.
 #'
 #' Each of these arguments is a list with one element per condition, matched
 #' to the prepared conditions by position; names are ignored. A `NULL` element
@@ -1024,11 +1024,11 @@ prepareBatch <- function(model, conditions,
 #' @param parms List of named numeric vectors.
 #' @param tangent,hessian,cotangent,curvature Lists of arrays, each as the
 #'   argument of the same name in [solveODE()] and of the prepared shape. A
-#'   `cotangent` may have another number of seed columns than the prepared one;
-#'   rows and state columns stay.
+#'   `cotangent` may have a different number of seed columns than the prepared
+#'   one; rows and state columns must be unchanged.
 #' @param adjoint List of [adjointControl()] objects.
 #' @param store List of checkpoint stores, each the `$store` of an earlier
-#'   reverse solve. Here a `NULL` element integrates that condition afresh.
+#'   reverse solve. A `NULL` element integrates the condition again.
 #' @param cores,traceFile,onFailure As in [solveODEBatch()].
 #' @return A list of [solveODE()] results, named as the prepared conditions.
 #' @seealso [prepareBatch()], [solveODEBatch()]
@@ -1056,7 +1056,6 @@ solveBatch <- function(handle, parms = NULL, tangent = NULL, hessian = NULL,
   hessian <- chk(hessian, "hessian"); cotangent <- chk(cotangent, "cotangent")
   curvature <- chk(curvature, "curvature"); adjoint <- chk(adjoint, "adjoint")
   store <- chk(store, "store")
-  n_states <- length(attr(handle$model, "variables"))
   if (!is.null(store)) {
     if (!identical(attr(handle$model, "derivMode"), "reverse"))
       stop("'store' belongs to a model compiled with derivMode = \"reverse\"",
@@ -1274,9 +1273,10 @@ diagnostics.default <- function(result) {
 #' Release the Checkpoints of a Reverse Solve
 #'
 #' @description
-#' Frees the checkpoints a solve kept with `keepStore = TRUE` at once.
-#' Otherwise they are freed at the next garbage collection, which does not
-#' count their memory. A solve given a released store integrates again.
+#' Immediately frees the checkpoints retained by a solve with
+#' `keepStore = TRUE`. Otherwise they are freed at the next garbage collection,
+#' which does not account for their memory. A solve with a released store
+#' integrates again.
 #'
 #' @param store The `$store` of a solve, or a list of them; `NULL` entries are
 #'   skipped.

@@ -1,7 +1,7 @@
 #' Extract Symbol Names from R Expressions
 #'
 #' Returns the unique names of all symbols occurring in a character
-#' vector of R expressions. `pi` is the number and no symbol.
+#' vector of R expressions. `pi` is the number and not a symbol.
 #'
 #' @param expr Character vector of R expressions.
 #' @param omit Optional character vector of symbol names to remove.
@@ -37,7 +37,7 @@ getSymbols <- function(expr, omit = NULL) {
 
 #' Reject Symbol Names the Backend Cannot Parse
 #'
-#' Stops when an expression or a symbol name holds a Python keyword.
+#' Raises an error when an expression or a symbol name contains a Python keyword.
 #'
 #' @param ... Character vectors of expressions or symbol names, optionally
 #'   named. Names are checked along with the values. `NULL` is ignored.
@@ -67,7 +67,7 @@ checkSymbolNames <- function(...) {
 
 #' Reject Names of Constants
 #'
-#' Stops when a state, parameter, forcing or variable is named `pi`.
+#' Raises an error when a state, parameter, forcing or variable is named `pi`.
 #'
 #' @param ... Character vectors of names. `NULL` is ignored.
 #' @return `NULL`, invisibly. Called for the error.

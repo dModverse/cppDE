@@ -14,6 +14,6 @@ named. Names are checked along with the values. \code{NULL} is ignored.}
 \code{NULL}, invisibly. Called for the error.
 }
 \description{
-Stops when an expression or a symbol name holds a Python keyword.
+Raises an error when an expression or a symbol name contains a Python keyword.
 }
 \keyword{internal}

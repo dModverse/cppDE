@@ -6,8 +6,9 @@
  runs with the count the caller set. The count is process-global, so it is set
  only in the serial phase, never from inside a parallel region.
 
- The environment cannot steer a loaded runtime, which reads OMP_NUM_THREADS
- when it loads. The runtime entry points probed below are the lever.
+ Environment variables have no effect on a loaded runtime, which reads
+ OMP_NUM_THREADS when it loads. The thread count is therefore set through the
+ runtime entry points probed below.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -32,8 +33,8 @@
 namespace cppde {
 namespace detail {
 
-// The most vendors that can be resolved at once.  Under a dispatcher every
-// entry is an alias onto one counter, which costs a few redundant writes.
+// The maximum number of vendors resolved at once.  Under a dispatcher every
+// entry is an alias onto one counter, which causes redundant writes only.
 #define CPPDE_BLAS_MAX_VENDORS 4
 
 // One BLAS implementation's runtime thread-count entry points.
@@ -45,8 +46,8 @@ struct blas_vendor {
 
 inline void* find_symbol(const char* symbol) {
 #ifdef _WIN32
-  // The BLAS lives in a DLL, so the process image's own export table never
-  // lists these.  Ask the modules that can, then the image as a fallback.
+  // The BLAS resides in a DLL, so the export table of the process image never
+  // lists these.  The modules are searched first, the image as a fallback.
   static const char* modules[] = {"mkl_rt.dll", "mkl_rt.2.dll", "flexiblas.dll",
                                   "libopenblas.dll", "Rblas.dll", "libblas.dll",
                                   nullptr};
@@ -62,8 +63,8 @@ inline void* find_symbol(const char* symbol) {
 #endif
 }
 
-// Resolved once per process.  Runtime APIs only, see the file header on why the
-// environment variables are not an option.
+// Resolved once per process.  Runtime APIs only; the file header states why
+// environment variables have no effect.
 struct blas_thread_api {
   blas_vendor vendor[CPPDE_BLAS_MAX_VENDORS];
   int n = 0;
@@ -79,9 +80,9 @@ struct blas_thread_api {
   }
 
   blas_thread_api() {
-    // FlexiBLAS first.  It dispatches to whichever backend is loaded and
-    // exports the other vendors' names as aliases onto the FlexiBLAS counter, so
-    // wherever it is in play the FlexiBLAS name is the one to report.
+    // FlexiBLAS first.  It dispatches to the loaded backend and exports the names
+    // of the other vendors as aliases onto the FlexiBLAS counter, so where present
+    // it is the name to report.
     add("FlexiBLAS", "flexiblas_set_num_threads",  "flexiblas_get_num_threads");
     add("MKL",       "MKL_Set_Num_Threads",        "MKL_Get_Max_Threads");
     add("OpenBLAS",  "openblas_set_num_threads",   "openblas_get_num_threads");
@@ -94,7 +95,7 @@ inline blas_thread_api& blas_api() {
   return api;
 }
 
-// The BLAS whose thread count cppDE steers, or nullptr if nothing resolved.
+// The BLAS whose thread count cppDE controls, or nullptr if nothing resolved.
 inline const char* blas_name() {
   const blas_thread_api& api = blas_api();
   return (api.n > 0) ? api.vendor[0].name : nullptr;
@@ -123,9 +124,9 @@ inline bool foreign_openmp_runtime() {
   return found;
 }
 
-// RAII: with `pin`, BLAS on one thread for the lifetime of the scope and the
-// caller's count restored after it. Inert inside a parallel region, where the
-// scope of the enclosing layer holds, and for a BLAS without a getter.
+// RAII: with `pin`, BLAS runs on one thread for the lifetime of the scope, and
+// the caller's count is restored after it. Inert inside a parallel region, where
+// the scope of the enclosing layer applies, and for a BLAS without a getter.
 class serial_blas_scope {
 public:
   explicit serial_blas_scope(bool pin) {

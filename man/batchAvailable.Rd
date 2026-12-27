@@ -2,7 +2,7 @@
 % Please edit documentation in R/solveODE.R
 \name{batchAvailable}
 \alias{batchAvailable}
-\title{Will a Batch Run in Parallel?}
+\title{Check Whether a Batch Runs in Parallel}
 \usage{
 batchAvailable(model)
 }
@@ -12,14 +12,14 @@ batchAvailable(model)
 \value{
 List with \code{symbol} (the batch entry resolved), \code{openmp} (cppDE was
 built with OpenMP), \code{modelOpenmp} (this model's shared object was), and
-\code{parallel} (all three). Two further fallbacks are decided at run time and
-are not visible here: inside a forked child, and inside an enclosing
-OpenMP region.
+\code{parallel} (all three). Two further serial fallbacks are determined at run
+time and are not reported here: inside a forked child, and inside an
+enclosing OpenMP region.
 }
 \description{
 Reports whether \code{\link[=solveODEBatch]{solveODEBatch()}} solves the conditions of a model in
-parallel. Without a batch entry point or OpenMP it runs a serial loop and
-gives no warning.
+parallel. Without a batch entry point or OpenMP, a serial loop is run
+without a warning.
 }
 \examples{
 \donttest{

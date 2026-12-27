@@ -4,12 +4,12 @@
 #' Solves \eqn{f(x, p) = 0} for variables of a [cppFUN()] model, one output per
 #' solved variable, optionally under linear constraints \eqn{C x = total}.
 #' `flow = TRUE` follows the ODE flow to a stable steady state; `flow = FALSE`
-#' returns any regular root. The result depends only on the start, the
+#' returns any regular root. The result depends only on the start values, the
 #' parameters and the controls.
 #'
 #' @param fun A compiled [cppFUN()] object with forward derivatives.
-#' @param x Named numeric, values of all variables of `fun`. The solved
-#'   variables start there, the others keep their values.
+#' @param x Named numeric, values of all variables of `fun`: start values
+#'   of the solved variables, fixed values of the others.
 #' @param parms Named numeric, values of the parameters of `fun`.
 #' @param solve Names of the variables to solve for. Default all.
 #' @param rows Names of the outputs of `fun` paired with `solve`, in the same
@@ -17,16 +17,16 @@
 #' @param C,total Constraint matrix with columns named by `solve`, and the
 #'   right-hand side: `C x = total`. Default none.
 #' @param flow Logical, default `TRUE`: the outputs are the right-hand side of
-#'   an ODE. `FALSE` for plain equations.
-#' @param positive Logical, default `TRUE`. Keep the solved variables positive;
-#'   they must start positive.
+#'   an ODE. `FALSE` for algebraic equations.
+#' @param positive Logical, default `TRUE`. Restrict the solved variables to
+#'   positive values; the start values must be positive.
 #' @param controls Named list:
 #'   * `reltol` (default `1e-10`) and `abstol` (`1e-14`): each residual is
 #'     measured against `reltol` times the turnover
 #'     \eqn{\sum_k |\partial f_i / \partial x_k|\, |x_k|}{
 #'     sum_k |df_i/dx_k| |x_k|} plus `abstol` times the largest Jacobian
-#'     entry of the residual. Newton steps from there, while they contract, bring each
-#'     variable to within `reltol * (abs(x) + abstol)` of the root.
+#'     entry of the residual. Subsequent Newton steps, as long as they contract,
+#'     bring each variable to within `reltol * (abs(x) + abstol)` of the root.
 #'   * `flowTol` (`1`): relative local error of a pseudo-time step.
 #'   * `maxit` (`400`): maximum number of iterations of one descent; a continuation
 #'     from an unstable root starts another.
@@ -35,12 +35,12 @@
 #'   * `zmax` (`5`): the largest change of the logarithm of a variable per step.
 #'   * `stability` (`TRUE`): with `flow = TRUE`, a root must be stable on the
 #'     kernel of `C`. From an unstable root the search continues along
-#'     the unstable direction, first to the side the iterates came from.
+#'     the unstable direction, first toward the side from which the iterates
+#'     approached.
 #'   * `stabilityTol` (`0`): with `stability`, a root counts as stable while the
 #'     real part of the leading Jacobian eigenvalue on the kernel of `C` is at most
-#'     `stabilityTol`. A small positive value accepts a state that leaves the
-#'     root more slowly than a time scale of interest, such as near a Hopf
-#'     bifurcation.
+#'     `stabilityTol`, or 1e-8 of the largest eigenvalue modulus if that is larger. A small positive value accepts a root whose instability is
+#'     slower than a time scale of interest, such as near a Hopf bifurcation.
 #' @return A list with the named solution `x` (all variables), `converged`,
 #'   `iterations` and `message`.
 #' @references Kelley CT, Keyes DE (1998). Convergence analysis of

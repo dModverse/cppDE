@@ -1,9 +1,9 @@
 /*
- Main header for cppDE: ODE integration and sensitivity calculation
- using in-tree dual numbers forwards and a written adjoint backwards.
+ Main header for cppDE: ODE integration and sensitivity calculation with in-tree
+ forward-mode dual numbers and a written adjoint for the reverse mode.
 
- This is the ODE surface, not the whole library. The R batch entry point
- (cppde_r_batch.hpp) and the written adjoint (cppde_adjoint_step.hpp) are
+ This header covers the ODE interface, not the whole library. The R batch entry
+ point (cppde_r_batch.hpp) and the written adjoint (cppde_adjoint_step.hpp) are
  included by the generated sources that need them.
 
  The stepper architecture (Rosenbrock4, NDF/BDF) is derived from Boost.Odeint
@@ -96,10 +96,11 @@
 // ============================================================================
 //  Reverse-mode sweep
 //
-//  Checkpoint per accepted step, one backwards pass. The step-level machinery
-//  is stepper-agnostic; each stepper family supplies a checkpoint type. The
-//  trajectory layer stores those checkpoints, and cppde_adjoint_step.hpp walks
-//  them backwards, seeding the observation times through the dense output.
+//  One checkpoint per accepted step and one backward pass. The step-level code
+//  is independent of the stepper; each stepper family supplies a checkpoint
+//  type. The trajectory layer stores the checkpoints, and
+//  cppde_adjoint_step.hpp processes them backwards, seeding the observation
+//  times through the dense output.
 // ============================================================================
 #include <cppde/cppde_reverse_step.hpp>
 #include <cppde/cppde_reverse_trajectory.hpp>

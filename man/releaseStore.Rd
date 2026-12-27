@@ -14,9 +14,10 @@ skipped.}
 Invisibly, the number of stores freed.
 }
 \description{
-Frees the checkpoints a solve kept with \code{keepStore = TRUE} at once.
-Otherwise they are freed at the next garbage collection, which does not
-count their memory. A solve given a released store integrates again.
+Immediately frees the checkpoints retained by a solve with
+\code{keepStore = TRUE}. Otherwise they are freed at the next garbage collection,
+which does not account for their memory. A solve with a released store
+integrates again.
 }
 \examples{
 \donttest{

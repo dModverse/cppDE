@@ -53,8 +53,8 @@ struct is_dynamic_dual<cppde::dual<S>>
 {};
 
 // dual2nd<S> is slab-backed through the two-level specialization below. In
-// external mode nordsieck_block owns the storage and hands each slot the
-// pointers; in own-storage mode the slab allocates the blocks itself.
+// external mode nordsieck_block owns the storage and supplies the pointers of
+// each slot; in own-storage mode the slab allocates the blocks itself.
 template<class S>
 struct is_dynamic_dual<cppde::dual2nd<S>>
   : std::bool_constant<!std::is_class_v<S> || std::is_arithmetic_v<S>>
@@ -119,8 +119,8 @@ public:
   }
 
   // Bind v[i].tan_ into a caller-owned buffer instead of allocating; the owner
-  // keeps it alive. nordsieck_block uses this to give all K slots slices of one
-  // contiguous block, so BLAS-3 can work across the whole of it.
+  // keeps it alive. nordsieck_block uses this to bind all K slots to slices of one
+  // contiguous block, so that BLAS-3 applies to the whole block.
   void prime_external(std::vector<T>& v, inner_type* base,
                       unsigned n_rows, unsigned n_cols) {
     assert(static_cast<unsigned>(v.size()) == n_rows
@@ -316,8 +316,8 @@ private:
 //  Slab-aware AXPY / SCAL on std::vector<dual<S>>.
 //
 //  With the slab primed the tangent buffers are slices of one contiguous block,
-//  so the tangent half collapses into a single BLAS call instead of n
-//  expression evaluations. Without a slab these forward to vec_axpy / vec_scale.
+//  so the tangent part is a single BLAS call instead of n expression
+//  evaluations. Without a slab these forward to vec_axpy / vec_scale.
 // =============================================================================
 
 // `with_hess = false` leaves the dual2nd Hessian layer untouched, for a
@@ -395,8 +395,8 @@ inline void vec_axpy_with_slab(
       }
     } else {
       // Slab unprimed (sensitivities-off solve, e.g. M=0 reparam path):
-      // per-element ET handles val AND tangents in one shot. Wrap alpha
-      // in a dual so dual::operator+=(Expr<>) fires.
+      // per-element ET handles value and tangents in one pass. alpha is wrapped
+      // in a dual to select dual::operator+=(Expr<>).
       const T a_t = T(static_cast<S>(alpha));
       for (std::size_t i = 0; i < n; ++i) y[i] += a_t * x[i];
     }
@@ -420,9 +420,9 @@ inline void vec_axpy_stage(
     vec_axpy(y, alpha, x);
 }
 
-// Slab-aware vector zero. It must not assign T(0) to the elements: that runs
-// dual<T>::operator=(const U&), which drops tan_ and the slab binding with
-// it. Without a slab it multiplies by zero, keeping any allocated buffer.
+// Slab-aware vector zero. It must not assign T(0) to the elements: that calls
+// dual<T>::operator=(const U&), which drops tan_ and with it the slab
+// binding. Without a slab it multiplies by zero, keeping any allocated buffer.
 template<class T>
 inline void vec_zero_with_slab(
     std::vector<T>& y, detail::tangent_slab<T>& y_slab)

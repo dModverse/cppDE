@@ -1,7 +1,8 @@
 """Scheduling and printing of graph nodes as C++ or Python statements.
 
 `schedule` turns stores into statements. A node becomes a temporary if it is
-used twice or the line it takes exceeds MAX_INLINE; a once-used select stays inline.
+used twice or the line that contains it exceeds MAX_INLINE; a select used once
+stays inline.
 Temporaries are ordered parameter-only, then time/forcing-dependent, then the
 rest.
 
@@ -9,7 +10,7 @@ Statements are tuples:
   ('decl', name, node, is_bool)       a temporary
   ('store', target, node, op)         target op expr, op in '=', '+=', '-='
   ('comment', text)
-  ('raw', {'cpp': text, 'py': text})  a backend's own line, either may be None
+  ('raw', {'cpp': text, 'py': text})  a backend-specific line, either may be None
   ('if', {'cpp': cond, 'py': cond}, [statements])
   ('for', var, count, [statements])           var in [0, count)
   ('loop', var, lo, hi, [statements])         var in [lo, hi), bounds as text
@@ -475,7 +476,7 @@ def py_target(t):
 
 
 def split_loop(g, stmts, inner_mask):
-    """(outer, inner): declarations free of `inner_mask` leaves move out."""
+    """(outer, inner): declarations free of `inner_mask` leaves are moved to `outer`."""
     outer, inner = [], []
     for st in stmts:
         if st[0] == "decl" and not (g.flags[st[2]] & inner_mask):

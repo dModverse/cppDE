@@ -2,15 +2,15 @@
  * @file cppde_adjoint_step.hpp
  * @brief The adjoint of one accepted step, written out per stepper family.
  *
- * The accepted grid is frozen, so a step is a fixed map with an adjoint that is
- * stated. What a multistep step does to the Nordsieck history splits in three:
+ * The accepted grid is frozen, so each step is a fixed map whose adjoint is written
+ * out explicitly. A multistep step acts on the Nordsieck history in three parts:
  *
  *   zn_pred = A zn_in                      rescale and Pascal shift
  *   acor = N(zn_pred, theta)               the k chord-Newton iterations taken
  *   zn_out  = B zn_pred + c acor           the tail
  *
- * A, B and c are read off the stepper by running the stepper routines on a unit
- * slot. The model supplies `jac_t_vec` (J' lambda) and `dfdp_t_vec_axpy`
+ * A, B and c are determined by running the stepper routines on a unit slot. The
+ * model supplies `jac_t_vec` (J' lambda) and `dfdp_t_vec_axpy`
  * ((df/dp)' lambda, scaled and added). See "Adjoint of the step map" in
  * https://dmodverse.github.io/cppDE/articles/methods-reverse.html.
  *
@@ -34,8 +34,8 @@
 #include <cppde/cppde_reverse_step.hpp>
 #include <cppde/cppde_jump_adjoint.hpp>
 
-// The hot loops here run over buffers that are always distinct. Saying so is
-// what lets them vectorize.
+// The buffers of the hot loops are always distinct; the qualifier states this and
+// enables vectorization.
 #if defined(__GNUC__) || defined(__clang__)
 #  define CPPDE_RESTRICT __restrict__
 #elif defined(_MSC_VER)
@@ -48,9 +48,9 @@ namespace cppde {
 namespace adjoint {
 
 // ---------------------------------------------------------------------------
-//  The forward loop observes a time before the step bracket at the bracket
-//  start instead, which happens after an event restart. Clamping reproduces
-//  that branch; inside the bracket, which is every other case, it does nothing.
+//  After an event restart the forward loop evaluates an observation time before
+//  the step bracket at the bracket start. Clamping reproduces that branch and
+//  has no effect inside the bracket.
 // ---------------------------------------------------------------------------
 template<class Checkpoint>
 inline double clamp_to_step(const Checkpoint& cp, double t) {
@@ -64,8 +64,8 @@ inline double clamp_to_step(const Checkpoint& cp, double t) {
 // ---------------------------------------------------------------------------
 //  A dense operator over Nordsieck slots, row-major [n_out x n_in].
 //
-//  Small by construction: the order never exceeds the stepper's own maximum,
-//  so this is at most 14 by 14 doubles.
+//  The size is at most 14 by 14 doubles, because the order never exceeds the
+//  maximum of the stepper.
 // ---------------------------------------------------------------------------
 struct slot_operator {
   int rows = 0, cols = 0;
@@ -76,8 +76,8 @@ struct slot_operator {
   double        operator()(int i, int j) const { return a[static_cast<std::size_t>(i) * cols + j]; }
 
   /// out[j*n + i] += sum_k this(k, j) * w[k*n + i], the transposed apply.
-  /// The two arrays are always distinct buffers, which the compiler cannot see
-  /// and which decides whether the inner loop vectorizes.
+  /// The two arrays are always distinct buffers. The compiler cannot infer this,
+  /// and vectorization of the inner loop depends on it.
   template<class T>
   void apply_transposed(const T* CPPDE_RESTRICT w, std::size_t n,
                         T* CPPDE_RESTRICT out) const {
@@ -93,11 +93,11 @@ struct slot_operator {
 };
 
 // ---------------------------------------------------------------------------
-//  The three operators of one multistep step, read off the stepper.
+//  The three operators of one multistep step, determined from the stepper.
 //
-//  `probe` is a one-state copy of the stepper the run used. It is driven
-//  through the very same routines with a unit slot in place of the state, so
-//  every column is what the forward step would have done to that slot.
+//  `probe` is a one-state copy of the stepper of the run. The same routines are
+//  applied to it with a unit slot in place of the state, so every column is the
+//  action of the forward step on that slot.
 // ---------------------------------------------------------------------------
 template<class Stepper>
 struct multistep_operators {
@@ -107,17 +107,17 @@ struct multistep_operators {
   double rl1 = 0.0;     ///< the residual's coefficient on zn_pred[1]
   double gamma = 0.0;   ///< and on f
   double h = 0.0;
-  double err_scale = 1.0;  ///< what acor has to be multiplied by to be the error
+  double err_scale = 1.0;  ///< factor from acor to the error estimate
   int q_in = 1, q_out = 1;
 };
 
 // ---------------------------------------------------------------------------
-//  Building the operators. They act on the slot index identically for every
-//  state component, so a probe whose states are the slots gives every column
-//  in one pass: put the identity in and read the result back as a matrix.
+//  Construction of the operators. They act on the slot index identically for
+//  every state component, so a probe whose states are the slots yields every
+//  column in one pass: the input is the identity, the result is the matrix.
 // ---------------------------------------------------------------------------
 
-/// A: what the rescale and the Pascal shift do, plus the step's coefficients.
+/// A: the rescale and the Pascal shift; also sets the coefficients of the step.
 template<class Stepper, class Carry>
 void probe_pre(Stepper& probe, const Carry& carry, double dt, slot_operator& A,
                double& rl1, double& gamma, double& h, double* err_scale = nullptr)
@@ -134,7 +134,7 @@ void probe_pre(Stepper& probe, const Carry& carry, double dt, slot_operator& A,
   rl1   = static_cast<double>(probe.replay_predict(m, dt));
   gamma = static_cast<double>(probe.gamma());
   h     = static_cast<double>(probe.h());
-  // Set by the same call that set the coefficients, and only meaningful after.
+  // Set by the call that sets the coefficients, and valid only after it.
   if (err_scale) *err_scale = static_cast<double>(probe.error_constant());
 
   A.resize(q + 1, q + 1);
@@ -142,7 +142,7 @@ void probe_pre(Stepper& probe, const Carry& carry, double dt, slot_operator& A,
     for (int k = 0; k <= q; ++k) A(j, k) = static_cast<double>(probe.zn(j)[k]);
 }
 
-/// B and the acor column c: what the tail does. Component q+1 holds acor.
+/// B and the acor column c: the action of the tail. Component q+1 holds acor.
 template<class Stepper, class Carry, class TailFn>
 void probe_tail(Stepper& probe, const Carry& carry, double dt, TailFn&& tail,
                 slot_operator& B, std::vector<double>& c, int& q_out)
@@ -153,7 +153,7 @@ void probe_tail(Stepper& probe, const Carry& carry, double dt, TailFn&& tail,
   probe.load_carry(carry, m);
   for (int j = 0; j <= Stepper::max_order; ++j) probe.zn_mut(j).assign(m, 0.0);
   probe.replay_predict(m, dt);
-  // The tail reads the predicted array, so the identity goes in after the
+  // The tail reads the predicted array, so the identity is inserted after the
   // shift, not before it.
   for (int j = 0; j <= Stepper::max_order; ++j) {
     auto& slot = probe.zn_mut(j);
@@ -180,18 +180,18 @@ void probe_tail(Stepper& probe, const Carry& carry, double dt, TailFn&& tail,
 }
 
 /// The two probe steppers, kept across a sweep. Constructing one allocates
-/// every Nordsieck slot it could ever need, which on a step budget is the
-/// whole cost of reading the operators off.
+/// every Nordsieck slot up to the maximum order, which dominates the cost of
+/// determining the operators of a step.
 template<class Stepper>
 struct multistep_probe {
   // The operators are polynomials in the step-size history, which is a double
-  // whatever the run's scalar type is. So the probe is a double stepper even
-  // under a sweep that propagates tangents, and the matrices come out double.
+  // whatever the scalar type of the run. The probe is therefore a double stepper
+  // also in a sweep that propagates tangents, and the matrices are double.
   using probe_stepper = typename Stepper::template rebind_value<double>;
   probe_stepper pre, tail_probe;
 
-  // What the operators depend on; a step whose key matches reuses them. qwait
-  // is left out: it reaches only the controller's order-change constants,
+  // The inputs of the operators; a step with a matching key reuses them. qwait
+  // is left out: it enters only the controller's order-change constants,
   // never l, gamma or the Nordsieck shift.
   struct key {
     int q = -1, L = 0;
@@ -199,8 +199,8 @@ struct multistep_probe {
     double dt = 0.0, h = 0.0, hscale = 0.0, eta = 0.0;
     double tail = 0.0;
     std::vector<double> tau;
-    // The recorded tail itself: two tails of the same length can rescale by
-    // different factors, and the operators differ with them.
+    // The recorded tail itself: two tails of equal length can rescale by
+    // different factors, which changes the operators.
     std::vector<double> ops;
     bool operator==(const key& o) const {
       return q == o.q && L == o.L && started == o.started &&
@@ -211,8 +211,8 @@ struct multistep_probe {
   key last, pending;
   bool valid = false;
 
-  /// Whether the operators already in hand are this step's. The key it built
-  /// to answer stays, so the rebuild that may follow does not build it twice.
+  /// Whether the stored operators are those of this step. The key built for the
+  /// comparison is stored and reused by a subsequent rebuild.
   template<class Carry>
   bool matches(const Carry& carry, double dt, double tail_key,
                const history_log* ops = nullptr) {
@@ -231,9 +231,9 @@ struct multistep_probe {
     return valid && pending == last;
   }
 
-  /// Read A, B and c off the stepper. `tail` applies whatever the run recorded
-  /// between this step's acceptance and the next one's. Call after a matches()
-  /// that said no, whose key this commits.
+  /// Determines A, B and c from the stepper. `tail` applies the operations the run
+  /// recorded between the acceptance of this step and that of the next. Call after
+  /// a matches() that returned false, whose key this commits.
   template<class Carry, class TailFn>
   void rebuild(const Carry& carry, double dt, TailFn&& tail,
                multistep_operators<Stepper>& ops)
@@ -245,7 +245,7 @@ struct multistep_probe {
     valid = true;
   }
 
-  /// Both at once, for a caller with nothing to time between them.
+  /// Both in one call, for a caller that does not time them separately.
   template<class Carry, class TailFn>
   void build(const Carry& carry, double dt, double tail_key, TailFn&& tail,
              multistep_operators<Stepper>& ops)
@@ -260,9 +260,9 @@ struct multistep_probe {
 //  w_in = A' w_pred. See "Adjoint of the step map" in
 //  https://dmodverse.github.io/cppDE/articles/methods-reverse.html.
 // ---------------------------------------------------------------------------
-/// What the step above hands down, passed back through the tail onto the
+/// The cotangent returned by the later step, passed back through the tail onto the
 /// predicted history and onto acor. Separate from the step adjoint itself
-/// because a trajectory adds the observations to the same two.
+/// because a trajectory adds the observations to the same two cotangents.
 template<class Stepper, class T>
 void carry_into_pred(const multistep_operators<Stepper>& ops, std::size_t n,
                      const T* CPPDE_RESTRICT w_out,
@@ -278,7 +278,7 @@ void carry_into_pred(const multistep_operators<Stepper>& ops, std::size_t n,
   }
 }
 
-/// The buffers one step adjoint needs, kept across a sweep so a step allocates
+/// The buffers of one step adjoint, kept across a sweep, so that a step allocates
 /// nothing.
 template<class T = double>
 struct multistep_workspace {
@@ -286,13 +286,13 @@ struct multistep_workspace {
   std::vector<double> wt, x_val;
 };
 
-/// The stopping rule of the converged corrector adjoint below: rtol 0 leaves
-/// the iterations the forward run took.
+/// The stopping rule of the converged corrector adjoint below: rtol 0 transposes
+/// the iterations of the forward run.
 struct corrector_control {
   double rtol = 0.0, atol = 0.0;
   int max_iter = 10;   ///< iterations per matrix before the next one is tried
-  /// The share of the backward local error test the corrector may take, as
-  /// CVODES lets the Newton iteration take a tenth of the forward test.
+  /// The share of the backward local error test granted to the corrector; CVODES
+  /// grants the Newton iteration a tenth of the forward test.
   double coef = 0.1;
 };
 
@@ -377,8 +377,8 @@ void multistep_corrector_adjoint_converged(const multistep_operators<Stepper>& o
   double s = s_iter, a = norm(), a_prev = 0.0;
   int it = 0;
   while (a > ctl.coef) {
-    // A rate that cannot reach the test within the budget, or no budget left,
-    // moves to the matrix at y; there the budget ends the iteration.
+    // If the rate cannot meet the test within the budget, or the budget is
+    // exhausted, the matrix at y is used; there the budget ends the iteration.
     const bool slow = it >= 2 && a * std::pow(std::min(a / a_prev, 1.0),
                                               ctl.max_iter - it) > ctl.coef;
     if (it >= ctl.max_iter || slow) {
@@ -411,8 +411,8 @@ void multistep_corrector_adjoint_converged(const multistep_operators<Stepper>& o
   if (w_theta) adj.dfdp_t_vec_axpy(ws.x, ws.rho_sum, T(t_new), T(1.0), w_theta);
 }
 
-/// One step adjoint from the cotangent on the Nordsieck carry the step hands on, for a
-/// caller holding the operators, the checkpoint and the prepared matrix.
+/// One step adjoint from the cotangent on the outgoing Nordsieck carry of the step,
+/// for a caller that holds the operators, the checkpoint and the prepared matrix.
 template<class Stepper, class CP, class Solver, class AdjTerms, class T>
 void apply_multistep_adjoint(const multistep_operators<Stepper>& ops,
                              const CP& cp, std::size_t n, double t_new,
@@ -429,20 +429,20 @@ void apply_multistep_adjoint(const multistep_operators<Stepper>& ops,
 }
 
 // ---------------------------------------------------------------------------
-//  A whole multistep trajectory backwards, step adjoints and jump adjoints in
-//  reverse order. An observation inside a step takes the row
-//  d x_interp / d (zn_pred, acor) from the probe's interpolant, so an observed
-//  step rebuilds the operators rather than taking the cached ones.
+//  The reverse sweep over a multistep trajectory, step adjoints and jump adjoints
+//  in reverse order. An observation inside a step enters through the row
+//  d x_interp / d (zn_pred, acor) of the probe's interpolant, so an observed
+//  step rebuilds the operators instead of reusing the cached ones.
 // ---------------------------------------------------------------------------
 template<class Stepper>
 class closed_multistep_trajectory {
 public:
-  // The sweep runs in the stepper's own scalar type. In plain double that is
-  // the gradient; over a dual it is the gradient and the directional
-  // derivatives, which is forward over reverse.
+  // The sweep runs in the scalar type of the stepper. In double it yields the
+  // gradient; over a dual it yields the gradient and the directional derivatives
+  // (forward over reverse).
   using scalar_type = typename Stepper::value_type;
 
-  /// Whether the sweep also keeps lambda and the refinement indicator per step.
+  /// Whether the sweep also stores lambda and the refinement indicator per step.
   void trace_lambda(bool on) { m_trace = on; }
 
   /// Solve the corrector of every step to convergence, to a tenth of the
@@ -451,7 +451,7 @@ public:
   void set_corrector(double rtol, double atol) {
     m_corr.rtol = rtol; m_corr.atol = atol;
   }
-  /// What the converged corrector adjoint did since the trajectory was made.
+  /// Statistics of the converged corrector adjoint since the trajectory was constructed.
   const corrector_stats& corrector() const { return m_corr_stats; }
 
   /// One seed column. `seeds` is [n_obs x n_states] row-major.
@@ -475,9 +475,9 @@ public:
     }
     solver.forget();
 
-    // The cotangent the step above hands down, on the Nordsieck carry of that step.
-    // Across an intervention it is instead a cotangent on a point inside the step
-    // below, because the restart threw the Nordsieck carry away.
+    // The cotangent returned by the later step, on the Nordsieck carry of that step.
+    // Across an intervention it is a cotangent on a point inside the earlier step
+    // instead, because the restart discards the Nordsieck carry.
     std::vector<T> w_carry, w_after, w_before;
     jump_handover<T> handover;
     std::size_t next_obs = store.n_obs();
@@ -489,8 +489,8 @@ public:
       const auto& cp = store.step(k);
       store.use_step_modes(k);
 
-      // Does anything observe inside this step? Then the probe has to hold
-      // this step's own interpolant, not the one it kept from another.
+      // An observation inside this step requires the interpolant of this step in
+      // the probe, not one kept from another step.
       const bool observed = step_seeds(store, k, seeds, n, next_obs, handover, m_obs);
       if (observed) m_probe.valid = false;
 
@@ -499,17 +499,17 @@ public:
       ms_step_adjoint(store, k, observed, m_obs.data(), m_obs.size(), w_carry, n, n_phi,
                       adj, solver, w_in, m_wp.data(), m_trace ? &eta_k : nullptr);
 
-      // lambda is what this step hands the one below it, on the state slot.
+      // lambda is the cotangent passed to the earlier step, on the state slot.
       if (m_trace) {
         for (std::size_t i = 0; i < n; ++i) m_lam[k * n + i] = w_in[i];
         m_eta[k] = eta_k;
       }
       w_carry.swap(w_in);
 
-      // The intervention this step was entered through, if any. Two maps in the
-      // order the forward run applied them, so swept the other way round: the
-      // restart, which collapses the Nordsieck carry onto the state the jump ended on,
-      // and the jump itself.
+      // The intervention at the start of this step, if any. The forward run applies
+      // the jump and then the restart; the transposes run in reverse order: first the
+      // restart, which collapses the Nordsieck carry onto the state after the jump,
+      // then the jump.
       if constexpr (Jumps::active) {
         const std::size_t ei = store.event_before(k);
         if (ei >= store.n_events()) continue;
@@ -527,7 +527,7 @@ public:
       }
     }
 
-    // The trajectory start, which is the same restart with no jump under it.
+    // The trajectory start: the same restart without a jump before it.
     if (!w_carry.empty()) {
       const auto& cp0 = store.step(0);
       store.use_step_modes(0);
@@ -541,9 +541,9 @@ public:
     seed_initial_state(store, next_obs, seeds, n, m_wx);
   }
 
-  /// Every seed column at once, step by step from the last: each step's
-  /// operators and factorization are built once and serve all columns, which
-  /// keep their own Nordsieck cotangent, handover, observations and cotangents. `seeds[c]` is
+  /// All seed columns at once, step by step from the last: the operators and the
+  /// factorization of each step are built once and serve all columns. Each column has
+  /// a separate Nordsieck cotangent, handover, observations and cotangents. `seeds[c]` is
   /// column c, [n_obs x n_states] row-major; afterwards wx0(c) and wp(c) hold
   /// the cotangents of that column. Not with trace_lambda, which takes sweep() per column.
   template<class Store, class AdjTerms, class Solver, class Jumps = no_jumps>
@@ -604,7 +604,7 @@ public:
         }
       }
     }
-    // The trajectory start, which is the same restart with no jump under it.
+    // The trajectory start: the same restart without a jump before it.
     const auto& cp0 = store.step(0);
     store.use_step_modes(0);
     for (std::size_t s = 0; s < S; ++s) {
@@ -625,10 +625,10 @@ public:
   const std::vector<scalar_type>& wx0(std::size_t s) const { return m_cols[s].wx; }
   const std::vector<scalar_type>& wp(std::size_t s) const { return m_cols[s].wp; }
 
-  /// The sweep that takes the flow between the forward run's grid points
-  /// instead of the multistep scheme: each step's interval from the state the
-  /// step started at, swept by `flow`. Only the state's cotangent passes from
-  /// one step to the next, as the exact flow depends on nothing else.
+  /// The sweep with the flow between the grid points of the forward run in place
+  /// of the multistep scheme: the interval of each step from the start state of the
+  /// step, swept by `flow`. Only the cotangent of the state passes from one step to
+  /// the next, as the exact flow depends on nothing else.
   template<class Store, class System, class AdjTerms, class Flow, class Jumps = no_jumps>
   void sweep_flow(const Store& store, std::size_t n_phi, const scalar_type* seeds,
                   System& sys, const AdjTerms& adj, Flow& flow,
@@ -662,7 +662,7 @@ public:
     }
     m_whist.clear();
     m_lam.assign(m_trace ? n_steps * n : 0u, T(0.0));
-    // The flow has no error estimate of the multistep scheme to weigh.
+    // The flow has no multistep error estimate, so the indicator is NaN.
     m_eta.assign(m_trace ? n_steps : 0u, T(std::numeric_limits<double>::quiet_NaN()));
     m_ref_m.assign(m_trace ? n_steps : 0u, 1);
     flow.begin_flow(n_phi, S);
@@ -682,7 +682,7 @@ public:
       for (std::size_t s = 0; s < S; ++s)
         step_seeds(store, k, seeds[s], n, m_cols[s].next_obs, m_cols[s].handover, m_cols[s].obs);
       x0.assign(cp.start_state(), cp.start_state() + n);
-      // The end state the run computed, where a step follows without an event.
+      // The end state the run computed, available where a step follows without an event.
       const double* xh_end =
           (k + 1 < n_steps && store.event_before(k + 1) >= store.n_events())
           ? store.step(k + 1).start_state() : nullptr;
@@ -692,7 +692,7 @@ public:
         m_ref_m[k] = mk;
       }
 
-      // The intervention this step was entered through, on the state alone.
+      // The intervention at the start of this step, on the state alone.
       if constexpr (Jumps::active) {
         const std::size_t ei = store.event_before(k);
         if (ei >= store.n_events()) continue;
@@ -715,17 +715,17 @@ public:
     }
   }
 
-  /// Under trace_lambda: the substeps each step's interval was swept in.
+  /// Under trace_lambda: the number of substeps per step interval.
   const std::vector<int>& refine_m() const { return m_ref_m; }
 
 private:
   using T_ = scalar_type;
 
-  /// The adjoint of one step from the step checkpoint: `w_carry` the cotangent on
-  /// the Nordsieck carry the step hands on, empty where an intervention handed a
-  /// point inside the step instead; `w_in` receives the one on the Nordsieck
-  /// carry the step was entered with, `wp` the step's share of the gradient, `eta` the cotangent
-  /// on acor against the step's error estimate.
+  /// The adjoint of one step from the step checkpoint: `w_carry` is the cotangent on
+  /// the outgoing Nordsieck carry, empty where an intervention supplies one on a
+  /// point inside the step instead; `w_in` receives the cotangent on the incoming
+  /// Nordsieck carry, `wp` the step's share of the gradient, `eta` the cotangent
+  /// on acor contracted with the step's error estimate.
   template<class Store, class AdjTerms, class Solver>
   void ms_step_adjoint(const Store& store, std::size_t k, bool observed,
                        const obs_ref<T_>* ob, std::size_t nob,
@@ -738,20 +738,20 @@ private:
     ms_step_column(cp, ob, nob, w_carry, n, n_phi, adj, solver, w_in, wp, eta);
   }
 
-  /// What a step's adjoint shares between seed columns: the step operators, and
-  /// the factorized iteration matrix the corrector ran against, built under the
-  /// switch modes it was evaluated under.
+  /// The part of a step adjoint shared by the seed columns: the step operators and
+  /// the factorized iteration matrix of the corrector, built under the switch modes
+  /// it was evaluated under.
   template<class Store, class Solver>
   void ms_step_prepare(const Store& store, std::size_t k, bool observed, Solver& solver)
   {
     const auto& cp = store.step(k);
     multistep_operators<Stepper>& ops = m_ops;
     m_step = k;
-    // An observed step needs a fresh interpolant, not one kept from another.
+    // An observed step needs the interpolant of that step, not one kept from another.
     if (observed) m_probe.valid = false;
     const double tail_key =
         cp.q_next + 1e3 * cp.eta + 1e6 * static_cast<double>(cp.ops.size());
-    // Timed on the rebuild alone, so the call count is the miss count.
+    // Timed on the rebuild alone, so the call count equals the miss count.
     if (!m_probe.matches(cp.carry, cp.dt, tail_key,
                          cp.ops_recorded ? &cp.ops : nullptr)) {
       auto _tp = m_prof.timer(cppde::prof_cat::rev_operators);
@@ -798,7 +798,7 @@ private:
         m_ws.w_acor[i] += m_dense_row[acor_slot] * w[i];
     }
 
-    // What the step above handed back, on the Nordsieck carry.
+    // The cotangent returned by the later step, on the Nordsieck carry.
     if (!w_carry.empty()) {
       auto _tp = m_prof.timer(cppde::prof_cat::rev_adjoint);
       w_carry.resize(nz_out, T(0.0));
@@ -808,8 +808,8 @@ private:
 
     const double t_new = cp.t + ops.h;
 
-    // eta is the cotangent on acor against the step's own error estimate,
-    // which for a corrector method is acor scaled by the order's constant;
+    // eta is the cotangent on acor contracted with the step's error estimate,
+    // which for a corrector method is acor scaled by the constant of the order;
     // the first iterate is the prediction.
     if (eta) {
       T e = T(0.0);
@@ -832,8 +832,8 @@ private:
   }
 
 public:
-  /// Per-category timings of the sweep, to stderr. Compiled away without
-  /// CPPDE_PROFILE. The transposed algebra reports itself, from the solver.
+  /// Per-category timings of the sweep, to stderr; compiled out without
+  /// CPPDE_PROFILE. The solver reports the transposed algebra separately.
   void report_profile() const { m_prof.report("cppDE written adjoint"); }
 
   const std::vector<scalar_type>& wx0() const { return m_wx; }
@@ -845,8 +845,8 @@ public:
   const std::vector<scalar_type>& eta() const { return m_eta; }
 
 private:
-  // The tail reads the right-hand side only for an order-one restart, which
-  // belongs to a boundary and not to a step.
+  // The tail evaluates the right-hand side only for an order-one restart, which
+  // occurs at a boundary and not within a step.
   struct null_rhs {
     void operator()(const std::vector<double>&, std::vector<double>& d,
                     const double&) const { d.assign(d.size(), 0.0); }
@@ -892,8 +892,8 @@ struct onestep_workspace {
 };
 
 /// The backward recursion alone, on a stepper that has just run the step. A
-/// trajectory runs the step itself, because the trajectory interpolant reads the stages
-/// before the recursion consumes them.
+/// trajectory runs the step separately, because the trajectory interpolant reads
+/// the stages before the recursion consumes them.
 template<class Stepper, class AdjTerms, class T>
 void onestep_recurse(Stepper& st,
                      const T* x0, double t, double dt,
@@ -915,8 +915,8 @@ void onestep_recurse(Stepper& st,
 
   for (std::size_t i = 0; i < n; ++i) w_in[i] = w_out[i];
 
-  // Newest stage first: u_j is needed by every earlier stage and by nothing
-  // later, so one pass suffices.
+  // Newest stage first: u_j enters only the earlier stages, so one pass
+  // suffices.
   for (int i = S; i >= 1; --i) {
     ws.m.assign(n, T(0.0));
     const double bi = Stepper::tableau_b(i);
@@ -945,7 +945,7 @@ void onestep_recurse(Stepper& st,
   }
 }
 
-/// Step and recursion in one, for a caller with one step to adjoint.
+/// Step and recursion in one call, for a caller with a single step.
 template<class Stepper, class System, class AdjTerms, class T>
 void apply_onestep_adjoint(Stepper& st, System& sys,
                            const T* x0, double t, double dt,
@@ -976,15 +976,15 @@ struct rosenbrock_workspace {
   std::vector<std::vector<T> > mu, wX;
 };
 
-// Whether the generated terms take sum_s lam_s' J v_s over the Jacobian
-// pattern in one pullback, rather than one contraction per stage.
+// Whether the generated terms evaluate sum_s lam_s' J v_s over the Jacobian
+// pattern in one pullback instead of one contraction per stage.
 template<class A, class = void> struct has_jvp_bundle : std::false_type {};
 template<class A>
 struct has_jvp_bundle<A, std::void_t<decltype(A::jvp_bundle_rows())>>
 : std::integral_constant<bool, A::has_jvp_bundle> {};
 
-// Whether the generated terms take the right-hand side's pullback onto the
-// state and theta in one pass.
+// Whether the generated terms evaluate the pullback of the right-hand side onto
+// the state and theta in one pass.
 template<class A, class = void> struct has_vjp_fused : std::false_type {};
 template<class A>
 struct has_vjp_fused<A, std::void_t<decltype(&A::vjp_t_vec)>> : std::true_type {};
@@ -1034,9 +1034,9 @@ void apply_rosenbrock_adjoint(Stepper& st, System& sys,
 {
   constexpr int S = Stepper::n_stages_used;   // five stages, then the error
 
-  // The step once forward, to recover the stages and the factorization. An
-  // accepted step rebuilds the Jacobian at the step start, so this is the same
-  // matrix and the same stages the run produced.
+  // The step is recomputed forward for the stages and the factorization. An
+  // accepted step rebuilds the Jacobian at the step start, so matrix and stages
+  // are identical to those of the run.
   zero_armed(ws.xout, n);
   zero_armed(ws.xerr, n);
   zero_armed(ws.jv, n);
@@ -1055,7 +1055,7 @@ void apply_rosenbrock_adjoint(Stepper& st, System& sys,
   ws.wD.assign(n, T(0.0));
   bool wD_touched = false;
 
-  // An observation inside the step reaches the stages directly: the continuous
+  // An observation inside the step acts on the stages directly: the continuous
   // extension is linear in them.
   if (mu_seed)
     for (int i = 1; i <= S; ++i)
@@ -1063,8 +1063,8 @@ void apply_rosenbrock_adjoint(Stepper& st, System& sys,
         ws.mu[i][k] += mu_seed[static_cast<std::size_t>(i - 1) * n + k];
 
   // The stage state X_i, rebuilt from the step start and the stage vectors.
-  // The error stage reads the last stage's state plus that stage's own vector,
-  // so it takes the last stage's combination and not a separate row.
+  // The error stage reads the state of the last stage plus the vector of that
+  // stage, so it uses the combination of the last stage and not a separate row.
   auto stage_state = [&](int i) {
     const int row = (i == S + 1) ? S : i;
     ws.xs.assign(x0, x0 + n);
@@ -1118,7 +1118,7 @@ void apply_rosenbrock_adjoint(Stepper& st, System& sys,
     for (std::size_t k = 0; k < n; ++k) wXi[k] += ws.jv[k];
   };
 
-  // The cotangent on X_i, spread onto the step start and the stages it reads.
+  // The cotangent on X_i, distributed to the step start and the stages X_i depends on.
   auto spread_stage_state = [&](int i, const T* wXi) {
     for (std::size_t k = 0; k < n; ++k) ws.wx[k] += wXi[k];
     for (int j = 1; j < i; ++j) {
@@ -1181,39 +1181,39 @@ void apply_rosenbrock_adjoint(Stepper& st, System& sys,
   (void)n_phi;
 }
 
-// Whether a one-step method's stages are linear solves it can hand out, rather
-// than explicit combinations the tableau already describes. That is what decides
-// how the adjoint moves through a step.
+// Whether the stages of a one-step method are linear solves the stepper exposes,
+// rather than explicit combinations given by the tableau. This selects the form
+// of the step adjoint.
 template<class S, class = void> struct has_stage_vectors : std::false_type {};
 template<class S>
 struct has_stage_vectors<S, std::void_t<decltype(std::declval<const S&>().stage_g(1))>>
 : std::true_type {};
 
 // ---------------------------------------------------------------------------
-//  A whole trajectory backwards on a one-step method, which passes only the
-//  state across a step boundary. An observation inside a step goes through the
-//  continuous extension, whose weights the stepper hands out.
+//  The reverse sweep over a trajectory of a one-step method, which passes only
+//  the state across a step boundary. An observation inside a step is transposed
+//  through the continuous extension, whose weights the stepper provides.
 // ---------------------------------------------------------------------------
 template<class Stepper>
 class closed_onestep_trajectory {
 public:
-  // As in the multistep form: the sweep runs in the stepper's scalar type.
+  // As in the multistep form, the sweep runs in the scalar type of the stepper.
   using scalar_type = typename Stepper::value_type;
 
-  /// Whether the sweep also keeps lambda and the refinement indicator per step.
+  /// Whether the sweep also stores lambda and the refinement indicator per step.
   void trace_lambda(bool on) { m_trace = on; }
 
-  /// Hold each step's adjoint to the local error test of CVODES' backward
+  /// Subjects each step adjoint to the local error test of CVODES' backward
   /// problem: lambda to rtol, atol, the share of the gradient to rtol, gradtol
-  /// when gradtol > 0; rtol 0 takes the steps as they are.
+  /// when gradtol > 0; rtol 0 disables the check.
   void set_refine(double rtol, double atol, double gradtol = 0.0,
                   int max_sub = default_max_sub) {
     m_refine_rtol = rtol; m_refine_atol = atol; m_refine_gradtol = gradtol;
     m_refine_max = max_sub;
   }
-  /// The steps of the last sweep that met the test at no number of substeps.
+  /// The number of steps of the last sweep that met the test at no number of substeps.
   std::size_t refine_failures() const { return m_ref_fail; }
-  /// Under trace_lambda: the substeps each step was swept in.
+  /// Under trace_lambda: the number of substeps per step.
   const std::vector<int>& refine_m() const { return m_ref_m; }
   /// Under refine: the first-order change of the seeded functional from the
   /// computed trajectory to the one the last sweep differentiated, the sum of
@@ -1274,18 +1274,18 @@ public:
                      m_wp.data(), &eta_k);
       }
 
-      // lambda is what this step hands the one below it. eta is the cotangent
-      // at the step end against the step's own embedded error, which a
-      // one-step method reports already scaled.
+      // lambda is the cotangent passed to the earlier step. eta is the cotangent at
+      // the step end contracted with the embedded error of the step, which a one-step
+      // method reports already scaled.
       if (m_trace) {
         for (std::size_t i = 0; i < n; ++i) m_lam[k * n + i] = w_in[i];
         m_eta[k] = eta_k;
       }
       w_out.swap(w_in);
 
-      // The intervention this step was entered through. A one-step method
-      // passes on only the state, so there is no restart to collapse: what the
-      // step hands down is already the cotangent on the state the jump left.
+      // The intervention at the start of this step. A one-step method passes on
+      // only the state, so there is no restart to transpose: the cotangent returned
+      // by the step is already the one on the state after the jump.
       if constexpr (Jumps::active) {
         const std::size_t ei = store.event_before(k);
         if (ei < store.n_events()) {
@@ -1316,9 +1316,9 @@ private:
   using obs_ref = adjoint::obs_ref<scalar_type>;
 
   /// The adjoint of the step from `xs` at `t0` over `dt`, seeds included:
-  /// `w_end` is the cotangent at the step's end, `w_in` receives the one at
-  /// the step start, `wp` the step's share of the gradient. `eta`, if given, gets
-  /// the cotangent at the end against the step's embedded error.
+  /// `w_end` is the cotangent at the step end, `w_in` receives the one at the
+  /// step start, `wp` the step's share of the gradient. `eta`, if given, receives
+  /// the cotangent at the end contracted with the step's embedded error.
   template<class System, class AdjTerms>
   void step_adjoint(System& sys, const AdjTerms& adj, Stepper& st, std::size_t n,
                     std::size_t n_phi, const scalar_type* xs, double t0, double dt,
@@ -1354,8 +1354,8 @@ private:
         m_wend[i]   += cw[1] * w[i];
       }
       if constexpr (rosen) {
-        // The other two weights sit on the continuous extension's own two
-        // vectors, each a fixed combination of the stages.
+        // The other two weights apply to the two vectors of the continuous
+        // extension, each a fixed combination of the stages.
         for (int j = 1; j <= Stepper::n_stages_used; ++j) {
           const double c = Stepper::dense_stage_weight(3, j) * cw[2]
                          + Stepper::dense_stage_weight(4, j) * cw[3];
@@ -1365,7 +1365,7 @@ private:
         }
       } else {
         // k1 = f(x_old, t) and k7 = f(x_new, t + dt), so the two derivative
-        // weights land on the states at the two ends and on theta.
+        // weights act on the states at the two ends and on theta.
         seed_through_rhs(adj, m_x0, t0, w, dt * cw[2], n, n_phi,
                          m_wstart.data(), m_jv, wp);
         seed_through_rhs(adj, m_ws.xout, t0 + dt, w, dt * cw[3], n,
@@ -1390,11 +1390,11 @@ private:
     }
   }
 
-  /// The step's adjoint, checked per component of the step's share of the gradient:
-  /// by the embedded estimate where the method has one, then by halving, the
-  /// step taken as m substeps of the same method from the step start, m
-  /// doubled until the share agrees with that of m / 2 after Richardson
-  /// extrapolation at the method's order. The finest result is kept.
+  /// The adjoint of the step, checked per component of the step's share of the
+  /// gradient: by the embedded estimate where the method has one, then by halving.
+  /// The step is divided into m substeps of the same method, m doubled until the
+  /// share agrees with that of m / 2 after Richardson extrapolation at the order of
+  /// the method. The finest result is kept.
   template<class System, class AdjTerms>
   void refined_step(System& sys, const AdjTerms& adj, Stepper& st, std::size_t n,
                     std::size_t n_phi, const std::vector<scalar_type>& x0, double t0,
@@ -1409,7 +1409,7 @@ private:
     w_in.assign(n, T(0.0));
     const double rt = m_refine_rtol;
     // The local error test of CVODES' backward problem: the WRMS norm of the
-    // cotangent handed down against rtol |lambda| + atol, and under a gradient
+    // returned cotangent against rtol |lambda| + atol, and under a gradient
     // tolerance that of the step's share against rtol |running sum| + gradtol.
     auto measure = [&](const std::vector<T>& pa, const std::vector<T>& pb,
                        const std::vector<T>& share, const std::vector<T>& la,
@@ -1436,8 +1436,8 @@ private:
     };
     double est = 0.0;
     if constexpr (rosen) {
-      // The embedded estimate first, at no new step: a step that meets the
-      // tolerance at the lower order is taken as it is.
+      // The embedded estimate first, without further steps: a step that meets the
+      // tolerance at the lower order is accepted unchanged.
       zero_armed(m_pe, n_phi);
       m_we.assign(n, T(0.0));
       step_adjoint(sys, adj, st, n, n_phi, x0.data(), t0, dt, m_obs.data(),
@@ -1453,24 +1453,24 @@ private:
       step_adjoint(sys, adj, st, n, n_phi, x0.data(), t0, dt, m_obs.data(),
                    m_obs.size(), w_end.data(), w_in.data(), m_pc.data(), &eta);
     }
-    // Richardson's factor 2^q - 1 only as far as two successive differences
-    // show the order: the first halving is taken at face value.
+    // Richardson's factor 2^q - 1 applies only as far as two successive differences
+    // confirm the order; the first halving uses the factor 1.
     const double R = std::pow(2.0, static_cast<double>(Stepper::stepper_order)) - 1.0;
     double d_prev = 0.0;
     double corr = 0.0;
     int m = 1;
     const double dir = dt > 0 ? 1.0 : -1.0;
-    // The seeds of substep j of m: those before the step's start into the
-    // first, those past the step end into the last, in the direction of integration.
+    // The seeds of substep j of m: seeds before the step start belong to the first,
+    // seeds past the step end to the last, in the direction of integration.
     auto in_substep = [&](const obs_ref& o, int j, int m_, double a, double b) {
       return (j == 0 || dir * (o.t - a) > 0) && (j == m_ - 1 || dir * (o.t - b) <= 0);
     };
     while (m < m_refine_max) {
       m *= 2;
       const double h = dt / m;
-      // The substeps forward, from the step's own start, and the value change
-      // they make: the cotangents times the defects at the step end and at the
-      // observations, read off each substep's dense output.
+      // The substeps forward from the step start, and the resulting value change:
+      // the cotangents times the defects at the step end and at the observations,
+      // evaluated by the dense output of each substep.
       double c = 0.0;
       m_xs.resize(static_cast<std::size_t>(m + 1));
       m_xs[0] = x0;
@@ -1493,7 +1493,7 @@ private:
         for (std::size_t i = 0; i < n; ++i)
           c += static_cast<double>(scalar_value(w_end[i]))
              * (static_cast<double>(scalar_value(m_xs[static_cast<std::size_t>(m)][i])) - xh_end[i]);
-      // And back, each with the seeds that fall into it.
+      // The reverse pass, each substep with the seeds assigned to it.
       zero_armed(m_pf, n_phi);
       m_wa = w_end;
       for (int j = m - 1; j >= 0; --j) {
@@ -1507,12 +1507,12 @@ private:
                      m_pf.data(), nullptr);
         m_wa.swap(m_wb);
       }
-      // The finer result against the coarser, per component.
+      // The finer result compared with the coarser one, per component.
       const double d = measure(m_pf, m_pc, m_pf, m_wa, w_in, m_wa, true);
       const double r = (m > 2 && d > 0.0) ? std::min(R, std::max(1.0, d_prev / d - 1.0)) : 1.0;
       est = d / r;
-      // A halving that no longer shrinks the difference at all meets an error
-      // the substeps do not reduce, and more of them buy nothing.
+      // If a halving no longer reduces the difference, the remaining error is
+      // independent of the number of substeps and the refinement ends.
       const bool stalled = m >= stall_substeps && d >= d_prev;
       d_prev = d;
       m_pc.swap(m_pf);
@@ -1554,7 +1554,7 @@ private:
     }
   }
 
-  /// A cotangent `w` scaled by `c` on f(x, t), put onto x and theta.
+  /// Adds the pullback of the cotangent `w`, scaled by `c`, on f(x, t) onto x and theta.
   template<class AdjTerms>
   void seed_through_rhs(const AdjTerms& adj, const std::vector<scalar_type>& x,
                         double t, const scalar_type* w, double c, std::size_t n,
@@ -1570,7 +1570,7 @@ private:
     (void)n_phi;
   }
 
-  /// How many stage cotangents a step has, when it has any.
+  /// The length of the stage cotangents of a step, 0 for a method without stage vectors.
   static std::size_t stage_slots(std::size_t n) {
     if constexpr (has_stage_vectors<Stepper>::value)
       return static_cast<std::size_t>(Stepper::n_stages_used) * n;

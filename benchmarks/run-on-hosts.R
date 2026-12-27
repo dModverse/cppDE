@@ -372,7 +372,7 @@ preflight <- function(hosts) {
          "\n  A failing or crashing solve with everything else green usually",
          "\n  means another SUNDIALS on the loader's search path is displacing",
          "\n  the one cppDE was installed against; run",
-         "\n  `ssh <host> 'R --vanilla --no-echo' < dev/diagnose-cvode.R` to see",
+         "\n  `ssh <host> 'R --vanilla --no-echo' < benchmarks/diagnose-cvode.R` to see",
          "\n  which libraries the model actually loads.")
 
   if (length(over)) {

@@ -144,29 +144,6 @@ multistart <- function(residuals, starts, cores = 1L, tol = 0.1) {
   list(fits = fits, value = value, status = status, best = fits[[best]])
 }
 
-## Sorted objective values minus the best, on a pseudo-log axis.
-plotWaterfall <- function(ms) {
-  o  <- order(ms$value, na.last = NA)
-  df <- data.frame(rank = seq_along(o), delta = ms$value[o] - ms$value[o[1]],
-                   status = factor(ms$status[o],
-                                   c("global", "local", "iteration limit")))
-  ## The axis spans at least two decades, so that fits within the noise of the
-  ## optimum sit on one level.
-  ggplot(df, aes(rank, delta)) +
-    geom_step(color = "gray70") +
-    geom_point(aes(color = status), size = 2) +
-    expand_limits(y = c(0, 100)) +
-    scale_y_continuous(trans = scales::pseudo_log_trans(base = 10),
-                       breaks = c(0, 10^(0:8))) +
-    scale_color_manual(values = c(global = "#1b7837", local = "#b2182b",
-                                   `iteration limit` = "gray55"),
-                        drop = FALSE) +
-    labs(x = "start, sorted by final objective", y = "objective - best",
-         color = NULL, title = "Waterfall",
-         subtitle = sprintf("%d of %d starts reach the best optimum",
-                            sum(ms$status == "global"), length(ms$value)))
-}
-
 ## -----------------------------------------------------------------
 ## Noise model
 ## -----------------------------------------------------------------
@@ -343,11 +320,11 @@ plotProfiles <- function(prof, truth = NULL,
 
   subtitle <- "dashed gray: 95 percent threshold, dot: best fit"
   g <- ggplot(curves, aes(value, delta, color = part, linetype = part)) +
-    geom_hline(yintercept = thr, linetype = 2, color = "gray40") +
+    geom_hline(yintercept = thr, linetype = 2, color = "gray") +
     geom_line(linewidth = 0.7) +
     geom_point(data = best, aes(value, 0), inherit.aes = FALSE,
-               color = "#b2182b", size = 2) +
-    scale_color_manual(values = c(data = "black", prior = "#2166ac")) +
+               color = "#C5000B", size = 2) +
+    scale_color_manual(values = c(data = "black", prior = "#0072B2")) +
     scale_linetype_manual(values = c(data = "solid", prior = "longdash")) +
     facet_wrap(~parameter, scales = "free_x", ncol = 3) +
     coord_cartesian(ylim = c(max(min(0, curves$delta), -thr), 1.1 * thr)) +
@@ -360,7 +337,7 @@ plotProfiles <- function(prof, truth = NULL,
                                          levels = levels),
                       value = mapply(axis, names(truth), truth))
   g + geom_vline(data = marks, aes(xintercept = value), inherit.aes = FALSE,
-                 color = "#1b7837") +
+                 color = "#009E73") +
     labs(subtitle = paste0(subtitle, ", green: ", markLabel))
 }
 
@@ -377,21 +354,4 @@ residualCheck <- function(res, lag = 10) {
       lag1 = acf(r, lag.max = 1, plot = FALSE)$acf[2],
       LjungBox = unname(lb$statistic), p = lb$p.value)
   }, numeric(5)))
-}
-
-plotResidualACF <- function(res, lag.max = 40) {
-  df <- do.call(rbind, lapply(names(res), function(nm) {
-    a <- acf(res[[nm]], lag.max = lag.max, plot = FALSE)$acf[-1]
-    data.frame(group = nm, lag = seq_along(a), acf = a,
-               band = 1.96 / sqrt(length(res[[nm]])))
-  }))
-  df$group <- factor(df$group, names(res))
-  ggplot(df, aes(lag, acf)) +
-    geom_ribbon(aes(ymin = -band, ymax = band), fill = "gray85") +
-    geom_hline(yintercept = 0, color = "gray50") +
-    geom_segment(aes(xend = lag, yend = 0), color = "#2166ac") +
-    facet_wrap(~group, ncol = 4) +
-    labs(x = "lag [samples]", y = "autocorrelation",
-         title = "Autocorrelation of the residuals",
-         subtitle = "gray band: 95 percent range for white noise")
 }

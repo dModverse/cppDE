@@ -14,11 +14,11 @@ title: "Overview and notation"
 Table: Entry points. The first three share the
 [code generator](methods-codegen.html).
 
-`cppODE()` and `cvode()` take the same model arguments (`rhs`, `events`,
-`rootfunc`, `fixed`, `forcings`) and return the same object for
-`solveODE()` ([comparison](methods-cvode.html#comparison)). `cppFUN()`
-derivatives are `"forward"` (second order with `deriv2 = TRUE`),
-`"reverse"` or `"forward-reverse"`.
+`cppODE()` and `cvode()` accept the same model arguments (`rhs`, `events`,
+`rootfunc`, `fixed`, `forcings`) and return the same object for `solveODE()`
+([comparison](methods-cvode.html#comparison)). The derivative modes of
+`cppFUN()` are `"forward"` (second order with `deriv2 = TRUE`), `"reverse"` or
+`"forward-reverse"`.
 
 ## Order of the articles
 
@@ -45,9 +45,9 @@ derivatives are `"forward"` (second order with `deriv2 = TRUE`),
     `ptc()` under conservation laws, stability test.
 12. [Method coefficients](methods-coefficients.html): appendix.
 
-Batches of conditions: [Batches of conditions](guide-batches.html).
-[Benchmarks](benchmarks.html) compares the integrators and the derivative
-modes.
+The evaluation of several conditions is described in [Batches of
+conditions](guide-batches.html). [Benchmarks](benchmarks.html) compares the
+integrators and the derivative modes.
 
 ## Notation {#notation}
 
@@ -76,7 +76,7 @@ modes.
 | $h_e(x, t, \theta)$ | root function of an event or switch |
 | $t_e(\theta)$ | firing time of a time-triggered event, an expression |
 | $t^{*}$, $t_*^{(0)}$ | firing time; the value of $t^{*}$ without derivatives, the grid time |
-| $\delta t^{*} = t^{*} - t_*^{(0)}$ | firing-time residual: zero in value, holds the derivatives of $t^{*}$ |
+| $\delta t^{*} = t^{*} - t_*^{(0)}$ | firing-time residual: zero in value, contains the derivatives of $t^{*}$ |
 | $\dot h_e = \partial h_e/\partial t + \nabla_x h_e \cdot f$ | rate of the root function along the trajectory |
 | $R(x, t)$ | reset map of an event |
 | $x^{-}$, $x^{+}$; $f^{-}$, $f^{+}$ | state and right-hand side before and after an event |

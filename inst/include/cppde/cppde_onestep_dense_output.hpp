@@ -163,7 +163,7 @@ public:
     resize_impl(x);
   }
 
-  // No snapshot to skip: interpolation uses the stage values held anyway.
+  // No snapshot to skip: interpolation uses the stored stage values.
   void set_dense_demand(time_type, bool, bool) {}
 
   void reinitialize_at_event(const state_type &x_event,
@@ -179,10 +179,10 @@ public:
     try_reset_after_event_impl(m_stepper, dt_before);
   }
 
-  // Moves from the current state to x1 at t1 without a step, over the few
+  // Moves from the current state to x1 at t1 without a step, across the few
   // doubles of t around a jump of the right-hand side. calc_state interpolates
-  // linearly on the bridge until the next step; the caller restarts the
-  // stepper at t1 before that.
+  // linearly on the bridge until the next step; the caller restarts the stepper
+  // at t1 before that.
   void bridge(const state_type& x1, time_type t1)
   {
     get_old_state() = x1;
@@ -192,7 +192,7 @@ public:
     m_bridge = true;
   }
 
-  // Shortens the next step to end at t_stop where it would reach beyond it.
+  // Shortens the next step to end at t_stop if it would extend beyond it.
   void limit_step(time_type t_stop)
   {
     using controller_detail::scalar_value;
@@ -210,10 +210,10 @@ public:
   controlled_stepper_type&       controlled_stepper()       { return m_stepper; }
   const controlled_stepper_type& controlled_stepper() const { return m_stepper; }
 
-  // Slab-prime forwarder, mirroring the multistepper-side wrapper. Also
-  // primes the dense wrapper's own m_x1 / m_x2 buffers (alternating state
-  // slots used by the stepper as in/out across steps). They may still be
-  // size 0 here: initialize() / resize_impl re-prime once they grow.
+  // Forwards the slab priming, as in the multistepper wrapper, and primes the
+  // m_x1 / m_x2 buffers of this wrapper (alternating input and output states of
+  // the steps). They may still have size 0 here: initialize() / resize_impl
+  // prime again after a resize.
   void prepare_sensitivities(unsigned n_sens)
   {
     m_n_sens = n_sens;

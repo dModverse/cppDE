@@ -164,10 +164,10 @@ public:
       m_n_fevals( 0 ) , m_n_jevals( 0 ) , m_n_lu_setups( 0 )
   { }
 
-  // Same move/non-copy semantics as the multistepper: copying the slab
-  // would build a fresh tangent block while the dual elements still
-  // point at the original: UB. Move-assignment preserves data() of
-  // both the slab storage and the std::vector<dual> elements.
+  // Move-only, as in the multistepper: copying the slab would build a new
+  // tangent block while the dual elements still point to the original, which is
+  // undefined behavior. Move-assignment preserves data() of both the slab
+  // storage and the std::vector<dual> elements.
   rosenbrock4(const rosenbrock4&)            = delete;
   rosenbrock4& operator=(const rosenbrock4&) = delete;
   rosenbrock4(rosenbrock4&&)                 = default;
@@ -176,8 +176,8 @@ public:
   // ====================================================================
   //  prepare_sensitivities
   //
-  //  Stores n_sens and primes the slabs this stepper owns. The controller primes
-  //  the xerr buffer. No-op unless the value type is a heap-backed dual.
+  //  Stores n_sens and primes the slabs owned by this stepper. The controller
+  //  primes the xerr buffer. No-op unless the value type is a heap-backed dual.
   // ====================================================================
 
   void prepare_sensitivities(unsigned n_sens)
@@ -192,9 +192,9 @@ public:
       };
       prime(m_dxdt,  m_dxdt_slab);
 
-      // The five Rosenbrock stages g1..g5 live in one contiguous tangent
-      // block via m_G. Per-stage slab views are accessed as m_G.slab(j)
-      // for the existing vec_*_with_slab call sites.
+      // The five Rosenbrock stages g1..g5 share one contiguous tangent block
+      // via m_G. Per-stage slab views are m_G.slab(j), as used by the
+      // vec_*_with_slab calls.
       const std::size_t n_g = m_g1.m_v.size();
       bool gs_ready = (n_g > 0)
                    && (m_g2.m_v.size() == n_g) && (m_g3.m_v.size() == n_g)
@@ -220,10 +220,10 @@ public:
   int n_setups() const { return m_n_lu_setups; }
 
   // ====================================================================
-  //  stages: the six Rosenbrock stages, with the linear solve left open.
+  //  stages: the six Rosenbrock stages, with the linear solve as a parameter.
   //
-  //  The solve is a parameter so the stage arithmetic is stated once. dfdt is
-  //  what the Jacobian evaluation filled; the caller owns it.
+  //  This allows a single definition of the stage arithmetic. dfdt is filled by
+  //  the Jacobian evaluation and owned by the caller.
   // ====================================================================
 
   template<class DerivFunc, class Solve>
@@ -353,9 +353,9 @@ public:
     { auto _tp = m_prof.timer(prof_cat::f_eval);
       deriv_func(m_xtmp.m_v, xerr, value_type(t_s + dt_s)); }
     ++m_n_fevals;
-  // xerr belongs to the controller and is not slab-bound. The alphas go in as
-  // plain doubles, the coefficients having no tangents anyway, which keeps the
-  // axpy free of arena allocations.
+  // xerr is owned by the controller and is not slab-bound. The alphas have no
+  // tangents and are passed as plain doubles, which avoids arena allocations in
+  // the axpy.
     vec_axpy(xerr, ad_lu::scalar_value(m_coef.c61) / dt_s, m_g1.m_v);
     vec_axpy(xerr, ad_lu::scalar_value(m_coef.c62) / dt_s, m_g2.m_v);
     vec_axpy(xerr, ad_lu::scalar_value(m_coef.c63) / dt_s, m_g3.m_v);
@@ -490,15 +490,14 @@ public:
   }
 
   // ====================================================================
-  //  What a written adjoint reads.
+  //  Interface for the written adjoint.
   //
-  //  The stage recursion belongs to the method and is stated once, in stages().
-  //  The adjoint transposes it, and reads the coefficients and the stage
-  //  vectors from here rather than keeping a second copy of either.
+  //  The stage recursion is defined once, in stages(). The adjoint transposes
+  //  it and reads the coefficients and the stage vectors from here.
   // ====================================================================
 
-  /// Stage vectors g1..g5; the sixth solve is the embedded error, which
-  /// do_step hands back separately.
+  /// Stage vectors g1..g5; the sixth solve is the embedded error, which do_step
+  /// returns separately.
   static constexpr int n_stages_used = 5;
 
   /// The explicit combination weights a(i, j), i > j, both one-based.
@@ -597,12 +596,12 @@ public:
     }
   }
 
-  /// W^-T b on the factorization the step itself used. The stage solves are
-  /// direct, so the adjoint has to transpose that matrix and no other.
+  /// W^-T b on the factorization used by the step. The stage solves are direct,
+  /// so the adjoint has to transpose exactly that matrix.
   void stage_solve_transposed(state_type& b) { m_lu.solve_transposed(b); }
 
-  /// The continuous extension's four weights at theta, over
-  /// (x_old, x_new, cont3, cont4). One statement of the basis, two readers:
+  /// The four weights of the continuous extension at theta, over
+  /// (x_old, x_new, cont3, cont4). The single definition of the basis:
   /// calc_state contracts it forward, the written adjoint transposes it.
   template<class TimeArg>
   static void dense_weights(const TimeArg& s, TimeArg* w) {
@@ -690,10 +689,10 @@ private:
   detail::tangent_slab<value_type> m_cont3_slab, m_cont4_slab;
   detail::tangent_slab<value_type> m_xtmp_slab;
   detail::tangent_slab<value_type> m_x_err_slab;
-  // Placeholder slabs for the vectors living outside this stepper: the
-  // controller's xerr, lu_W's m_dfdt and the input x. Permanently unprimed, so
-  // the slab-aware helpers fall through to their per-element path. Mutable only
-  // to satisfy the helper signatures.
+  // Placeholder slabs for vectors owned outside this stepper: the xerr of the
+  // controller, the m_dfdt of lu_W and the input x. Permanently unprimed, so
+  // the slab-aware helpers use their per-element path. Mutable only to satisfy
+  // the helper signatures.
   mutable detail::tangent_slab<value_type> m_dfdt_unslabbed;
   mutable detail::tangent_slab<value_type> m_x_in_unslabbed;
   unsigned m_n_sens = 0;

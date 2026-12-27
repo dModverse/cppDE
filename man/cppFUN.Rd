@@ -50,7 +50,7 @@ Default \code{FALSE}; compile several objects together with \code{\link[=compile
 \code{params}.}
 
 \item{deriv}{Logical. Generate first-order derivative entry points. Default
-\code{TRUE}; \code{FALSE} generates \code{func} alone, whatever \code{derivMode} says.}
+\code{TRUE}; \code{FALSE} generates only \code{func}, regardless of \code{derivMode}.}
 
 \item{deriv2}{Logical. Generate Hessian entry points; implies
 \code{deriv = TRUE}. Default \code{FALSE}.}
@@ -58,13 +58,13 @@ Default \code{FALSE}; compile several objects together with \code{\link[=compile
 \item{derivMode}{Which derivative products to build, any of \code{"forward"}
 (default), \code{"reverse"} and \code{"forward-reverse"}.
 \itemize{
-\item \code{"forward"}: forward-mode AD on \code{cppde::dual}, delivering \code{jac},
+\item \code{"forward"}: forward-mode AD on \code{cppde::dual}, providing \code{jac},
 \code{hess}, \code{evaluate} and \code{evaluateBatch}.
 \item \code{"reverse"}: the vector-Jacobian product \code{vjp}.
 \item \code{"forward-reverse"}: \code{vjp} and the derivative of \code{vjp} along a tangent.
 }
 
-A mode not named is not generated and costs no compile time.}
+Modes that are not listed are not generated and add no compile time.}
 }
 \value{
 A list of functions, each \code{NULL} when not generated. \code{vars},
@@ -74,14 +74,14 @@ A list of functions, each \code{NULL} when not generated. \code{vars},
 \verb{[n_obs, n_out]}.
 \item \code{jac(..., tangentX = NULL, tangentP = NULL, attach.input = FALSE, fixed = NULL)} returns their tangent, \verb{[n_obs, n_out, n_theta]}.
 \item \code{hess(..., tangentX = NULL, tangentP = NULL, hessianX = NULL, hessianP = NULL, attach.input = FALSE, fixed = NULL)} returns their
-second derivative, \verb{[n_obs, n_out, n_theta, n_theta]}. Needs
+second derivative, \verb{[n_obs, n_out, n_theta, n_theta]}. Requires
 \code{deriv2 = TRUE}.
 \item \code{evaluate(..., tangentX = NULL, tangentP = NULL, hessianX = NULL, hessianP = NULL, deriv2 = FALSE, attach.input = FALSE, fixed = NULL)}
 returns a list with \code{y}, \code{tangent} and, with \code{deriv2 = TRUE}, \code{hessian},
-shaped as the results of \code{func}, \code{jac} and \code{hess}.
-\item \code{evaluateBatch(sets, cores = 1, deriv2 = FALSE)} runs \code{evaluate} over
+with the dimensions of the results of \code{func}, \code{jac} and \code{hess}.
+\item \code{evaluateBatch(sets, cores = 1, deriv2 = FALSE)} applies \code{evaluate} to
 \code{sets}, a list of argument lists with elements \code{vars}, \code{params} and
-optionally the seeds, \code{fixed} and \code{attach.input}, in one call and on
+optionally the seeds, \code{fixed} and \code{attach.input}, in one call on
 \code{cores} threads. It returns the list of results.
 \item \code{vjp(vars, params, cotangent, tangentX = NULL, tangentP = NULL, curvature = NULL)} contracts the Jacobian with \code{cotangent}, the cotangent
 of the outputs, \verb{[n_obs, n_out]} or \verb{[n_obs, n_out, n_seed]}. It returns
@@ -91,12 +91,12 @@ shared. Given \code{tangentX}, \verb{[n_obs, n_vars, n_dir]}, \code{tangentP},
 \verb{[n_params, n_dir]}, or \code{curvature}, \verb{[n_obs, n_out, n_seed, n_dir]}, the
 derivative of the cotangent along the tangent, it also returns
 \code{curvatureX}, \verb{[n_obs, n_vars, n_seed, n_dir]}, and \code{curvatureP},
-\verb{[n_params, n_seed, n_dir]}; this needs \code{"forward-reverse"}. These seeds
-are positional, without name matching.
+\verb{[n_params, n_seed, n_dir]}; this requires \code{"forward-reverse"}. These seeds
+are matched by position, not by name.
 }
 
-\code{jac}, \code{hess}, \code{evaluate} and \code{evaluateBatch} need \code{"forward"}, \code{vjp} needs
-\code{"reverse"} or \code{"forward-reverse"}.
+\code{jac}, \code{hess}, \code{evaluate} and \code{evaluateBatch} require \code{"forward"}, \code{vjp}
+requires \code{"reverse"} or \code{"forward-reverse"}.
 
 The list has attributes \code{equations}, \code{variables}, \code{parameters}, \code{fixed},
 \code{modelname}, \code{srcfile} and \code{derivMode}.
@@ -104,8 +104,8 @@ The list has attributes \code{equations}, \code{variables}, \code{parameters}, \
 \description{
 Generates and compiles C++ code that evaluates a system of algebraic
 expressions \eqn{y = g(x, p)} on one or more rows of input, with
-optional first- and second-order derivatives. There is no time
-integration; the principal use cases are observation functions and
+optional first- and second-order derivatives. No time integration is
+performed; the principal use cases are observation functions and
 reparameterizations of the inputs of \code{\link[=solveODE]{solveODE()}}.
 \code{derivMode} selects which derivative products are built. Every returned
 function runs compiled code: an object built with \code{compile = FALSE} is
@@ -124,10 +124,10 @@ a named numeric vector \code{params}. With \code{convenient = TRUE} the returned
 \code{func}, \code{jac}, \code{hess} and \code{evaluate} take them as named arguments instead,
 each variable a vector of length \code{n_obs} and each parameter a number.
 
-The returned \code{jac}, \code{hess} and \code{evaluate} take the chain rule through the
-seeds \code{tangentX} and \code{tangentP}, the tangent in \eqn{\theta} of the
-variables and parameters, and \code{hessianX} and \code{hessianP}, their second
-derivative:
+The returned \code{jac}, \code{hess} and \code{evaluate} apply the chain rule to the
+seeds \code{tangentX} and \code{tangentP}, the tangents in \eqn{\theta} of the
+variables and parameters, and \code{hessianX} and \code{hessianP}, the second
+derivatives:
 \itemize{
 \item \code{tangentX}: \verb{[n_obs, n_vars, n_theta]}, dimension names
 \code{list(NULL, variables, theta)}.
@@ -136,12 +136,12 @@ derivative:
 \item \code{hessianP}: \verb{[n_params, n_theta, n_theta]}.
 }
 
-Rows missing from a seed are zero. A seed not given is taken from attribute
-\code{"deriv"} (tangent) or \code{"deriv2"} (Hessian) of \code{vars} or \code{params}. Without any
-seed, the derivatives are taken in the variables and in the parameters not in
-\code{fixed}.
+Rows missing from a seed are zero. A seed that is not supplied is read from
+attribute \code{"deriv"} (tangent) or \code{"deriv2"} (Hessian) of \code{vars} or \code{params}.
+Without any seed, the derivatives are computed with respect to the variables
+and the parameters not in \code{fixed}.
 
-\code{\link[=solveODE]{solveODE()}} takes the inputs as one vector \code{parms} and the derivatives as
+\code{\link[=solveODE]{solveODE()}} accepts the inputs as one vector \code{parms} and the derivatives as
 \code{tangent}, \code{hessian}, \code{cotangent} and \code{curvature}. Here the inputs are
 \code{vars} and \code{params}, and each derivative is split into a variable part
 (suffix \code{X}) and a parameter part (suffix \code{P}).

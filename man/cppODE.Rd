@@ -39,7 +39,7 @@ or a character vector of expressions. Default \code{NULL}.}
 excluded from sensitivities at compile time. Default \code{NULL}.}
 
 \item{forcings}{Optional character vector, the names of the forcings in
-\code{rhs}. Their data go to \code{forcings} of \code{\link[=solveODE]{solveODE()}}. Default \code{NULL}.}
+\code{rhs}. The data are passed as \code{forcings} to \code{\link[=solveODE]{solveODE()}}. Default \code{NULL}.}
 
 \item{compile}{Logical. Compile and load the generated C++ code. Default
 \code{TRUE}; with \code{FALSE}, compile several models together with \code{\link[=compile]{compile()}}.}
@@ -55,7 +55,7 @@ and exported C symbols. A random identifier is used when \code{NULL}.}
 
 \item{deriv2}{Logical. Compute second-order parameter sensitivities;
 implies \code{deriv = TRUE}. Default \code{FALSE}. \code{derivMode = "forward-forward"}
-is the preferred spelling.}
+is the preferred notation.}
 
 \item{includeTimeZero}{Logical. Ensure that \code{0} is part of the
 integration times. Default \code{TRUE}.}
@@ -63,7 +63,7 @@ integration times. Default \code{TRUE}.}
 \item{useDenseOutput}{Logical. Use the dense output of the method for
 user-requested time points. Default \code{TRUE}. Applies to \code{method = "rb4"}
 and \code{"tsit5"}, whose interpolant is of lower order than the method;
-\code{FALSE} makes the solver land on each requested time exactly. \code{FALSE} is
+with \code{FALSE} the solver steps exactly to each requested time. \code{FALSE} is
 ignored with a warning for \code{"bdf"} and \code{"adams"} and under the reverse
 modes.}
 
@@ -78,7 +78,7 @@ forces dense. Sparse LU requires KLU at install time, see \code{\link[=installLi
 in the BDF corrector. Default \code{TRUE}. Applies to \code{method = "bdf"}; ignored
 otherwise.}
 
-\item{derivMode}{Direction the derivatives are taken in.
+\item{derivMode}{Direction of differentiation.
 \itemize{
 \item \code{"forward"} (default): forward sensitivities as built by \code{deriv},
 returned as \verb{$tangent}.
@@ -86,7 +86,7 @@ returned as \verb{$tangent}.
 \code{\link[=solveODE]{solveODE()}} and returns \verb{$cotangent}, one row per state and parameter.
 Under \code{"bdf"} the sweep solves the corrector equation of every step to
 \code{reltol} and \code{abstol}, under \code{"adams"} it transposes the corrector
-iterations the value run took.
+iterations of the value run.
 \item \code{"forward-forward"}: the same as \code{deriv2 = TRUE}, returning \verb{$hessian}.
 \item \code{"forward-reverse"}: returns \verb{$tangent}, \verb{$cotangent} and \verb{$curvature},
 the derivatives of \verb{$cotangent} along each tangent direction, with the
@@ -132,24 +132,26 @@ character vector of expressions stops at the first zero crossing.
 A time event fires when the event time lies between the first and the last
 integration time, the first included and the last not; with
 \code{includeTimeZero} the integration times contain 0. An event at the first
-time is applied before the solve starts, and one inside the window adds the
+time is applied before the solve starts. An event inside the window adds the
 event time to the output, with the state after the event in that row. An event
 before the first or at or after the last time is ignored and changes neither
-the output nor the span of the integration. A grid of a single time applies
-the events at that time.
+the output nor the span of the integration. With a single integration time,
+the events at that time are applied.
 
-A comparison \code{<}, \code{<=}, \code{>}, \code{>=} whose sides differ by an amount that reads
-a state or the time, inside \code{piecewise()}, a logical operator or a product,
-and \code{Heaviside()} or \code{sign()} of such an amount, switch the right-hand side where the amount crosses zero,
-for instance \code{"piecewise(1, time > ts && time <= t2, 0)"} or
-\code{"kin - v*(x > 0)"}. The solver locates each crossing as a root, so a short
-pulse is not stepped over, and the sensitivities take the jump. A switch adds
-no output row and is not limited by \code{maxroot}. Each branch is evaluated a step
-beyond the switch, so it has to be defined there. Where both branches push
-the solution onto the switching surface, it slides along it.
+A comparison \code{<}, \code{<=}, \code{>}, \code{>=} switches the right-hand side if the
+difference of the two sides depends on a state or the time, inside
+\code{piecewise()}, a logical operator or a product, for instance
+\code{"piecewise(1, time > ts && time <= t2, 0)"} or \code{"kin - v*(x > 0)"}. The same
+applies to \code{Heaviside()} and \code{sign()} of an expression in a state or the time.
+The switch occurs where the difference or the expression crosses zero. The
+solver locates each crossing as a root, so a short pulse is not stepped over,
+and the sensitivities include the jump. A switch adds no output row and is not
+limited by \code{maxroot}. Each branch is evaluated a step beyond the switch and
+must be defined there. Where both branches drive the solution onto the
+switching surface, the solution slides along the surface.
 \href{https://dmodverse.github.io/cppDE/articles/methods-events.html#sliding}{Events, switches and saltation}
-describes how crossings and slides are solved. \code{==} and \code{!=} are evaluated as
-written.
+describes the numerical treatment of crossings and slides. \code{==} and \code{!=} are
+evaluated as written.
 }
 \examples{
 \donttest{
@@ -216,7 +218,7 @@ SUNDIALS-backed alternative; \code{\link[=cppFUN]{cppFUN()}} for algebraic funct
 \href{https://dmodverse.github.io/cppDE/articles/methods-codegen.html}{Code generation},
 \href{https://dmodverse.github.io/cppDE/articles/methods-stepping.html}{Stepping and error control},
 \href{https://dmodverse.github.io/cppDE/articles/methods-forward.html}{Forward sensitivities},
-\href{https://dmodverse.github.io/cppDE/articles/methods-events.html}{Events, switches and saltation}
+\href{https://dmodverse.github.io/cppDE/articles/methods-events.html}{Events, switches and saltation},
 \href{https://dmodverse.github.io/cppDE/articles/methods-reverse.html}{Reverse mode: the discrete adjoint}
 and \href{https://dmodverse.github.io/cppDE/articles/methods-reverse-events.html}{Events in reverse mode}
 on the cppDE site.

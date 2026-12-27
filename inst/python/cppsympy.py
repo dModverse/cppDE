@@ -46,9 +46,9 @@ class _BoolOpsToCalls(ast.NodeTransformer):
 
 
 def r_operators(expr_str):
-    """`expr_str` with `&` and `|` as `&&` and `||`, which they equal on
-    scalars. An operator R reads differently from Python, or not at all, is a
-    ValueError that names it."""
+    """`expr_str` with `&` and `|` as `&&` and `||`, to which they are
+    equivalent for scalars. An operator that R interprets differently from
+    Python, or does not define, raises a ValueError naming the operator."""
     m = _FOREIGN_RE.search(expr_str)
     if m:
         op = m.group(0)
@@ -57,8 +57,8 @@ def r_operators(expr_str):
 
 
 def check_r_syntax(tree):
-    """Raise ValueError on syntax that Python parses and R reads otherwise:
-    a chained comparison, which R does not chain."""
+    """Raise ValueError on syntax that Python and R interpret differently:
+    a chained comparison, which R does not support."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Compare) and len(node.ops) > 1:
             raise ValueError("a chained comparison is not supported; "
@@ -68,7 +68,7 @@ def check_r_syntax(tree):
 def normalize_logic(expr_str):
     """Rewrite `&&`, `||` and `!` as And / Or / Not calls, grouped by Python's
     parser; a textual swap to `&` and `|` would bind above the comparisons.
-    `&` and `|` read as `&&` and `||`, see `r_operators`."""
+    `&` and `|` are interpreted as `&&` and `||`, see `r_operators`."""
     expr_str = r_operators(expr_str)
     if not _LOGIC_RE.search(expr_str):
         return expr_str
@@ -81,7 +81,7 @@ def normalize_logic(expr_str):
 
 def _logic_words(s):
     """`&&`, `||` and prefix `!` as and/or/not; a postfix `!` is kept. A `not`
-    is bracketed up to the end of the operand, so that it may follow `*` or `==`."""
+    is bracketed up to the end of the operand, so that it can follow `*` or `==`."""
     out = []
     close = []
     i = 0
@@ -128,7 +128,7 @@ def _operand_end(s, i):
 def parse_error(expr_str, exc, label=None):
     """The exception to raise when parse_expr rejects an expression: one short
     line, cause dropped at the raise, since reticulate mis-indexes a long
-    message and R sees a std::out_of_range."""
+    message, which raises a std::out_of_range in R."""
     what = "expression" if label is None else "expression '{}'".format(label)
     flat = " ".join(str(expr_str).split())
     if len(flat) > _MAX_EXPR_CHARS:

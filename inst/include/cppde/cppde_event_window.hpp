@@ -1,5 +1,5 @@
 /*
- Which fixed-time events a solve applies.
+ The fixed-time events a solve applies.
 
  A solve runs from the first to the last time of the grid, zero included when
  the model injects it. A fixed event takes effect at the first time and inside
@@ -10,8 +10,8 @@
  moves neither end of the integration. A grid of a single time applies the
  events at that time, as the start of a longer grid would.
 
- Plain double and free of R, so the solvers, both code generators and the
- batch preallocation read the same rule.
+ Plain double and independent of R, so the solvers, both code generators and the
+ batch preallocation apply the same rule.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -24,8 +24,8 @@
 namespace cppde {
 namespace detail {
 
-// Two times closer than this are the same time, the tolerance the event
-// engine matches an event time against an output time with.
+// Two times closer than this are identical; the event engine uses the same
+// tolerance to match event times with output times.
 constexpr double event_time_tol = 1e-14;
 
 inline bool same_event_time(double a, double b) {

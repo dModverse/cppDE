@@ -5,8 +5,8 @@
  controller append one row per step attempt into an in-memory buffer.  The
  generated `solve_<model>()` entry point marshals this buffer into an R list
  (element `$trace` of the result), and `solveODE()` either attaches it as a
- data.frame or writes it to a user-supplied CSV path. The .so writes no file
- itself.
+ data.frame or writes it to a user-supplied CSV path. The shared object itself
+ writes no file.
 
  Schema (kept in sync with the CVODE backend's trace in codegen_cvode.py):
 
@@ -70,9 +70,9 @@ struct TraceBuffer {
   }
 };
 
-// Where the steppers append rows. Per-thread and per-solve: a plain static
-// would interleave rows across concurrent solves. Null means "not tracing".
-// Pointer, not thread_local TraceBuffer: see cppde_tls.hpp.
+// Buffer to which the steppers append rows, per thread and per solve: a plain
+// static would interleave rows of concurrent solves. Null means no tracing. A
+// pointer, not a thread_local TraceBuffer: see cppde_tls.hpp.
 inline TraceBuffer*& trace_sink() {
   thread_local TraceBuffer* p = nullptr;
   return p;

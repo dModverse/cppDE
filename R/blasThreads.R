@@ -12,7 +12,7 @@
 #' an OpenMP runtime other than the libgomp of the models.
 #'
 #' @param n Thread count to set, or `NULL` to only read it.
-#' @return The thread count before the call, `NA` when the BLAS offers no
+#' @return The thread count before the call, `NA` when the BLAS provides no
 #'   getter, invisibly when `n` is given. Attribute `api`: the BLAS whose count
 #'   is read and set, `NA` when no entry point resolved.
 #' @seealso [batchAvailable()]

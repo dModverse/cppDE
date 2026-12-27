@@ -95,10 +95,10 @@ class sparse_lu_solver<AD_T, std::enable_if_t<is_ad<AD_T>::value>>
   using F = AD_T;
   using Inner = inner_type_t<AD_T>;
 
-  // Re-adopt W's CSC structure into the persistent buffers whenever it is not
-  // the one already held.  Keying this on nnz alone would reuse a stale Ap/Ai
+  // Copy W's CSC structure into the persistent buffers whenever it differs from
+  // the one already held.  A comparison of nnz alone would reuse a stale Ap/Ai
   // for a different pattern with the same entry count, and would leave KLU
-  // holding a symbolic factorization of the old graph.
+  // with a symbolic factorization of the old graph.
   bool adopt_structure(const csc_matrix<F>& W)
   {
     if (m_W_val.n == W.n && m_W_val.nnz == W.nnz &&
@@ -138,8 +138,8 @@ public:
 
     if constexpr (!is_ad<Inner>::value) {
   // ============================================================
-  //  Inner = double: values and derivative components come out of W.Ax in one
-  //  pass. The derivative block m_dW_ax is nnz by n_derivs, so the IFT matvec
+  //  Inner = double: values and derivative components are extracted from W.Ax in
+  //  one pass. The derivative block m_dW_ax is nnz by n_derivs, so the IFT matvec
   //  reads each CSC entry's derivatives contiguously. m_W_stored is not needed.
   // ============================================================
 
@@ -457,9 +457,9 @@ private:
     }
   }
 
-  // The same correction with dW transposed. One CSC pass either way: the
-  // transpose swaps which index reads b_val and which one is written, so the
-  // pattern is walked once and never built a second time.
+  // The same correction with dW transposed. Both take one CSC pass: the
+  // transpose swaps the index that reads b_val with the one that is written, so
+  // no transposed pattern is built.
   void ift_sparse_matvec_transposed(int n, unsigned n_derivs) const
   {
     if (m_frozen) return;

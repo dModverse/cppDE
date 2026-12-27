@@ -1,8 +1,8 @@
 #' Values of Forcings
 #'
-#' Evaluates forcings the way a model from [cppODE()] or [cvode()] sees them:
-#' the monotone cubic Hermite interpolant (PCHIP) through the points of each forcing,
-#' holding the value of the first and the last point outside them.
+#' Evaluates forcings as in a model from [cppODE()] or [cvode()]: by the
+#' monotone cubic Hermite interpolant (PCHIP) through the points of each forcing,
+#' constant beyond the first and the last point.
 #'
 #' @param times Numeric vector of times.
 #' @param forcings Named list of forcing data, as `forcings` of [solveODE()].

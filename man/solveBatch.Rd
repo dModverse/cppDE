@@ -25,13 +25,13 @@ solveBatch(
 
 \item{tangent, hessian, cotangent, curvature}{Lists of arrays, each as the
 argument of the same name in \code{\link[=solveODE]{solveODE()}} and of the prepared shape. A
-\code{cotangent} may have another number of seed columns than the prepared one;
-rows and state columns stay.}
+\code{cotangent} may have a different number of seed columns than the prepared
+one; rows and state columns must be unchanged.}
 
 \item{adjoint}{List of \code{\link[=adjointControl]{adjointControl()}} objects.}
 
 \item{store}{List of checkpoint stores, each the \verb{$store} of an earlier
-reverse solve. Here a \code{NULL} element integrates that condition afresh.}
+reverse solve. A \code{NULL} element integrates the condition again.}
 
 \item{cores, traceFile, onFailure}{As in \code{\link[=solveODEBatch]{solveODEBatch()}}.}
 }
@@ -39,9 +39,9 @@ reverse solve. Here a \code{NULL} element integrates that condition afresh.}
 A list of \code{\link[=solveODE]{solveODE()}} results, named as the prepared conditions.
 }
 \description{
-Re-solves the conditions of a \code{\link[=prepareBatch]{prepareBatch()}} handle with new numbers.
+Re-solves the conditions of a \code{\link[=prepareBatch]{prepareBatch()}} handle with new values.
 Only \code{parms}, \code{tangent}, \code{hessian}, \code{cotangent}, \code{curvature}, \code{adjoint}
-and \code{store} may change; anything else needs a fresh handle.
+and \code{store} may change; any other change requires a new handle.
 
 Each of these arguments is a list with one element per condition, matched
 to the prepared conditions by position; names are ignored. A \code{NULL} element

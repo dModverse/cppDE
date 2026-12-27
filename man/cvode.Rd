@@ -36,7 +36,7 @@ or a character vector of expressions. Default \code{NULL}.}
 excluded from sensitivities at compile time. Default \code{NULL}.}
 
 \item{forcings}{Optional character vector, the names of the forcings in
-\code{rhs}. Their data go to \code{forcings} of \code{\link[=solveODE]{solveODE()}}. Default \code{NULL}.}
+\code{rhs}. The data are passed as \code{forcings} to \code{\link[=solveODE]{solveODE()}}. Default \code{NULL}.}
 
 \item{compile}{Logical. Compile and load the generated C++ code. Default
 \code{TRUE}; with \code{FALSE}, compile several models together with \code{\link[=compile]{compile()}}.}
@@ -50,10 +50,10 @@ and exported C symbols. A random identifier is used when \code{NULL}.}
 \item{deriv}{Logical. Compute first-order forward sensitivities. Default
 \code{FALSE}.}
 
-\item{derivMode}{Direction the derivatives are taken in. \code{"forward"}
-(default) is the CVODES forward sensitivity solver, driven by \code{deriv}.
+\item{derivMode}{Direction of differentiation. \code{"forward"}
+(default) is the CVODES forward sensitivity solver, controlled by \code{deriv}.
 \code{"reverse"} is the CVODES adjoint, one backward solve per cotangent
-column; it needs \code{deriv = FALSE}.}
+column; it requires \code{deriv = FALSE}.}
 
 \item{asaCheckpoints}{Number of forward steps between two checkpoints of the
 adjoint, under \code{derivMode = "reverse"}. Fewer steps take more memory and
@@ -93,9 +93,9 @@ described in \href{https://dmodverse.github.io/cppDE/articles/methods-cvode.html
 Available methods are \code{"bdf"} (default) and \code{"adams"}. Forward
 sensitivities are of first order only; \code{deriv2} is not supported. Events,
 forcings, \code{rootfunc}, \code{fixed} and a switch on a state or the time behave
-as in \code{\link[=cppODE]{cppODE()}}; the switch is located by CVODES' root finding.
+as in \code{\link[=cppODE]{cppODE()}}; the switch is located by the root finding of CVODES.
 
-Needs SUNDIALS (>= 6.0) at install time, see \code{\link[=installLibs]{installLibs()}}; otherwise
+Requires SUNDIALS (>= 6.0) at install time, see \code{\link[=installLibs]{installLibs()}}; otherwise
 \code{cvode()} stops with platform-specific install instructions.
 KLU, required when \code{sparse = TRUE}, is detected the same way.
 }

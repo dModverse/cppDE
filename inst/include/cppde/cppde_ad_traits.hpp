@@ -84,22 +84,13 @@ inline double scalar_value(const cppde::dual2nd<T>& v) {
 }
 
 // ============================================================================
-//  store_as<T>(v): the value in the type a store keeps it in
-//
-//  A reverse trajectory checkpoints states in the scalar type of the run. In plain
-//  double that is the value alone; over the same type the run integrates in it
-//  is the whole number, tangents included, which is what forward over reverse
-//  needs.
-// ============================================================================
-
-// ============================================================================
 //  arm_tangents(v): bind v's tangent storage before a callee's arena scope
 //
 //  A generated model body opens a private dual_arena::scope, so a tangent
-//  it allocates for one of the caller's numbers dies when that scope pops. The
-//  stepper avoids this by holding the stepper buffers in a tangent slab; a caller that
-//  hands the model a caller-owned buffer arms it instead. Nothing to do for a
-//  plain scalar.
+//  allocated there for a number of the caller is invalid after that scope ends.
+//  The stepper avoids this by holding the stepper buffers in a tangent slab; a
+//  caller that passes a separate buffer to the model arms it instead. No effect
+//  for a plain scalar.
 // ============================================================================
 
 template<class T>
@@ -138,9 +129,9 @@ inline void arm_width(cppde::dual<S>& v, unsigned w) {
     for (unsigned i = 0; i < v.size(); ++i) arm_width(v[i], w);
 }
 
-// dual2nd derives from the nested dual, so the templates for that base lose to
-// the generic ones by their conversion; these take it exactly and bind both
-// layers zeroed, so that an entry the body does not write reads as zero.
+// dual2nd derives from the nested dual, so overload resolution prefers the
+// generic templates to those for that base; these match dual2nd exactly and bind
+// both layers zeroed, so that an entry the body does not write reads as zero.
 template<class S>
 inline unsigned tangent_count(const cppde::dual2nd<S>& v) { return v.width(); }
 
@@ -160,6 +151,14 @@ inline void arm_outputs(std::vector<T>& a, std::vector<T>& b,
   for (T& v : b) arm_width(v, w);
 }
 
+// ============================================================================
+//  store_as<T>(v): the value in the scalar type of a store
+//
+//  A reverse trajectory checkpoints states in the scalar type of the run. In
+//  double this is the value alone; in the scalar type of the integration it
+//  includes the tangents, as forward over reverse requires.
+// ============================================================================
+
 template<class T, class V>
 inline T store_as(const V& v) {
   if constexpr (std::is_same<T, V>::value) return v;
@@ -167,11 +166,11 @@ inline T store_as(const V& v) {
 }
 
 // ============================================================================
-//  step_coef<TimeArg>: the type the steppers combine their stages in.
+//  step_coef<TimeArg>: the type of the stage coefficients of the steppers.
 //
-//  The step size is a constant of the map being differentiated, the grid being
-//  frozen, so it has no tangent and the stage weights are plain doubles
-//  whatever the state is integrated in.
+//  The step size is a constant of the differentiated map, because the grid is
+//  frozen. It has no tangent, and the stage weights are plain doubles whatever
+//  the scalar type of the state.
 // ============================================================================
 
 template<class TimeArg> using step_coef_t = double;
@@ -210,9 +209,9 @@ inline unsigned max_deriv_size(const dense_matrix<AD>& M)
   return mx;
 }
 
-// Max number of active derivative directions in a csc_matrix. The sparse
-// solver's dual specialization reads the entries' derivatives contiguously and
-// never asks; the nested-dual one keeps the matrix and does.
+// Max number of active derivative directions in a csc_matrix. Used by the
+// nested-dual specialization of the sparse solver only; the specialization for
+// dual reads the derivatives of the entries contiguously.
 template<class AD,
          std::enable_if_t<is_ad<AD>::value, int> = 0>
 inline unsigned max_deriv_size(const csc_matrix<AD>& M)
@@ -257,7 +256,7 @@ inline void bulk_inject_results(
 
 namespace detail {
 
-// The names the rest of the library reaches for.
+// Short names for use throughout the library.
 using ad_traits::scalar_value;
 
 } // namespace detail

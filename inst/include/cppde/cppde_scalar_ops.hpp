@@ -2,14 +2,14 @@
  Scalar building blocks that every generated model needs, with or without AD.
 
  value_of(x) is the uniform value accessor. The AD types and the expression
- templates add their own overloads in their own headers, so a single spelling
- reaches the innermost scalar of anything a code generator can emit.
+ templates add overloads in their respective headers, so one spelling yields
+ the innermost scalar of any expression a code generator emits.
 
  select(cond, a, b) replaces the conditional operator in generated code. A
- ternary cannot type check when one branch is an expression-template node and
+ ternary does not type check when one branch is an expression-template node and
  the other a literal, because neither converts to the other; a function call
  converts both operands to a common node instead. Both arguments are evaluated,
- so a guarded branch has to be safe to evaluate.
+ so a guarded branch must be safe to evaluate.
 
  Copyright (C) 2026 Simon Beyer
  */

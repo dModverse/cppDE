@@ -1,9 +1,9 @@
 /*
  Event-aware integration at specified times.
 
- The public entry points. The event types, the transport across a
- discontinuity and the two integration loops live in the headers included
- below; what is exported from cppde:: is listed at the end of this file.
+ The public entry points. The event types, the transport across a discontinuity
+ and the two integration loops are defined in the headers included below; the
+ names exported from cppde:: are listed at the end of this file.
 
  The integrate_times signature follows Boost.Odeint by Karsten Ahnert, Mario
  Mulansky, and Christoph Koke (2011-2015), distributed under the Boost
@@ -28,9 +28,10 @@
 namespace cppde {
 namespace detail {
 
-// The termination predicate names State and Time, which the earlier arguments
-// already fix. Blocking deduction here lets a caller pass nullptr, or reach the
-// arguments behind it, without spelling the std::function out.
+// The termination predicate depends on State and Time, which are already
+// deduced from the earlier arguments. Blocking deduction here allows a caller
+// to pass nullptr, or the arguments after it, without an explicit
+// std::function.
 template<class T> struct undeduced { using type = T; };
 template<class T> using undeduced_t = typename undeduced<T>::type;
 
@@ -50,11 +51,12 @@ size_t integrate_times(
    DtEstimator dt_est = DtEstimator(),
    undeduced_t<std::function<bool(const State&, const Time&)>> termination = nullptr)
 {
- // A single solve keeps the caller's BLAS count unless a second OpenMP runtime
- // is loaded, see cppde_blas_threads.hpp; every stepper reaches this overload.
+ // A single solve keeps the BLAS thread count of the caller unless a second
+ // OpenMP runtime is loaded, see cppde_blas_threads.hpp; every stepper uses
+ // this overload.
  cppde::detail::serial_blas_scope _cppde_blas_guard(cppde::detail::foreign_openmp_runtime());
- // Only the fixed events inside the grid's window fire, see
- // cppde_event_window.hpp; the others neither run nor add a row.
+ // Only the fixed events inside the window of the grid fire, see
+ // cppde_event_window.hpp; the others are not applied and add no row.
  std::vector<FixedEvent<State, typename State::value_type>> kept;
  const auto& fires = fixed_events_in_window(t_begin, t_end, fixed, kept);
  auto times = merge_user_and_event_times<Time>(t_begin, t_end, fires);
@@ -86,11 +88,12 @@ size_t integrate_times_dense(
    std::function<void()> step_obs = nullptr,
    undeduced_t<std::function<void(const event_note<State>&)>> event_obs = nullptr)
 {
- // A single solve keeps the caller's BLAS count unless a second OpenMP runtime
- // is loaded, see cppde_blas_threads.hpp; every stepper reaches this overload.
+ // A single solve keeps the BLAS thread count of the caller unless a second
+ // OpenMP runtime is loaded, see cppde_blas_threads.hpp; every stepper uses
+ // this overload.
  cppde::detail::serial_blas_scope _cppde_blas_guard(cppde::detail::foreign_openmp_runtime());
- // Only the fixed events inside the grid's window fire, see
- // cppde_event_window.hpp; the others neither run nor add a row.
+ // Only the fixed events inside the window of the grid fire, see
+ // cppde_event_window.hpp; the others are not applied and add no row.
  std::vector<FixedEvent<State, typename State::value_type>> kept;
  const auto& fires = fixed_events_in_window(t_begin, t_end, fixed, kept);
  auto times = merge_user_and_event_times<Time>(t_begin, t_end, fires);

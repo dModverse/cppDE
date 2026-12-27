@@ -6,34 +6,34 @@
 \description{
 Right-hand sides, root functions and event values of \code{\link[=cppODE]{cppODE()}} and
 \code{\link[=cvode]{cvode()}} models and the equations of \code{\link[=cppFUN]{cppFUN()}} are character strings in R
-syntax. Both ODE backends read them alike.
+syntax. The syntax is identical for both ODE backends.
 }
 \section{Arithmetic}{
 
 \code{+}, \code{-}, \code{*} and \code{/}, and powers written as \code{^} or \verb{**}, as in
-\code{"k1*A^2/(K + A)"}. Operators R does not have or reads otherwise are an
+\code{"k1*A^2/(K + A)"}. Operators that R does not define or interprets differently are an
 error: \code{\%\%} (write \code{a - floor(a/b)*b}), \code{\%/\%} (write \code{floor(a/b)}), \verb{\%},
-\verb{//}, \code{~}, \code{@}, and \verb{<-} without a space, which R reads as an assignment.
+\verb{//}, \code{~}, \code{@}, and \verb{<-} without a space, which R parses as an assignment.
 }
 
 \section{Comparisons and logic}{
 
 The comparisons \code{<}, \code{<=}, \code{>}, \code{>=}, \code{==} and \code{!=} and the logical
-operators \code{&&}, \code{||} and \code{!} give 1 where they hold and 0 elsewhere. \code{&}
-and \code{|} read as \code{&&} and \code{||}, which they equal on numbers. They can stand
-anywhere a number can:
+operators \code{&&}, \code{||} and \code{!} evaluate to 1 where they are true and to 0
+elsewhere. \code{&} and \code{|} are interpreted as \code{&&} and \code{||}, to which they are
+equivalent for numbers. Logical expressions are valid wherever a number is:
 \itemize{
 \item as a factor, \code{"k*(A > A0)"} or \code{"k*(time >= t1 && time < t2)"};
 \item as the condition of \code{piecewise()}, \code{"piecewise(kon, A > A0, koff)"}, or
 of \code{ifelse()}, \code{"ifelse(A > A0, kon, koff)"}.
 }
 
-A comparison does not chain: \code{"t1 < time < t2"} is an error, write
-\code{"t1 < time && time < t2"}.
+Comparisons cannot be chained: \code{"t1 < time < t2"} is an error, the valid
+form is \code{"t1 < time && time < t2"}.
 
 As in R, \code{!} negates everything up to the next \code{&&}, \code{||}, comma or closing
-bracket: \code{"!A > A0"} reads \code{!(A > A0)}. Write the negation in brackets where
-it is a factor, \code{"k*(!(A > A0))"}.
+bracket: \code{"!A > A0"} is parsed as \code{!(A > A0)}. A negation used as a factor
+is enclosed in brackets, \code{"k*(!(A > A0))"}.
 }
 
 \section{Functions}{
@@ -49,38 +49,42 @@ it is a factor, \code{"k*(!(A > A0))"}.
 }
 
 
-Every function works with every backend and derivative mode. \code{floor()},
-\code{ceiling()}, \code{round()} and \code{trunc()} have the derivative 0; \code{round()}
-rounds half to even, as R does. At a kink or step the derivative is that of
-the branch the value takes, forward and reverse alike: \code{sign()} and
-\code{Heaviside()} have the derivative 0, and a tie of \code{max()} takes the derivative of
-the first argument, of \code{min()} that of the second. In the right-hand side of an ODE model they
-take parameters and forcings only: of a state or of the time they jump
-where no root is located, which is an error. Write such a step with
-comparisons, \code{"piecewise(0, x < 1, 1, x < 2, 2)"}.
+Every function is available for every backend and derivative mode. At a kink
+or step the derivative is that of the branch selected for the value, in
+forward and reverse mode: \code{sign()} and \code{Heaviside()} have the derivative 0,
+and at a tie the derivative of \code{max()} is that of the first argument, the
+derivative of \code{min()} that of the second.
+
+\code{floor()}, \code{ceiling()}, \code{round()} and \code{trunc()} have the derivative 0;
+\code{round()} rounds half to even, as in R. In the right-hand side of an ODE
+model these four functions accept parameters and forcings only. The jumps of
+a rounded state or time are not located as roots, so such an argument is an
+error. A step of this kind is written with comparisons,
+\code{"piecewise(0, x < 1, 1, x < 2, 2)"}.
 }
 
 \section{Switches}{
 
-\code{piecewise()} takes the arguments in SBML order: the first value whose
-condition holds, else \code{otherwise}. A comparison \code{<}, \code{<=}, \code{>} or \code{>=} on a
-state or on the time switches the right-hand side, inside \code{piecewise()} or
-as a factor, and so do \code{Heaviside()} and \code{sign()} of such an amount. The
-solver locates every such switch as a root and continues on the other
-branch, so a pulse in time is not stepped over, and the sensitivities take
-the jump, also where a parameter moves the switch. Where both branches push
-the solution onto the surface it slides along it, so \code{"v*(x > 0)"} is the
-Km to 0 limit of \code{"v*x/(Km + x)"}, also with an input. \code{==} and \code{!=} are
-evaluated as written. Details are in \code{\link[=cppODE]{cppODE()}}.
+The arguments of \code{piecewise()} are in SBML order; the result is the first
+value whose condition is true, else \code{otherwise}. A comparison \code{<}, \code{<=}, \code{>}
+or \code{>=} on a state or on the time switches the right-hand side, inside
+\code{piecewise()} or as a factor, and so do \code{Heaviside()} and \code{sign()} of an
+expression in a state or the time. The solver locates every such switch as a
+root and continues on the other branch, so a pulse in time is not stepped
+over. The sensitivities include the jump, also where the switch depends on a
+parameter. Where both branches drive the solution onto the switching surface,
+the solution slides along the surface, so \code{"v*(x > 0)"} is the Km to 0 limit
+of \code{"v*x/(Km + x)"}, also with an input. \code{==} and \code{!=} are evaluated as
+written. Details are in \code{\link[=cppODE]{cppODE()}}.
 }
 
 \section{Symbols}{
 
 \code{time} is the independent variable, and \code{pi} is the number, as in R; \code{pi}
 cannot name a state, a parameter, a forcing or a variable. Every other name
-is a state, a parameter, a forcing or a variable of \code{\link[=cppFUN]{cppFUN()}}, \code{E}
-included: write \code{exp(1)} for Euler's number. Python keywords such as
-\code{lambda}, \verb{in} or \code{if}, and \code{True}, \code{False} and \code{None}, cannot be names.
+is a state, a parameter, a forcing or a variable of \code{\link[=cppFUN]{cppFUN()}}, including
+\code{E}; Euler's number is written as \code{exp(1)}. Python keywords such as
+\code{lambda}, \verb{in} or \code{if}, and \code{True}, \code{False} and \code{None}, are not valid names.
 }
 
 \section{Further functions}{

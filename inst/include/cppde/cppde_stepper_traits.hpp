@@ -81,8 +81,8 @@ template<class T>
 struct has_inner_stepper_type<T, std::void_t<typename T::stepper_type>>
 : std::true_type {};
 
-// Recursive version, chasing through several wrapper layers. The recursion
-// stops when T::stepper_type is T itself, which would otherwise not terminate.
+// Recursive version for several wrapper layers. The recursion stops when
+// T::stepper_type is T itself, which would otherwise not terminate.
 template<class T, class = void>
 struct deep_has_multistepper_tag : has_multistepper_tag<T> {};
 

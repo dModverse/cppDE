@@ -18,13 +18,13 @@
 
  Converged: every row within rtol of the row turnover sum_k |dG_i/dx_k| |x_k| plus
  atol times the largest |dG_i/dx_k| of the row, or, for dt >= dtNewton, a step within
- rtol |x| + atol. Newton steps from there bring every variable to within
- rtol (|x| + atol) of the root, as long as they contract.
+ rtol |x| + atol. Subsequent Newton steps, as long as they contract, bring every
+ variable to within rtol (|x| + atol) of the root.
 
  With flow and stability, the root is checked on ker C: where the leading
- eigenvalue lambda of J has a positive real part, the search leaves along the
- eigenvector, first to the side the iterates came from while their steps kept
- dt lambda < 1, with dt <= 1 / (2 lambda) until it is away from the root.
+ eigenvalue lambda of J has a positive real part, the search continues along the
+ eigenvector, first toward the side from which the iterates approached while their
+ steps satisfied dt lambda < 1, with dt <= 1 / (2 lambda) near the root.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -60,7 +60,8 @@ struct Controls {
   double rtol = 1e-10, atol = 1e-14, flowTol = 1, dtInit = 1e-2, zmax = 5;
   int maxit = 400;
   bool flow = true, positive = true, stability = true;
-  // a root whose leading eigenvalue on ker C has at most this real part counts as stable
+  // a root whose leading eigenvalue on ker C has at most this real part, or 1e-8 of the
+  // spectral scale if larger, counts as stable
   double stabilityTol = 0;
 };
 
@@ -341,8 +342,8 @@ struct Ptc {
     }
   }
 
-  // PTC from x, which becomes the last iterate, G and J at it. With `xc`, dt stays at most
-  // dtCap while the iterate is within `capDist` of `xc` along `vc`.
+  // PTC from x; on return x is the last iterate, with G and J evaluated there. With `xc`, dt is at
+  // most dtCap while the iterate is within `capDist` of `xc` along `vc`.
   bool descend(std::vector<double>& x, std::string& reason, double dtCap = kInf,
                const std::vector<double>* xc = nullptr, const std::vector<double>* vc = nullptr,
                double capDist = 0) {
@@ -398,7 +399,7 @@ struct Ptc {
         }
         err = std::sqrt(err / n);
         double fac = err > 0 ? 0.9 / std::sqrt(err) : 10.0;
-        // in the flow range the error decides; a halved residual alone may leave the basin
+        // in the flow range the error determines acceptance; a halved residual alone may leave the basin
         if (err > 1 && !(progress && dt >= dtNewton)) { dt *= std::max(0.1, fac); continue; }
         grow = progress ? std::max(2.0, std::min(1e3, rn / std::max(rnn, 1e-300)))
                         : std::min(10.0, std::max(0.2, fac));
@@ -445,8 +446,8 @@ struct Ptc {
     }
   }
 
-  // The side of x* along v the iterates of the last descent came from, while their steps
-  // kept dt lambda < 1.
+  // The side of x* along v from which the iterates of the last descent approached, while their
+  // steps satisfied dt lambda < 1.
   double side(const std::vector<double>& xs, const std::vector<double>& v, double lambda) const {
     std::size_t K = 0;
     while (K + 1 < hist.size() && histDt[K + 1] * lambda < 1) ++K;
@@ -455,8 +456,8 @@ struct Ptc {
     return s < 0 ? -1.0 : 1.0;
   }
 
-  // A converged root of the flow that is stable, leaving an unstable one along the leading
-  // direction. False with the reason where there is none.
+  // Tests the converged root x for stability; from an unstable root the search continues along the
+  // leading eigenvector. False, with the reason, if no stable root is found.
   bool stable(std::vector<double>& x, std::string& reason) {
     Lead L = leading(J, m, n, sys.C, sys.k);
     if (!L.ok) { reason = "eigenvalues failed at the root"; return false; }
@@ -526,8 +527,8 @@ double getControl(SEXP ctrl, const char* name) {
 
 }  // namespace
 
-// The solver for other packages, R_GetCCallable("cppDE", "cppde_ptc_v1"); no R API, safe
-// in threads. `fn` is a <model>_eval_ad entry, `x` all nv variables, the solved ones `act`
+// The solver for other packages, R_GetCCallable("cppDE", "cppde_ptc_v1"); no R API,
+// thread-safe. `fn` is a <model>_eval_ad entry, `x` all nv variables, the solved ones `act`
 // (0-based) replaced by the result, `rows` the outputs paired with them; C is k x na
 // (column-major) with C x = T. `ctrl` holds rtol, atol, flowTol, dtInit, zmax, maxit, flow,
 // positive, stability, stabilityTol; entries past `nctrl` keep their defaults. Returns 1
@@ -565,7 +566,7 @@ extern "C" int cppde_ptc_v1(eval_ad_fn fn, int nv, int np, int no, double* x, co
   return ok ? 1 : 0;
 }
 
-// cppde_ptc_v1() as an external pointer, for packages that reach cppDE from R.
+// cppde_ptc_v1() as an external pointer, for packages that access cppDE from R.
 extern "C" SEXP cppde_ptc_entry(void) {
   return R_MakeExternalPtrFn((DL_FUNC) &cppde_ptc_v1, R_NilValue, R_NilValue);
 }

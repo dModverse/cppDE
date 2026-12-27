@@ -72,11 +72,11 @@ struct has_jacobian_api<S, std::void_t<decltype(std::declval<const S&>().has_val
 : std::true_type {};
 
 // ----------------------------------------------------------------------------
-//  The error norm and the control law, written on the value type.
+//  The error norm and the control law, as templates over the value type.
 //
-//  Spelled with the cppde:: math names, so one statement of each formula
-//  serves every value type. The reverse sweep reads the grid off the
-//  checkpoints instead. wrms_state takes an accessor that scalarizes AD values.
+//  They use the cppde:: math names, so one definition of each formula covers
+//  every value type. The reverse sweep takes the grid from the checkpoints
+//  instead. wrms_state takes an accessor that scalarizes AD values.
 // ----------------------------------------------------------------------------
 
 template<class V, class Get>
@@ -98,8 +98,8 @@ inline auto wrms_state(const std::vector<V>& x, const std::vector<V>& xold,
 }
 
 // Step-size factor after an accepted step. pi_form is false on the first step
-// and after a rejection, where err_old holds nothing usable; cap_at_one holds
-// the step back after a rejection.
+// and after a rejection, where err_old is not valid; cap_at_one prevents growth
+// after a rejection.
 template<class V>
 inline V accept_factor(const V& err, const V& err_old, bool pi_form, bool cap_at_one,
                        double order, double alpha, double beta, double safety,
@@ -112,7 +112,7 @@ inline V accept_factor(const V& err, const V& err_old, bool pi_form, bool cap_at
   return cppde::min(cppde::max(factor, min_factor), max_factor);
 }
 
-// Step-size factor after a rejected attempt. Never grows the step.
+// Step-size factor after a rejected attempt, always below one.
 template<class V>
 inline V reject_factor(const V& err, double order, double safety, double min_factor)
 {
@@ -200,7 +200,7 @@ public:
   {}
 
   // Move-only, as in the multistep family: copying the slab members would build
-  // a fresh tangent block while the duals still point at the original. A vector
+  // a new tangent block while the duals still point to the original. A vector
   // move preserves data(), so the embedded pointers stay valid.
   onestep_controller(const onestep_controller&)            = delete;
   onestep_controller& operator=(const onestep_controller&) = delete;
@@ -242,8 +242,7 @@ public:
     const size_t n = x.size();
     if (n == 0) return 0.0;
 
-    // The value half. The sensitivity term and the lambda-weighted term below
-    // join it under the same max.
+    // The state norm; the sensitivity norms below enter the same maximum.
     double max_norm = onestep_detail::wrms_state(
         x, xold, xerr, m_atol, m_rtol,
         [](const value_type& v) { return scalar_value(v); });
@@ -318,9 +317,9 @@ public:
 
 #ifdef CPPDE_STEP_TRACE
     {
-  // The row uses the schema of the multistepper trace, so both step kinds land
-  // in one buffer. Fields that do not apply to a single-step method get neutral
-  // defaults, tq2 = 1 so that dsm equals err.
+  // The row uses the schema of the multistepper trace, so both step kinds share
+  // one buffer. Fields that do not apply to a single-step method are set to
+  // neutral defaults, tq2 = 1 so that dsm equals err.
       ::cppde::ndf_detail::TraceBuffer* _tbp = ::cppde::ndf_detail::trace_sink();
       if (_tbp) {
       auto& tb = *_tbp;
@@ -380,10 +379,10 @@ public:
   stepper_type&       stepper()       { return m_stepper; }
   const stepper_type& stepper() const { return m_stepper; }
 
-  // Slab-prime forwarder. It has to run before the move into the dense-output
-  // wrapper, so that the wrapper inherits a primed slab. The controller's own
-  // buffers may still be empty here; the resize helpers prime again once they
-  // grow.
+  // Forwards the slab priming. It has to run before the move into the
+  // dense-output wrapper, which then takes over a primed slab. The buffers of
+  // the controller may still be empty here; the resize helpers prime again
+  // after a resize.
   void prepare_sensitivities(unsigned n_sens)
   {
     m_n_sens = n_sens;
@@ -421,9 +420,8 @@ public:
   double rtol() const { return m_rtol; }
   void set_tolerances(double atol, double rtol) { m_atol = atol; m_rtol = rtol; }
 
-  // With the tangents out of the error test the step sequence reads value
-  // arithmetic only, so it is the one a scalar run takes whatever the tangent
-  // count is.
+  // Without the tangents in the error test the step sequence depends on values
+  // only and equals that of a scalar run for any tangent count.
   void set_sens_err_con(bool v) { m_sens_err_con = v; }
   bool sens_err_con() const { return m_sens_err_con; }
 
@@ -515,7 +513,7 @@ private:
   unsigned m_n_sens = 0;
 
   double m_atol, m_rtol;
-  bool m_sens_err_con = true;   // tangents count in the error test
+  bool m_sens_err_con = true;   // include the tangents in the error test
   double m_max_dt;
 
   // PI controller parameters

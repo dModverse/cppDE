@@ -4,7 +4,7 @@ title: "Sensitivities across events, checked symbolically"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, fig.width = 8,
-                      fig.height = 3.6, dpi = 96, out.width = "100%")
+                      fig.height = 4.4, dpi = 96, fig.retina = 2, out.width = "100%")
 do.call(knitr::read_chunk, list("helpers.R"))
 # the comparisons `keep` of a section, read from saltation/<label>.rds where that exists, else
 # computed by the code of the chunk `label` and saved there with that code and the cppDE version;
@@ -26,29 +26,16 @@ section <- function(label, keep) {
 }
 ```
 
-First- and second-order sensitivities of `cppODE()` across events, switches and sliding,
-forward and forward over reverse, against symbolic solutions from SymPy. A
-parameter-dependent event time adds a saltation term
-([Events, switches and saltation](methods-events.html)); an error in it shows as an offset
-from the symbolic curve. Figures: solid line symbolic, forward result on top, circles forward
-over reverse at each seeded output time. Printed lines give the largest difference per
-derivative order. Results are read from `saltation/*.rds`, computed if absent.
-
 ```{r style, include = FALSE}
 ```
 
-```{r}
+```{r library, include = FALSE}
 library(cppDE)
 library(ggplot2)
 sp <- reticulate::import("sympy")
 ```
 
-## Symbolic solutions
-
-One `dsolve()` per smooth segment, pinned to the state at the segment start and glued to the
-next segment at the firing time.
-
-```{r}
+```{r symbolic, include = FALSE}
 sym  <- function(name, ...) sp$Symbol(name, real = TRUE, ...)
 tSym <- sym("t")
 
@@ -121,12 +108,7 @@ crossing <- function(conditions, at, after = 0) {
 }
 ```
 
-## Comparison functions
-
-`comparison()` pairs symbolic and forward derivatives, `reverseSeries()` adds forward over
-reverse, `report()` prints the largest differences per order, `comparisonPlot()` draws them.
-
-```{r}
+```{r comparison, include = FALSE}
 # Panel labels use the partial derivative sign, U+2202.
 lab1 <- function(var, a) sprintf("\u2202%s / \u2202%s", var, a)
 lab2 <- function(var, a, b) {
@@ -170,17 +152,6 @@ comparison <- function(expr, at, res, var) {
     numeric  = unlist(lapply(panels, `[[`, "numeric"), use.names = FALSE))
 }
 
-# The numeric side of the figures, one line per derivative order.
-report <- function(df, title) {
-  cat("\n", title, "\n", sep = "")
-  for (o in sort(unique(df$order))) {
-    d <- df[df$order == o, ]
-    cat(sprintf("  %-13s max |solveODE - symbolic| = %.2e\n",
-                c("state", "first order", "second order")[o + 1L],
-                max(abs(d$numeric - d$symbolic))))
-  }
-}
-
 # Forward over reverse at every `every`-th output time: a cotangent seeded on
 # one row and state makes the gradient that state's row of the tangent and the
 # curvature the Hessian of that state. Only requested times are seeded, since a row a root
@@ -208,48 +179,95 @@ reverseSeries <- function(expr, at, res, model, pars, var, states,
         series(expr, at, at$syms[c(a, b)])[keep],
         rev$curvature[at$names[a], at$names[b], ])
 
-  df <- do.call(rbind, out)
-  for (o in 1:2) {
-    d <- df[df$order == o, ]
-    cat(sprintf("  %-13s max |reverse - symbolic| = %.2e\n",
-                c("reverse 1st", "reverse 2nd")[o],
-                max(abs(d$reverse - d$symbolic))))
-  }
+  do.call(rbind, out)
+}
+
+# The largest differences of a case, forward (`df`) and forward over reverse (`rev`).
+largest <- function(case, state, df, rev) {
+  worst <- function(d, column, o)
+    sprintf("%.0e", max(abs(d[[column]] - d$symbolic)[d$order == o]))
+  data.frame(case, state, worst(df, "numeric", 0), worst(df, "numeric", 1),
+             worst(df, "numeric", 2), worst(rev, "reverse", 1), worst(rev, "reverse", 2))
+}
+
+# A panel per element of `wrt`: NULL the state, one name a first, two names a second derivative.
+pick <- function(df, var, wrt) {
+  labels <- vapply(wrt, function(w)
+    switch(length(w) + 1L, var, lab1(var, w), lab2(var, w[1], w[2])), "")
+  df <- df[df$quantity %in% labels, ]
+  df$quantity <- factor(df$quantity, levels = labels)
   df
 }
 
-# `rev` draws forward over reverse on top, one point per seeded row.
-comparisonPlot <- function(df, orders, title, rev = NULL) {
-  p <- ggplot(df[df$order %in% orders, ], aes(x = time)) +
-    # A quantity that vanishes identically leaves the solver a cancellation
-    # residue of a few ulp, and a free y scale would blow that up into a
-    # picture of the round-off. No panel is drawn tighter than this.
-    expand_limits(y = c(-1e-10, 1e-10)) +
-    geom_line(aes(y = symbolic, color = "symbolic", linetype = "symbolic"),
-              linewidth = 1) +
-    geom_line(aes(y = numeric, color = "forward", linetype = "forward"),
-              linewidth = 1)
-  if (!is.null(rev)) {
-    rev$quantity <- factor(rev$quantity, levels = levels(df$quantity))
-    p <- p + geom_point(data = rev[rev$order %in% orders, ],
-                        aes(y = reverse, color = "reverse"),
-                        shape = 21, fill = NA)
-  }
-  p + facet_wrap(~quantity, scales = "free_y", ncol = 5) +
+comparisonPlot <- function(df, rev) {
+  ggplot(df, aes(x = time)) +
+    geom_line(aes(y = symbolic, color = "symbolic"), linewidth = 0.9) +
+    geom_line(aes(y = numeric, color = "forward"), linetype = "dotdash", linewidth = 0.9) +
+    geom_point(data = rev, aes(y = reverse, color = "reverse"), shape = 21, fill = NA) +
+    facet_wrap(~quantity, scales = "free_y", ncol = 4) +
     scale_x_continuous(n.breaks = 3) +
+    scale_y_continuous(n.breaks = 4) +
     scale_color_manual(values = c(symbolic = "#000000", forward = "#E69F00", reverse = "#0072B2"),
                        breaks = c("symbolic", "forward", "reverse")) +
-    scale_linetype_manual(values = c(symbolic = "solid", forward = "dotdash"), guide = "none") +
     guides(color = guide_legend(override.aes = list(linetype = c("solid", "dotdash", "blank"),
                                                     shape = c(NA, NA, 21)))) +
-    labs(title = title, x = "time", y = NULL, color = NULL) +
-    theme(legend.position = "top")
+    labs(x = "time", y = NULL, color = NULL) +
+    theme(legend.position = "top", aspect.ratio = 1)
 }
 ```
 
+```{r results, echo = FALSE, results = "hide"}
+section("pair", c("cmp_pair", "rev_pair"))
+section("dose", c("cmp_dose", "rev_dose"))
+section("pulse", c("cmp_pulse", "rev_pulse"))
+section("drift", c("cmp_drift", "rev_drift"))
+section("wall", c("cmp_wall_v", "cmp_wall_x", "rev_wall_v", "rev_wall_x"))
+section("expr", c("cmp_expr", "rev_expr"))
+section("quad", c("cmp_quad", "rev_quad"))
+section("cross", c("cmp_cross", "rev_cross"))
+section("slide", c("cmp_slide", "rev_slide"))
+```
+
+The first- and second-order sensitivities of `cppODE()` across events, switches and sliding are
+compared with symbolic solutions from SymPy, both for forward and for forward over reverse. A
+parameter-dependent event time adds a saltation term
+([Events, switches and saltation](methods-events.html)). An error in this term appears as an offset
+from the symbolic curve.
+
+## Largest differences
+
+The table lists the largest absolute difference to the symbolic solution, over all output times and
+all derivatives of a case, at `abstol = reltol = roottol = 1e-12`:
+
+```{r summary-table, echo = FALSE}
+knitr::kable(rbind(
+  largest("Root event on a coupled pair", "C", cmp_pair, rev_pair),
+  largest("Time-triggered event", "x", cmp_dose, rev_dose),
+  largest("Repeated root event", "x", cmp_pulse, rev_pulse),
+  largest("Time-dependent right-hand side", "x", cmp_drift, rev_drift),
+  largest("Oscillator between elastic walls", "x", cmp_wall_x, rev_wall_x),
+  largest("Oscillator between elastic walls", "v", cmp_wall_v, rev_wall_v),
+  largest("Event time and height as expressions", "x", cmp_expr, rev_expr),
+  largest("Nonlinear time-dependent root", "x", cmp_quad, rev_quad),
+  largest("Crossing a state switch", "x", cmp_cross, rev_cross),
+  largest("Sliding along a switching surface", "x", cmp_slide, rev_slide)),
+  col.names = c("case", "state", "value", "forward, 1st", "forward, 2nd",
+                "reverse, 1st", "reverse, 2nd"),
+  align = "llrrrrr")
+```
+
+The columns correspond to the orders of the derivatives; forward over reverse is seeded at every 50th
+output time. The results are read from `saltation/*.rds` or, if absent, computed with the
+[functions below](#functions).
+
+The figures show the state and the first and second derivatives with a jump or a kink at the event:
+symbolic solution (line), forward result (dashes on top) and forward over reverse (circles).
+A state name in a derivative denotes the initial value of that state.
+
 ## Root event on a coupled pair
 
-The firing time depends on three parameters, and the crossing lands on an output time.
+$\dot S = a$, $\dot C = -b\,C$, and $C$ jumps by $d$ where $S$ reaches $c$. The firing time
+depends on three parameters.
 
 ```{r pair, eval = FALSE}
 events_pair <- data.frame(var = "C", time = NA, value = "d", method = "add",
@@ -288,25 +306,16 @@ rev_pair <- reverseSeries(C_of_t, point_pair, res_pair, model_pair_r, pars_pair,
 
 ```
 
-```{r, echo = FALSE}
-section("pair", c("cmp_pair", "rev_pair"))
+```{r plot-pair, echo = FALSE}
+panels <- list(NULL, "S", "a", "c",
+              c("a", "a"), c("a", "b"), c("a", "c"), c("a", "d"))
+comparisonPlot(pick(cmp_pair, "C", panels), pick(rev_pair, "C", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_pair, "root event on a coupled pair")
-plot_pair_1 <- comparisonPlot(cmp_pair, 0:1, "C and gradient across a root event",
-                              rev_pair)
-plot_pair_1
-plot_pair_2 <- comparisonPlot(cmp_pair, 2L, "Second derivatives of C across a root event",
-                              rev_pair)
-plot_pair_2
-```
-:::
 
 ## Time-triggered event
 
-$\partial t^*/\partial\theta$ comes from the event-time expression, not from a root.
+The equation $\dot x = -k\,x$ is combined with a dose $v$ at $t_e$. The derivative
+$\partial t^{*}/\partial\theta$ is obtained from the event-time expression, not from a root.
 
 ```{r dose, eval = FALSE}
 events_dose <- data.frame(var = "x", time = "te", value = "v", method = "add",
@@ -336,25 +345,16 @@ rev_dose <- reverseSeries(x_dose, point_dose, res_dose, model_dose_r, pars_dose,
 
 ```
 
-```{r, echo = FALSE}
-section("dose", c("cmp_dose", "rev_dose"))
+```{r plot-dose, echo = FALSE}
+panels <- list(NULL, "k", "v", "te",
+              c("k", "v"), c("k", "te"), c("v", "te"), c("te", "te"))
+comparisonPlot(pick(cmp_dose, "x", panels), pick(rev_dose, "x", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_dose, "time-triggered event")
-plot_dose_1 <- comparisonPlot(cmp_dose, 0:1, "x and gradient across a timed dose",
-                              rev_dose)
-plot_dose_1
-plot_dose_2 <- comparisonPlot(cmp_dose, 2L, "Second derivatives of x across a timed dose",
-                              rev_dose)
-plot_dose_2
-```
-:::
 
 ## Repeated root event
 
-Three firings, each depending on the one before; the saltation terms compose.
+The equation $\dot x = -k\,x$ is combined with a dose $v$ whenever $x$ decreases to $x_c$. Each of the
+three firings depends on the preceding one, so the saltation terms compose.
 
 ```{r pulse, eval = FALSE}
 events_pulse <- data.frame(var = "x", time = NA, value = "v", method = "add",
@@ -392,25 +392,16 @@ rev_pulse <- reverseSeries(x_pulse, point_pulse, res_pulse, model_pulse_r,
 
 ```
 
-```{r, echo = FALSE}
-section("pulse", c("cmp_pulse", "rev_pulse"))
+```{r plot-pulse, echo = FALSE}
+panels <- list(NULL, "x", "v", "xc",
+              c("x", "xc"), c("v", "v"), c("v", "xc"), c("xc", "xc"))
+comparisonPlot(pick(cmp_pulse, "x", panels), pick(rev_pulse, "x", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_pulse, "a root event that fires three times")
-plot_pulse_1 <- comparisonPlot(cmp_pulse, 0:1, "x and gradient over three firings",
-                               rev_pulse)
-plot_pulse_1
-plot_pulse_2 <- comparisonPlot(cmp_pulse, 2L, "Second derivatives of x over three firings",
-                               rev_pulse)
-plot_pulse_2
-```
-:::
 
 ## Time-dependent right-hand side
 
-The second-order transport needs the time argument of the Heun shifts, not only the state.
+The equation $\dot x = -k\,t\,x$ is combined with a dose $v$ where $x$ decreases to $x_c$. The
+second-order transport requires the time argument of the Heun shifts in addition to the state.
 
 ```{r drift, eval = FALSE}
 events_drift <- data.frame(var = "x", time = NA, value = "v", method = "add",
@@ -441,27 +432,17 @@ rev_drift <- reverseSeries(x_drift, point_drift, res_drift, model_drift_r,
 
 ```
 
-```{r, echo = FALSE}
-section("drift", c("cmp_drift", "rev_drift"))
+```{r plot-drift, echo = FALSE}
+panels <- list(NULL, "k", "v", "xc",
+              c("k", "k"), c("k", "xc"), c("v", "xc"), c("xc", "xc"))
+comparisonPlot(pick(cmp_drift, "x", panels), pick(rev_drift, "x", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_drift, "explicit time dependence in the right-hand side")
-plot_drift_1 <- comparisonPlot(cmp_drift, 0:1, "x and gradient, time-dependent decay",
-                               rev_drift)
-plot_drift_1
-plot_drift_2 <- comparisonPlot(cmp_drift, 2L, "Second derivatives of x, time-dependent decay",
-                               rev_drift)
-plot_drift_2
-```
-:::
 
 ## Oscillator between elastic walls
 
-Two root events reverse the velocity and fire alternately. The position is continuous, so
-the events act on the sensitivities through saltation only. The root of the wall just left,
-zero at the restart, is not counted as a crossing.
+The oscillator satisfies $\dot x = v$, $\dot v = -w^2 x$. Two root events at $x = \pm L$ alternately
+reverse the velocity, with 8 reflections in total. The position is continuous, so the events affect the
+sensitivities of $x$ through saltation only.
 
 ```{r wall, eval = FALSE}
 events_wall <- data.frame(var = c("v", "v"), time = c(NA, NA),
@@ -533,33 +514,18 @@ rev_wall_v <- reverseSeries(v_wall, point_wall, res_wall, model_wall_r,
 
 ```
 
-```{r, echo = FALSE}
-section("wall", c("cmp_wall_v", "cmp_wall_x", "rev_wall_v", "rev_wall_x"))
+```{r plot-wall, echo = FALSE}
+panels_x <- list(NULL, "v", "L", c("x", "x"))
+panels_v <- list(NULL, "v", "L", c("v", "L"))
+comparisonPlot(rbind(pick(cmp_wall_x, "x", panels_x), pick(cmp_wall_v, "v", panels_v)),
+               rbind(pick(rev_wall_x, "x", panels_x), pick(rev_wall_v, "v", panels_v)))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_wall_x, "oscillator between elastic walls, position")
-report(cmp_wall_v, "oscillator between elastic walls, velocity")
-plot_wall_1 <- comparisonPlot(cmp_wall_x, 0:1, "Position and gradient over 8 bounces",
-                              rev_wall_x)
-plot_wall_1
-plot_wall_2 <- comparisonPlot(cmp_wall_x, 2L, "Second derivatives of the position",
-                              rev_wall_x)
-plot_wall_2
-plot_wall_3 <- comparisonPlot(cmp_wall_v, 0:1, "Velocity and gradient over 8 bounces",
-                              rev_wall_v)
-plot_wall_3
-plot_wall_4 <- comparisonPlot(cmp_wall_v, 2L, "Second derivatives of the velocity",
-                              rev_wall_v)
-plot_wall_4
-```
-:::
 
 ## Event time and height as expressions
 
-The firing time is nonlinear in a parameter and the height depends on time and state, so no
-term of the transport vanishes.
+The equation $\dot x = -k\,x$ is combined with a dose $v\,t + q\,x$ at $t = 0.5\,t_e + 0.4\,t_e^2$. The
+firing time is nonlinear in a parameter and the height depends on time and state, so no term of the
+transport vanishes.
 
 ```{r expr, eval = FALSE}
 events_expr <- data.frame(var = "x", time = "0.5*te + 0.4*te*te",
@@ -591,27 +557,18 @@ rev_expr <- reverseSeries(x_expr, point_expr, res_expr, model_expr_r, pars_expr,
 
 ```
 
-```{r, echo = FALSE}
-section("expr", c("cmp_expr", "rev_expr"))
+```{r plot-expr, echo = FALSE}
+panels <- list(NULL, "v", "q", "te",
+              c("k", "v"), c("k", "te"), c("v", "te"), c("te", "te"))
+comparisonPlot(pick(cmp_expr, "x", panels), pick(rev_expr, "x", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_expr, "a jump whose time and height are expressions")
-plot_expr_1 <- comparisonPlot(cmp_expr, 0:1, "x and gradient, expression-valued jump",
-                              rev_expr)
-plot_expr_1
-plot_expr_2 <- comparisonPlot(cmp_expr, 2L, "Second derivatives, expression-valued jump",
-                              rev_expr)
-plot_expr_2
-```
-:::
 
 ## Nonlinear time-dependent root
 
-The derivative of the firing time in the state holds
-$\nabla \dot h_e = \nabla \partial_t h_e + (\nabla^2 h_e)\, f + J^\mathsf{T} \nabla h_e$, here with no zero term.
-The root is quadratic in $t$, so the crossing has a closed form.
+The equation $\dot x = r$ is combined with a dose $v\,t$ where $x^2 = x_c + b\,t$. The derivative of the
+firing time with respect to the state contains
+$\nabla \dot h_e = \nabla \partial_t h_e + (\nabla^2 h_e)\, f + J^\mathsf{T} \nabla h_e$. The root
+is quadratic in $t$, so the crossing time has a closed form.
 
 ```{r quad, eval = FALSE}
 events_quad <- data.frame(var = "x", time = NA, value = "v * time",
@@ -643,26 +600,16 @@ rev_quad <- reverseSeries(x_quad, point_quad, res_quad, model_quad_r, pars_quad,
 
 ```
 
-```{r, echo = FALSE}
-section("quad", c("cmp_quad", "rev_quad"))
+```{r plot-quad, echo = FALSE}
+panels <- list(NULL, "r", "xc", "b",
+              c("r", "r"), c("r", "v"), c("r", "xc"), c("b", "b"))
+comparisonPlot(pick(cmp_quad, "x", panels), pick(rev_quad, "x", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_quad, "a root nonlinear in the state and explicit in time")
-plot_quad_1 <- comparisonPlot(cmp_quad, 0:1, "x and gradient, nonlinear root",
-                              rev_quad)
-plot_quad_1
-plot_quad_2 <- comparisonPlot(cmp_quad, 2L, "Second derivatives, nonlinear root",
-                              rev_quad)
-plot_quad_2
-```
-:::
 
 ## Crossing a state switch
 
-Below $x_c$ an inflow $p < k x_c$ is added, so the solution crosses $x = x_c$ once. The
-right-hand side jumps by $p$; the switching time depends on $x_0$, $k$ and $x_c$.
+The equation is $\dot x = -k\,x + p\,(x < x_c)$. The solution crosses $x = x_c$ once, where the right-hand side
+jumps by $p < k x_c$; the switching time depends on $x_0$, $k$ and $x_c$.
 
 ```{r cross, eval = FALSE}
 model_cross   <- cppODE(c(x = "-k*x + p*(x < xc)"), deriv2 = TRUE,
@@ -691,27 +638,17 @@ rev_cross <- reverseSeries(x_cross, point_cross, res_cross, model_cross_r,
 
 ```
 
-```{r, echo = FALSE}
-section("cross", c("cmp_cross", "rev_cross"))
+```{r plot-cross, echo = FALSE}
+panels <- list(NULL, "k", "p", "xc",
+              c("k", "k"), c("k", "p"), c("p", "xc"), c("xc", "xc"))
+comparisonPlot(pick(cmp_cross, "x", panels), pick(rev_cross, "x", panels))
 ```
-
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_cross, "a switch on a state, crossed")
-plot_cross_1 <- comparisonPlot(cmp_cross, 0:1, "x and gradient across a switch",
-                               rev_cross)
-plot_cross_1
-plot_cross_2 <- comparisonPlot(cmp_cross, 2L, "Second derivatives of x across a switch",
-                               rev_cross)
-plot_cross_2
-```
-:::
 
 ## Sliding along a switching surface
 
-The inflow is $p\, e^{-rt}$. While it exceeds $k x_c$ the solution slides on $x = x_c$, with the
-sensitivities of $x_c$ alone; after the exit they include the dependence of the exit time on
-$p$, $r$, $k$ and $x_c$.
+The equation is $\dot x = -k\,x + p\,e^{-rt}\,(x < x_c)$. While the inflow exceeds $k x_c$, the solution
+slides along $x = x_c$, and the sensitivities are those of $x_c$ alone. After the exit, they include the
+dependence of the exit time on $p$, $r$, $k$ and $x_c$.
 
 ```{r slide, eval = FALSE}
 model_slide   <- cppODE(c(x = "-k*x + p*exp(-r*time)*(x < xc)"), deriv2 = TRUE,
@@ -744,18 +681,22 @@ rev_slide <- reverseSeries(x_slide, point_slide, res_slide, model_slide_r,
 
 ```
 
-```{r, echo = FALSE}
-section("slide", c("cmp_slide", "rev_slide"))
+```{r plot-slide, echo = FALSE}
+panels <- list(NULL, "x", "k", "xc",
+              c("k", "k"), c("k", "r"), c("r", "r"), c("r", "xc"))
+comparisonPlot(pick(cmp_slide, "x", panels), pick(rev_slide, "x", panels))
 ```
 
-::: {.wide}
-```{r, fig.width = 12, fig.height = 6}
-report(cmp_slide, "sliding along a switching surface")
-plot_slide_1 <- comparisonPlot(cmp_slide, 0:1, "x and gradient, entering and leaving a slide",
-                               rev_slide)
-plot_slide_1
-plot_slide_2 <- comparisonPlot(cmp_slide, 2L, "Second derivatives of x over a slide",
-                               rev_slide)
-plot_slide_2
+## Functions of the comparison {#functions}
+
+Each smooth segment is solved by one `dsolve()` call with the state at the segment start as initial
+condition, and joined to the next segment at the firing time:
+
+```{r symbolic-listing, ref.label = c("library", "symbolic"), eval = FALSE}
 ```
-:::
+
+`comparison()` pairs symbolic and forward derivatives, `reverseSeries()` adds forward over
+reverse, and `comparisonPlot()` plots the results:
+
+```{r comparison-listing, ref.label = "comparison", eval = FALSE}
+```

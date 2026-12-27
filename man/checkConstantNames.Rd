@@ -13,6 +13,6 @@ checkConstantNames(...)
 \code{NULL}, invisibly. Called for the error.
 }
 \description{
-Stops when a state, parameter, forcing or variable is named \code{pi}.
+Raises an error when a state, parameter, forcing or variable is named \code{pi}.
 }
 \keyword{internal}

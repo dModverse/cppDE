@@ -35,7 +35,7 @@ namespace cppde {
 //  tsit5<Value>
 //
 //  Explicit Runge-Kutta 5(4) method with FSAL.
-//  No Jacobian / linear algebra needed.
+//  Requires no Jacobian and no linear algebra.
 // ============================================================================
 
 template<class Value>
@@ -66,9 +66,9 @@ public:
     , m_fsal_valid(false)
   {}
 
-  // Same move-only semantics as the multistep family: copying the slab
-  // members would build a fresh tangent block while the dual elements
-  // still point at the original: UB.
+  // Move-only, as in the multistep family: copying the slab members would build
+  // a new tangent block while the dual elements still point to the original,
+  // which is undefined behavior.
   tsit5(const tsit5&)            = delete;
   tsit5& operator=(const tsit5&) = delete;
   tsit5(tsit5&&)                 = default;
@@ -87,7 +87,7 @@ public:
   // ====================================================================
   //  prepare_sensitivities
   //
-  //  Primes the tangent slabs so the per-stage assignments hit the in-place
+  //  Primes the tangent slabs so the per-stage assignments use the in-place
   //  branch from the first step instead of allocating each tangent on write.
   //  No-op unless the value type is a slab-backed dual.
   // ====================================================================
@@ -124,8 +124,8 @@ public:
   //  do_step (with error output)
   //
   //  One Tsit5 step from (x, t) to (xout, t + dt), filling xerr with the
-  //  embedded estimate. jacobian_hint is taken for interface compatibility with
-  //  the controller and ignored.
+  //  embedded estimate. jacobian_hint is part of the controller interface and
+  //  is ignored.
   // ====================================================================
 
   template<class Sys, class TimeArg>
@@ -145,11 +145,10 @@ public:
 
   // --- Stage 1 (FSAL: reuse k7 from the previous accepted step) ---
   //
-  // The stage matrix binds m_k1's tangents to column 0 and m_k7's to column 6,
-  // and those bindings hold across steps, so reusing k7 as the next k1 is a
-  // copy of the column slice rather than a rebinding. It goes through the
-  // slab-aware copy: at second order a tangent element holds a pointer to
-  // separate storage, which a flat memcpy would alias into column 0 instead of copying.
+  // The stage matrix binds the tangents of m_k1 to column 0 and those of m_k7 to column
+  // 6, and the bindings persist across steps, so reusing k7 as the next k1 is a copy of
+  // the column slice. It uses the slab-aware copy: at second order a tangent element
+  // holds a pointer to separate storage, which a flat memcpy would alias into column 0.
     if (m_fsal_valid && m_k1.m_v.size() == n) {
       vec_copy_with_slab(m_k1.m_v, m_K.slab(0), m_k7.m_v, m_K.slab(6));
     } else {
@@ -157,8 +156,8 @@ public:
       ++m_n_fevals;
     }
 
-    // Use TimeArg (not time_type) so AD derivative components propagate
-    // through the deriv_func t arguments below.
+    // TimeArg instead of time_type, so AD derivative components propagate
+    // through the t arguments of deriv_func below.
     const TimeArg h    = dt;
     // Stage AXPY alphas. The grid is frozen, so dt has no tangent in any
     // direction and these are plain doubles. See ad_traits::step_coef.
@@ -206,9 +205,9 @@ public:
     ++m_n_fevals;
 
   // --- Solution (5th order) and Stage 7 (FSAL) ---
-  // xout belongs to the controller and is not slab-bound, so plain vec_copy and
-  // vec_axpy are used. Each axpy is one scalar-times-dual binop, which the
-  // expression path fuses into a single tangent loop.
+  // xout is owned by the controller and is not slab-bound, so plain vec_copy
+  // and vec_axpy are used. Each axpy is one scalar-times-dual binop, which the
+  // expression templates fuse into a single tangent loop.
     vec_copy(xout, x);
     vec_axpy(xout, hc * b1, m_k1.m_v);
     vec_axpy(xout, hc * b2, m_k2.m_v);
@@ -243,8 +242,8 @@ public:
 
   void prepare_dense_output()
   {
-  // After an accepted step FSAL is only flagged valid: k7 is copied into the
-  // next k1 at the start of the next do_step. Until then calc_state reads
+  // After an accepted step FSAL is only marked valid; k7 is copied into k1 at
+  // the start of the next do_step. Until then calc_state reads
   // m_k1 = f(x_old, t_old) and m_k7 = f(x_new, t_new).
     m_fsal_valid = true;
   }
@@ -258,7 +257,7 @@ public:
     // m_k1 holds f(x_old, t_old); m_k7 holds f(x_new, t_new).
 
     const size_t n = x_old.size();
-    // Use TimeArg (not time_type) so AD derivative components propagate.
+    // TimeArg instead of time_type, so AD derivative components propagate.
     const TimeArg h = t_new - t_old;
     const TimeArg s = (t - t_old) / h;   // theta in [0, 1]
 
@@ -282,8 +281,8 @@ public:
   //    H00 = (1 + 2s)(1-s)^2,  H01 = s^2(3 - 2s)
   //    H10 = s(1-s)^2,         H11 = s^2(s - 1)
   //
-  //  One statement of the basis, two readers: calc_state contracts it forward,
-  //  the written adjoint transposes it.
+  //  The single definition of the basis: calc_state contracts it forward, the
+  //  written adjoint transposes it.
   // ====================================================================
   template<class TimeArg>
   static void dense_weights(const TimeArg& s, TimeArg* w) {
@@ -381,10 +380,9 @@ private:
   // accessed as m_K.slab(j) wherever vec_*_with_slab needs them.
   detail::stage_matrix<value_type, 7> m_K;
   detail::tangent_slab<value_type> m_xtmp_slab;
-  // Permanently-empty stub for the externally-owned input state x (controller
-  // owns it; it is not slab-bound here). vec_*_with_slab sees primed=false
-  // and falls through to the per-element loop. Mutable because the helper
-  // signatures take non-const references.
+  // Empty stub for the input state x, which is owned by the controller and not
+  // slab-bound here. With primed = false, vec_*_with_slab uses the per-element
+  // loop. Mutable because the helper signatures take non-const references.
   mutable detail::tangent_slab<value_type> m_x_in_unslabbed;
   unsigned m_n_sens = 0;
 
@@ -397,10 +395,10 @@ public:
   // ====================================================================
   //  The tableau, for a written adjoint.
   //
-  //  An explicit method's backward recursion is stated in these numbers and
-  //  in nothing else, so it reads them here rather than keeping a copy that
-  //  could drift. Stage 7 is FSAL and has zero weight in the solution, so
-  //  the recursion runs over six.
+  //  The backward recursion of an explicit method depends only on these
+  //  coefficients. They are defined once, here, and read by the adjoint. Stage
+  //  7 is FSAL and has zero weight in the solution, so the recursion covers six
+  //  stages.
   // ====================================================================
   static constexpr int n_stages_used = 6;
 

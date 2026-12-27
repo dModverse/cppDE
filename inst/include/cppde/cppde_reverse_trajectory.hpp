@@ -1,17 +1,17 @@
 /*
- The trajectory backwards: checkpoint store, reverse loop, seeds at the
+ The reverse trajectory: checkpoint store, reverse loop, seeds at the
  observation times.
 
- The forward run drops one checkpoint per accepted step, plus a note of which
- observation fell where and of every intervention; this header holds them. The
- backward walk lives in cppde_adjoint_step.hpp and returns the cotangent of the
+ The forward run stores one checkpoint per accepted step, the step of every
+ observation, and every intervention; this header holds them. The backward
+ sweep is defined in cppde_adjoint_step.hpp and returns the cotangent of the
  trajectory start and, summed over every step, that of the parameters.
 
- Observations sit at interpolated times, so a step's continuous extension
- holds them; one before the first step reaches the initial state directly.
+ Observations are at interpolated times and enter through the continuous
+ extension of a step; one before the first step reaches the initial state directly.
 
- The step grid is not differentiated: a step reads the state from the one
- before it, and the step size is a constant read off the checkpoint. See "Internal
+ The step grid is not differentiated: a step reads the state from the previous
+ one, and the step size is a constant read from the checkpoint. See "Internal
  numerical differentiation" in
  https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html.
 
@@ -38,15 +38,15 @@ namespace reverse {
 // ============================================================================
 //  event_record<T>
 //
-//  One intervention between two steps, as the reverse mode needs it: which
-//  events fired, the state on both sides of the jump, and the size the stepper
-//  was restarted with.
+//  One intervention between two steps, as required by the reverse mode: the
+//  events that fired, the state on both sides of the jump, and the step size the
+//  stepper was restarted with.
 //
-//  Which events fired and when the root sat is a control decision and is read
-//  back, not decided again. What is replayed is the arithmetic: the saltation
-//  sandwich for a root event, the reset for a fixed one, and the restart, which
-//  for a multistep method rebuilds the whole Nordsieck history out of the
-//  post-jump state and so is the only thing the Nordsieck carry then depends on.
+//  The set of fired events and the root time are control decisions and are read
+//  back, not decided again. The arithmetic is replayed: the saltation sandwich for
+//  a root event, the reset for a fixed one, and the restart, which for a multistep
+//  method rebuilds the whole Nordsieck history from the post-jump state, so that
+//  the Nordsieck carry then depends on that state only.
 // ============================================================================
 
 template<class T>
@@ -54,11 +54,11 @@ struct event_record {
   static constexpr std::size_t npos = static_cast<std::size_t>(-1);
 
   std::size_t after_step = 0;    // accepted steps before it
-  double      t          = 0.0;  // where the jump sits
-  double      t_before   = 0.0;  // where the state entering it was read
+  double      t          = 0.0;  // time of the jump
+  double      t_before   = 0.0;  // time of the state entering it
   bool        root       = false;
   bool        restart    = false;
-  bool        crossing   = false;  // a restart after a stall, no event fired
+  bool        crossing   = false;  // restart after a stall, no event fired
   double      dt_restart = 0.0;
 
   std::vector<T> x_before, x_after;
@@ -73,21 +73,21 @@ struct event_record {
 // ============================================================================
 //  trajectory_store<Stepper, T>
 //
-//  What the forward run leaves behind. Filled through two calls, both cheap
-//  enough to sit in the integration loop:
+//  The record of the forward run. Filled through two calls, both cheap enough
+//  for the integration loop:
 //
 //    capture(stepper, x, t, dt)   after an accepted step, with the step start
 //    observe(t, x)                at every observer call, with the observed value
 //
-//  observe() records the number of steps taken before it, which is what ties an
+//  observe() records the number of steps taken before it, which assigns an
 //  observation to the step whose bracket contains it. Zero means the initial
 //  state, before any step ran.
 // ============================================================================
 
-// How much of a multistep history a checkpoint keeps: every slot, which the
+// The part of a multistep history a checkpoint keeps: every slot, which the
 // traces of adjoint_grid read; slot 0, the start state, which the flow of refine
-// reads; or slot 0 of the first step alone, which is all the other sweeps read.
-// A one-step checkpoint keeps the state whatever this says.
+// reads; or slot 0 of the first step alone, for all other sweeps. A one-step
+// checkpoint always keeps the state.
 enum class history_slots { all, start, first };
 
 template<class Stepper, class T = double>
@@ -96,7 +96,7 @@ public:
   using checkpoint_type = step_checkpoint<Stepper, T>;
 
   void keep_history(history_slots h) { m_history = h; }
-  // The history slots the checkpoint of the next step keeps, all where negative.
+  // The number of history slots kept in the checkpoint of the next step, negative for all.
   int next_slots() const {
     if (m_history == history_slots::all) return -1;
     return (m_history == history_slots::start || m_steps.empty()) ? 1 : 0;
@@ -140,7 +140,7 @@ public:
     m_steps.back().capture(st, x, t, dt, slots);
   }
 
-  // The modes of the state switches the step just accepted ran under. Nothing
+  // The modes of the state switches during the step just accepted. No effect
   // for a model without switches.
   void note_modes() {
     const switch_modes& sw = switch_mode_sink();
@@ -149,7 +149,7 @@ public:
     m_modes.insert(m_modes.end(), sw.m, sw.m + sw.n);
   }
 
-  // Sets the modes step k ran under, which every evaluation of f in the sweep of step k
+  // Sets the modes of step k, which every evaluation of f in the sweep of step k
   // reads.
   void use_step_modes(std::size_t k) const {
     if (m_n_modes == 0 || (k + 1) * m_n_modes > m_modes.size()) return;
@@ -158,17 +158,17 @@ public:
       sw.m[i] = m_modes[k * m_n_modes + i];
   }
 
-  // A checkpoint the collector filled itself, for a family whose step-to-step state
-  // cannot be read off the stepper after the step.
+  // A checkpoint filled by the collector, for a family whose step-to-step state
+  // cannot be read from the stepper after the step.
   void push(const checkpoint_type& cp) { m_steps.push_back(cp); }
 
-  // The post-jump state is observed at the time the jump sits at, before or
-  // after the event note depending on which site fired it, so the marking runs
-  // in both directions: push_event scans backwards over what already stands at
-  // that time, observe() forwards while the window is open. A root event also
-  // observes just before the jump, at a time just below t, which is why the
-  // backward scan stops on the first time that differs. An observation from
-  // before the step that found the jump stands before it.
+  // The post-jump state is observed at the time of the jump, before or after the
+  // event note depending on the site that fired it, so the marking runs in both
+  // directions: push_event scans backwards over the observations at that time,
+  // observe() forwards while the window is open. A root event also observes just
+  // before the jump, at a time just below t, so the backward scan stops at the
+  // first time that differs. It also stops at an observation made before the step
+  // in which the jump was located.
   void observe(double t) {
     std::size_t ev = event_record<T>::npos;
     if (m_open_event != event_record<T>::npos) {
@@ -178,9 +178,9 @@ public:
     m_obs.push_back(observation{t, m_steps.size(), ev});
   }
 
-  // The same, with the observed value, which the value correction of a refined
-  // sweep compares against; it also records the state count, which a run over
-  // a single time has no checkpoint to read off.
+  // The same, with the observed value, the reference for the value correction of a
+  // refined sweep. It also records the state count, because a run over a single
+  // time has no checkpoint.
   template<class X>
   void observe(double t, const X& x) {
     m_n = x.size();
@@ -213,8 +213,8 @@ public:
   std::size_t n_events() const { return m_events.size(); }
   const event_record<T>& event(std::size_t i) const { return m_events[i]; }
 
-  // The intervention a step is entered through, npos where the step reads the
-  // one before it directly. Linear over a list that is empty on most models.
+  // The intervention preceding a step, npos where the step continues the previous
+  // one directly. A linear search over a list that is empty for most models.
   std::size_t event_before(std::size_t step) const {
     for (std::size_t i = 0; i < m_events.size(); ++i)
       if (m_events[i].after_step == step) return i;
@@ -230,8 +230,8 @@ public:
   }
 
   const checkpoint_type& step(std::size_t k)    const { return m_steps[k]; }
-  // The collector fills a checkpoint's tail record only once the step after it
-  // has been accepted, which is when the operations in between are complete.
+  // The collector fills the tail record of a checkpoint only once the following step
+  // has been accepted, when the operations in between are complete.
   checkpoint_type&       step_mut(std::size_t k)       { return m_steps[k]; }
   const observation&     obs(std::size_t i)     const { return m_obs[i]; }
 
@@ -253,10 +253,10 @@ private:
 // ============================================================================
 //  step_collector
 //
-//  The step observer the dense driver calls, and the only place that knows how
-//  to read a live stepper. The controller's own state is not recorded: the grid
-//  it produced is a constant to the reverse pass, so only the step and what it
-//  ended on matter.
+//  The step observer called by the dense driver, and the only code that reads a
+//  live stepper. The state of the controller is not recorded: the grid it produced
+//  is a constant in the reverse pass, so only the step and the final state of the
+//  step are needed.
 // ============================================================================
 
 template<class DenseStepper, class Stepper, class T = double>
@@ -273,8 +273,8 @@ public:
     }
   }
 
-  // The engine's event observer. Handed to integrate_times_dense beside the
-  // step one; both write into the same store.
+  // The engine's event observer, passed to integrate_times_dense beside the
+  // step observer; both write into the same store.
   std::function<void(const cppde::detail::event_note<
                        typename DenseStepper::state_type>&)>
   event_observer() {
@@ -285,8 +285,8 @@ public:
     auto& ctl = m_st.controlled_stepper();
 
     if constexpr (snapshot_family) {
-      // The Nordsieck carry came from the last snapshot before this acceptance; what the
-      // step ended on and what the controller then chose come from here.
+      // The Nordsieck carry is taken from the last snapshot before this acceptance; the
+      // final state of the step and the controller's decisions are read here.
       m_pending.y.assign(m_st.current_state().begin(), m_st.current_state().end());
       m_pending.q_next = ctl.stepper().current_order();
       m_pending.eta    = static_cast<double>(ctl.stepper().hscale()) / m_pending.dt;
@@ -296,11 +296,10 @@ public:
       m_store.note_modes();
       return;
     } else {
-      // dt_old() and not current_time() - previous_time(): the controller
-      // advances t by dt, and fl(t + dt) - t is not dt. The replay has to step
-      // the size the forward run stepped, not a rounded version of it.
-      // The grid is not differentiated, so the times a checkpoint keeps are
-      // values whatever the run integrates in.
+      // dt_old() and not current_time() - previous_time(): the controller advances t
+      // by dt, and fl(t + dt) - t is not dt. The replay must use the step size of the
+      // forward run, not a rounded version of it. The grid is not differentiated, so
+      // the times in a checkpoint are values whatever the scalar type of the run.
       m_store.capture(ctl.stepper(), m_st.previous_state(),
                       ad_traits::scalar_value(m_st.previous_time()),
                       ad_traits::scalar_value(ctl.dt_old()));
@@ -311,11 +310,11 @@ public:
 private:
   static constexpr bool snapshot_family = has_step_snapshot<Stepper>::value;
 
-  // The history operations logged since the previous acceptance are the
-  // previous step's tail, then whatever attempts this step threw away, then
-  // this step's own completion and tail. complete_step writes the cut: what
-  // stands before it is what the previous checkpoint has to replay, what stands
-  // after it opens the next window.
+  // The history operations logged since the previous acceptance are, in order, the
+  // tail of the previous step, the rejected attempts of this step, and the
+  // completion and tail of this step. complete_step writes the cut: the operations
+  // before it are replayed by the previous checkpoint, those after it open the
+  // next window.
   void hand_over_history() {
     if constexpr (snapshot_family) {
       std::size_t cut = m_hlog.size();
@@ -332,8 +331,8 @@ private:
   }
 
 public:
-  // One intervention, turned into a record. The store does the marking of the
-  // observation the jump produced, so an observer only ever needs the store.
+  // Converts one intervention into a record. The store marks the observation the
+  // jump produced, so an observer needs the store only.
   template<class Note>
   void on_event(const Note& e) {
     event_record<T> r;
@@ -361,8 +360,8 @@ public:
   }
 
 private:
-  // The iterations of the accepted attempt and, where it is new, the matrix
-  // they ran against.
+  // The iterations of the accepted attempt and, where it is new, the matrix of
+  // these iterations.
   template<class St>
   void record_corrector(const St& st) {
     const auto& il = st.iterates();

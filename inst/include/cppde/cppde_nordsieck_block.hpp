@@ -1,13 +1,13 @@
 /*
  nordsieck_block<T, K>: contiguous tangent storage for K Nordsieck slots.
 
- Owns one [(K) × n_rows × n_cols] inner_type buffer; provides K
- tangent_slab views (each one [n_rows × n_cols] block) bound via
- prime_external() onto the corresponding contiguous slice. The unified
- buffer enables block products across the slot axis: ndfPredict / ndfRestore
- collapse to one triangular product; complete_step's rank-1 update collapses
- to one call (cppde_small_la.hpp). Per-slot operations (vec_axpy_with_slab,
- vec_copy_with_slab, …) go through the per-slot slab views.
+ Owns one [(K) × n_rows × n_cols] inner_type buffer and provides K tangent_slab
+ views (each one [n_rows × n_cols] block) bound via prime_external() onto the
+ corresponding contiguous slice. The unified buffer enables block products
+ across the slot axis: ndfPredict / ndfRestore reduce to one triangular product,
+ and the rank-1 update of complete_step to one call (cppde_small_la.hpp).
+ Per-slot operations (vec_axpy_with_slab, vec_copy_with_slab, …) use the
+ per-slot slab views.
 
  Storage layout: column-major over (slot j, n_rows*n_cols flat). Slot j
  occupies indices [j * n_rows * n_cols, (j+1) * n_rows * n_cols). Within
@@ -20,8 +20,8 @@
  slot axis.
 
  dual2nd has a two-block specialization. Any other non-slab T (plain double,
- nested dual) gets an empty stub, so multistepper<double, …> pays no size or
- codegen cost and nested-dual paths take the per-element loops.
+ nested dual) gets an empty stub, so multistepper<double, …> has no size or
+ codegen cost and nested-dual paths use the per-element loops.
 
  Copyright (C) 2026 Simon Beyer
  */

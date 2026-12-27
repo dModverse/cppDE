@@ -46,9 +46,9 @@
 namespace cppde {
 namespace rbatch {
 
-// The layout of the named argument list a solve entry takes. A change of
-// meaning or a removed entry raises it; a new optional entry does not, since an
-// older reader refuses a name it does not know.
+// The layout version of the named argument list of a solve entry. Changing the
+// meaning of an entry or removing one raises it; a new optional entry does not,
+// since an older reader refuses unknown names.
 constexpr int SOLVE_ABI = 1;
 
 // Per-condition inputs, one field per entry of the argument list. Raw pointers
@@ -61,30 +61,30 @@ struct solve_args {
   const double* hessian   = nullptr;  int n_sens2 = 0;
   const int*    fixed     = nullptr;  int n_fixed = 0;
   // [n_out, n_states, n_seed] as R lays it out. One sweep per column;
-  // n_seed_rows has to be the run's own output row count, because a root event
-  // observes twice more than it was asked to.
+  // n_seed_rows must equal the output row count of the run, because a root event
+  // adds two observations to the requested ones.
   const double* cotangent = nullptr;
   int n_seed_rows = 0, n_seed_states = 0, n_seed_cols = 0;
-  // The cotangent's own tangents, [n_out, n_states, n_seed, n_sens]: forward
+  // The tangents of the cotangent, [n_out, n_states, n_seed, n_sens]: forward
   // over reverse takes the cotangent as a dual, and this fills the derivative
   // slots.
   const double* curvature = nullptr;
   int n_seed_tan = 0;
-  // Whether the sweep also reports the grid it ran on.
+  // Whether the sweep also returns the grid it ran on.
   bool adjoint_grid = false;
   // Check each step of the sweep, to this multiple of reltol; 0 is off.
   double refine = 0.0;
-  // The absolute tolerance on the gradient: the CVODES backward problem holds
-  // the quadrature to it, the checked sweep each step's share; 0 keeps it out.
+  // The absolute tolerance on the gradient: the CVODES backward problem applies it
+  // to the quadrature, the checked sweep to each step's share; 0 disables it.
   double gradtol = 0.0;
-  // A gradient needs two solves at one theta: values, then the sweep. The first
-  // hands the checkpoints out, the second takes them back and integrates
-  // nothing. Opaque here: only the model knows the store's type.
+  // A gradient requires two solves at one theta: values, then the sweep. The first
+  // returns the checkpoints, the second receives them and does not integrate.
+  // Opaque here: the type of the store is known only in the model.
   void* store      = nullptr;
   bool  keep_store = false;
-  // Whether the step size, the order and the corrector's convergence test see
-  // the tangents. Off makes every control decision read value arithmetic only,
-  // so the step sequence is the one a value run takes.
+  // Whether the step size, the order and the corrector's convergence test include
+  // the tangents. Off restricts every control decision to value arithmetic, so the
+  // step sequence equals that of a value run.
   bool sens_err_con = true;
   // Step-size bounds, empty for none. Internal: set only by tests.
   cppde::step_limits limits;
@@ -100,33 +100,33 @@ struct solve_args {
   SEXP dimnames = R_NilValue;
 };
 
-// Per-condition outputs. double only: AD tangents live in the thread-local
-// arena and die with solve_impl's scope, so results must be flattened there.
+// Per-condition outputs. double only: AD tangents reside in the thread-local
+// arena and end with solve_impl's scope, so results must be flattened there.
 struct solve_result {
   std::vector<double> time, variable, sens1, sens2;
-  // The reverse sweep's answer, [n_states + n_params, n_seed]. Never routed
+  // The result of the reverse sweep, [n_states + n_params, n_seed]. Never routed
   // through `acquire`: it is one small matrix, not a per-step array.
   std::vector<double> adjoint;
   int n_adj_rows = 0, n_adj_cols = 0;
   // Forward over reverse: the same sweep run over a dual, so every entry of
-  // `adjoint` has directional derivatives. [n_adj_rows, n_sens,
-  // n_adj_cols], and under the identity seeding that is the Hessian.
+  // `adjoint` has directional derivatives, [n_adj_rows, n_sens, n_adj_cols].
+  // Under the identity seeding this is the Hessian.
   std::vector<double> adjoint2;
   int n_adj_derivs = 0;
-  // The grid the sweep ran on and what the adjoint says about it. Filled only
+  // The grid of the sweep and the adjoint quantities on it. Filled only
   // under args.adjoint_grid: lambda alone is n_steps * n_states doubles.
   //   step_t, step_h  [n_adj_steps]
   //   eta             [n_adj_steps, n_adj_cols]   lambda^T e_k
   //   lambda          [n_adj_steps, n_states, n_adj_cols]
   std::vector<double> step_t, step_h, eta, lambda;
-  std::vector<int> step_m;   // the substeps the sweep took each step in
+  std::vector<int> step_m;   // substeps of each step in the sweep
   int refine_failures = 0;   // checked steps that missed the test, all columns
   // Under refine: per seed column, the first-order change of the seeded
   // functional from the computed trajectory to the one the sweep differentiated.
   std::vector<double> correction;
   int n_adj_steps = 0, n_adj_states = 0;
   // Set only under args.keep_store. `wrap_store` is emitted by the model, the
-  // only place the store's type is known; phase C calls it on the main thread.
+  // only place that defines the store's type; phase C calls it on the main thread.
   void* store_out = nullptr;
   SEXP (*wrap_store)(void*) = nullptr;
   int n_out = 0, n_sens = 0;
@@ -136,13 +136,13 @@ struct solve_result {
   double last_dt = 0.0, t_reached = 0.0;
   ndf_detail::TraceBuffer trace;
 
-  // Where the flatten writes.  Defaults into the vectors above; a caller
-  // already on the R thread can redirect it straight into R memory through
-  // `acquire`, which saves one full copy of the result.
+  // Destination of the flatten.  Defaults to the vectors above; a caller already
+  // on the R thread can redirect it to R memory through `acquire`, which saves
+  // one full copy of the result.
   double *t_out = nullptr, *v_out = nullptr, *s1_out = nullptr, *s2_out = nullptr;
   bool (*acquire)(void*, solve_result&) = nullptr;
   void* acquire_ctx = nullptr;
-  bool used_sink = false;   // true when the results live in caller-owned memory
+  bool used_sink = false;   // true when the results are in caller-owned memory
 
   int fail(int rc, std::string msg) {
     return_code = rc;
@@ -173,7 +173,7 @@ struct solve_result {
   //  Fork guard
   //
   //  libgomp's thread pool does not survive fork(): a child reusing it with more
-  //  than one thread deadlocks. dMod forks in mstrust, so the child is marked at
+  //  than one thread deadlocks. mstrust() of dMod2 forks, so the child is marked at
   //  fork time and runs serially. The flag is per DSO, so every generated model
   //  installs the handler at DSO load.
   // ---------------------------------------------------------------------------
@@ -195,16 +195,16 @@ inline const bool fork_guard_installed = install_fork_guard();
 
 }  // namespace detail
 
-  // The thread count actually used for a batch of K conditions. It is 1 inside a
-  // forked child, and 1 inside an existing OpenMP region: a caller parallelizing
-  // over the wider axis owns the threads, and a second level oversubscribes.
+  // The thread count used for a batch of K conditions. It is 1 inside a forked
+  // child, and 1 inside an existing OpenMP region: a caller parallelizing over
+  // the wider axis owns the threads, and a second level would oversubscribe.
 inline int batch_threads(int K, int requested) {
 #ifdef _OPENMP
   if (detail::child_of_fork()) return 1;
   if (omp_in_parallel()) return 1;
-  // The requested team, at most the processors, even for fewer items: libgomp ends the surplus
-  // threads of a smaller team and starts new ones for the next larger, whose per-thread scratch is
-  // then allocated anew.
+  // The requested team, at most the processors, even for fewer items: libgomp terminates the
+  // surplus threads of a smaller team and starts new ones for the next larger one, whose
+  // per-thread scratch is then allocated again.
   if (K <= 1) return 1;
   int nt = (requested > 0) ? requested : omp_get_max_threads();
   if (nt > omp_get_num_procs()) nt = omp_get_num_procs();
@@ -216,7 +216,7 @@ inline int batch_threads(int K, int requested) {
 #endif
 }
 
-  // libgomp is not instrumented, so ThreadSanitizer does not see the implicit
+  // libgomp is not instrumented, so ThreadSanitizer does not detect the implicit
   // barrier at the end of a parallel region and reports every value written
   // inside and read after it as a race. These annotations supply the
   // happens-before edge the barrier already provides and compile to nothing
@@ -239,9 +239,9 @@ extern "C" void AnnotateHappensAfter(const char*, int, void*);
 #  define CPPDE_TSAN_HA(a) ((void)0)
 #endif
 
-// Report the thread count the batch actually used. `batch_threads` bails out
-// silently inside a forked child and inside an enclosing OpenMP region, so a
-// caller cannot tell from the requested value alone.
+// Report the thread count the batch used. `batch_threads` falls back to one
+// thread without a message inside a forked child and inside an enclosing OpenMP
+// region, so the requested value alone is not informative.
 inline void set_threads_attr(SEXP out, int K, int requested) {
   SEXP v = PROTECT(Rf_ScalarInteger(batch_threads(K, requested)));
   Rf_setAttrib(out, Rf_install("threads"), v);
@@ -253,7 +253,7 @@ template <class Fn>
 inline void run_batch(int K, int nthreads, Fn&& fn) {
   const int nt = batch_threads(K, nthreads);
   // BLAS on one thread while the team runs, set and restored in the serial
-  // phase; the scopes of the solves inside the region stand down.
+  // phase; the scopes of the solves inside the region are inert.
   cppde::detail::serial_blas_scope blas_guard(nt > 1);
   char sync_in = 0, sync_out = 0;
   CPPDE_TSAN_HB(&sync_in);    // phase A is visible to every worker
@@ -271,8 +271,8 @@ inline void run_batch(int K, int nthreads, Fn&& fn) {
 
 namespace detail {
 
-// Every name the argument list may hold. Anything else comes from a cppDE newer
-// than the headers this model was compiled against.
+// Every name the argument list may hold. Any other name originates from a cppDE
+// newer than the headers this model was compiled against.
 inline bool known_solve_arg(const char* nm) {
   static const char* const known[] = {
       "abi",          "times",        "parms",       "tangent",     "hessian",
@@ -466,8 +466,8 @@ inline SEXP build_diagnostics(const solve_result& r) {
 
 inline SEXP build_trace(const ndf_detail::TraceBuffer& tb) {
   const int n = static_cast<int>(tb.size());
-  // Not tracing: 16 zero-length vectors plus a names vector, per condition, is
-  // pure allocation in the serial phase. R drops the element anyway.
+  // Without tracing, 16 zero-length vectors plus a names vector per condition
+  // would only add allocation in the serial phase. R drops the element anyway.
   if (n == 0) return R_NilValue;
   static const char* cn[16] = {
       "nst",   "t",      "h",       "q",        "dsm",          "acnrm",
@@ -509,8 +509,8 @@ inline SEXP build_trace(const ndf_detail::TraceBuffer& tb) {
   return lst;
 }
 
-// list(time, h, eta, lambda, substeps, failures): the grid the sweep ran on and
-// what the adjoint says about each step. eta is the refinement indicator.
+// list(time, h, eta, lambda, substeps, failures): the grid of the sweep and the
+// adjoint quantities of each step. eta is the refinement indicator.
 inline SEXP build_adjoint_grid(const solve_result& r) {
   const int ns = r.n_adj_steps, nc = r.n_adj_cols, nx = r.n_adj_states;
   const int nel = 6;
@@ -644,8 +644,8 @@ inline SEXP build_result_sexp(const solve_result& r, int n_variables,
     UNPROTECT(1);
   }
   if (keep) {
-    // The model builds it: only there is the store's type known, and with it
-    // the finalizer that has to run when R drops the last reference.
+    // Built by the model, the only place that defines the store's type and the
+    // finalizer that runs when R drops the last reference.
     SEXP sp = PROTECT(r.wrap_store(r.store_out));
     SET_VECTOR_ELT(ans, slot++, sp);
     UNPROTECT(1);
@@ -667,12 +667,12 @@ inline SEXP build_result_sexp(const solve_result& r, int n_variables,
   //  Single-condition path
   //
   //  n_out and n_sens are known before the flatten runs, so the R objects are
-  //  allocated there and solve_impl gathers straight into them, which keeps the
-  //  single solve free of the staging copy the batch path pays.
+  //  allocated there and solve_impl gathers directly into them. The single solve
+  //  thus avoids the staging copy of the batch path.
   // ---------------------------------------------------------------------------
-  // Dimnames are attached while the array is still unaliased. Doing it in R on
-  // the returned list would duplicate every array, the element being referenced
-  // by both the list and the replacement call.
+  // Dimnames are attached while the array is still unaliased. Attaching them in R
+  // on the returned list would duplicate every array, because the element is
+  // referenced by both the list and the replacement call.
 inline void set_dimnames(SEXP x, SEXP var_nm, SEXP sens_nm, int n_sens_dims) {
   if (Rf_isNull(var_nm)) return;
   const int nd = 2 + n_sens_dims;
@@ -698,7 +698,7 @@ inline void set_dimnames(SEXP x, SEXP var_nm, SEXP sens_nm, int n_sens_dims) {
 }
 
 // Splits list(variables, sens_names) into the two parts; both R_NilValue when
-// the caller passed nothing.
+// the caller passed none.
 inline void split_dimnames(SEXP dn, SEXP* var_nm, SEXP* sens_nm) {
   *var_nm = R_NilValue; *sens_nm = R_NilValue;
   if (!Rf_isNull(dn) && Rf_length(dn) >= 2) {
@@ -757,8 +757,8 @@ inline SEXP solve_one(const solve_args& a, int n_variables, bool deriv, bool der
   r.acquire_ctx = &ctx;
   impl(a, r);
 
-  // Failing before the flatten leaves ctx empty; hand back zero-row results
-  // so the R side always sees the same shape.
+  // A failure before the flatten leaves ctx empty; zero-row results are returned
+  // so that the shape on the R side is always the same.
   if (ctx.time == R_NilValue) {
     ctx.time     = PROTECT(Rf_allocVector(REALSXP, 0));                    ++ctx.nprot;
     ctx.variable = PROTECT(Rf_allocMatrix(REALSXP, 0, n_variables));       ++ctx.nprot;
@@ -847,7 +847,7 @@ inline SEXP solve_one(const solve_args& a, int n_variables, bool deriv, bool der
   //
   //  With the output grid fixed by `times`, n_out is known before the solve, so
   //  the R objects are allocated on the main thread and the workers gather into
-  //  them. Allocation stays single-threaded, R's allocator is not thread-safe;
+  //  them. Allocation stays single-threaded, as R's allocator is not thread-safe;
   //  only the writes are parallel, which also moves the first-touch page faults
   //  into the parallel region.
   // ---------------------------------------------------------------------------
@@ -857,7 +857,7 @@ struct pre_ctx {
 };
 
 // Falls back to solve_result's own vectors if the prediction was wrong, so a
-// mispredicted n_out degrades in performance rather than writing out of bounds.
+// mispredicted n_out reduces performance rather than writing out of bounds.
 inline bool pre_acquire(void* vctx, solve_result& r) {
   pre_ctx* c = static_cast<pre_ctx*>(vctx);
   if (r.n_out != c->n_out || r.n_sens != c->n_sens) return false;
@@ -865,11 +865,11 @@ inline bool pre_acquire(void* vctx, solve_result& r) {
   return true;
 }
 
-// Number of output points `times` will produce after the generated code's
-// zero-injection, sort and unique. A fixed event that fires and whose time is
-// not already a requested time adds a separate row, so those times count
-// too; the caller passes them when it can evaluate them up front (no root
-// event, no forcing). One outside the grid's window does not fire, see
+// Number of output points `times` produces after the generated code's
+// zero-injection, sort and unique. A fixed event that fires at a time not
+// requested adds a separate row, so those times count too; the caller passes
+// them when they can be evaluated in advance (no root event, no forcing). An
+// event outside the grid's window does not fire, see
 // cppde_event_window.hpp.
 inline int processed_time_count(const double* t, int n, bool include_zero,
                                 const double* ev = nullptr, int n_ev = 0) {
@@ -887,7 +887,7 @@ inline int processed_time_count(const double* t, int n, bool include_zero,
   return static_cast<int>(v.size());
 }
 
-// Mirrors the generated code's n_sens: explicit Phi' width, else the
+// Reproduces n_sens of the generated code: explicit Phi' width, else the
 // compile-time count minus the distinct runtime-fixed indices.
 inline int sens_width(const solve_args& a, int n_sens_total) {
   if (a.tangent != nullptr) return a.n_sens1_cols;
@@ -974,7 +974,7 @@ inline std::vector<pre_ctx> prealloc_batch(SEXP out, const std::vector<solve_arg
   return ctx;
 }
 
-// Phase C for the pre-allocated path: only diagnostics and trace are left.
+// Phase C for the pre-allocated path: only diagnostics and trace remain.
 inline void finish_prealloc(SEXP out, int k, const solve_result& r,
                             bool deriv, bool deriv2) {
   SEXP ans = VECTOR_ELT(out, k);

@@ -2,7 +2,7 @@
 % Please edit documentation in R/tools.R
 \name{clearNativeSymbols}
 \alias{clearNativeSymbols}
-\title{Forget Which Shared Object Exports Which Entry Point}
+\title{Clear the Cached Entry Points of Shared Objects}
 \usage{
 clearNativeSymbols()
 }
@@ -10,10 +10,11 @@ clearNativeSymbols()
 \code{NULL}, invisibly.
 }
 \description{
-\code{\link[=cppFUN]{cppFUN()}} objects and \code{\link[=solveODE]{solveODE()}} remember the shared object that exports
-each generated entry point. Recompiling a model into a shared object of
-another name makes that pairing stale; call this to drop it. \code{\link[=compile]{compile()}}
-calls it itself, and loading or unloading a shared object does not need it.
+\code{\link[=cppFUN]{cppFUN()}} objects and \code{\link[=solveODE]{solveODE()}} cache the shared object that exports each
+generated entry point. Recompiling a model into a shared object of another
+name invalidates the cached entry; this function clears the cache. \code{\link[=compile]{compile()}}
+calls it automatically. It is not required after loading or unloading a shared
+object.
 }
 \examples{
 ## After a model was recompiled into a shared object of another name

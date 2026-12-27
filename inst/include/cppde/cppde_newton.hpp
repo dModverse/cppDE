@@ -2,9 +2,9 @@
  cppDE Newton Solver: simplified Newton iteration for NDF/BDF
  ================================================================
 
- Free function template that performs one chord (simplified Newton)
- solve for a single NDF/BDF step.  Takes the LU solver by reference --
- works with any lu_W<Value, is_sparse>.
+ Free function template that performs one chord (simplified Newton) solve for a
+ single NDF/BDF step. Takes the LU solver by reference and accepts any
+ lu_W<Value, is_sparse>.
 
  One code path for AD and non-AD types. For cppde::dual / dual2nd the
  tangents iterate with the values against the frozen iteration matrix, so
@@ -51,9 +51,9 @@ using cppde::ad_traits::scalar_value;
 //  Newton result
 // ============================================================================
 
-// The iterates f was evaluated at in one corrector solve, y_0 = the prediction
-// first. The reverse sweep transposes the iterations from them; buffers are
-// reused from step to step.
+// The iterates at which f was evaluated in one corrector solve, starting with
+// y_0 = the prediction. The reverse sweep transposes the iterations from them;
+// buffers are reused from step to step.
 template<class Value>
 struct iterate_log {
   std::vector<std::vector<Value>> y;
@@ -84,7 +84,7 @@ namespace newton_detail {
 
   // AD-aware WRMS of v against the reference y0: the maximum over the state and
   // each sensitivity slice, the CVODES cvSensUpdateNorm convention, so a large
-  // per-parameter error cannot hide inside an average. Non-AD types compile the
+  // per-parameter error is not averaged out. Non-AD types compile the
   // sensitivity loop away.
 template<class T>
 double wrms_norm(const std::vector<T>& v,
@@ -143,8 +143,8 @@ double wrms_max_ewt(const std::vector<T>& v,
 
   unsigned nd = 0;
   if constexpr (ad_lu::is_ad<T>::value) nd = const_cast<T&>(v[0]).size();
-  // ewt stays interleaved at nd tangents per state, whatever the norm may see,
-  // so the stride and the slice count are two numbers.
+  // ewt is interleaved with nd tangents per state for either norm, so the
+  // stride and the slice count are separate numbers.
   const unsigned nw = sens_err_con ? nd : 0u;
 
   std::vector<double>& sens_sumsq = cppde::detail::tls_scratch_f64<1>();
@@ -204,8 +204,8 @@ double wrms_max_ewt(const std::vector<T>& v,
 // ============================================================================
 //  ndf_newton_solve
 //
-//  The Newton iteration for one NDF/BDF step. For AD types the tangents
-//  take the same iterations against the frozen iteration matrix.
+//  The Newton iteration for one NDF/BDF step. For AD types the same iterations
+//  are applied to the tangents, against the frozen iteration matrix.
 // ============================================================================
 
 template<class LU, class DerivFunc, class Value, class TimeType>
@@ -247,8 +247,8 @@ newton_result ndf_newton_solve(
   const size_t n = zn0.size();
   int n_fevals = 0;
 
-  // Initialize.  The AD path goes through the slab kernels, which keep
-  // acor's slab binding; the scalar path uses fused element loops.
+  // Initialize. The AD path uses the slab kernels, which preserve the slab
+  // binding of acor; the scalar path uses fused element loops.
   { auto _t = prof.timer(prof_cat::newton_overhead);
     if constexpr (ad_lu::is_ad<Value>::value) {
       vec_zero_with_slab(acor, acor_slab);
@@ -288,8 +288,8 @@ newton_result ndf_newton_solve(
       }
     }
 
-    // Solve W * delta = tempv. The tangents of the residual pass through the
-    // frozen W as a second set of right-hand sides.
+    // Solve W * delta = tempv. The tangents of the residual are additional
+    // right-hand sides for the frozen W.
     { auto _t = prof.timer(prof_cat::lu_solve);
       lu.solve(tempv); }
 
@@ -305,10 +305,9 @@ newton_result ndf_newton_solve(
       }
     }
 
-    // WRMS norm of correction: AD-aware, max over (state, sens[j]).
-    // ewt is interleaved: [val_0, d0_0, d1_0, ..., val_1, d0_1, ...].
-    // Each sensitivity vector contributes a separate per-vector WRMS;
-    // the controller sees the worst: matching CVODES cvSensUpdateNorm.
+    // WRMS norm of the correction, AD-aware: the maximum over the state and a
+    // separate WRMS per sensitivity vector, as in CVODES cvSensUpdateNorm. ewt
+    // is interleaved: [val_0, d0_0, d1_0, ..., val_1, d0_1, ...].
     { auto _t = prof.timer(prof_cat::error_norm);
       if (use_ewt) {
         del = wrms_max_ewt(tempv, tempv_slab, n, ewt, sens_err_con);
@@ -338,8 +337,8 @@ newton_result ndf_newton_solve(
 
     if (dcon <= 1.0) {
   // AD-aware acnrm for error control: the maximum over the state and each
-  // sensitivity vector, so the controller limits the worst case across the
-  // augmented system instead of an average that can hide one bad sensitivity.
+  // sensitivity vector, so the controller limits the worst case of the
+  // augmented system and not an average over the sensitivities.
       double acnrm;
       { auto _t = prof.timer(prof_cat::error_norm);
         if (use_ewt) {

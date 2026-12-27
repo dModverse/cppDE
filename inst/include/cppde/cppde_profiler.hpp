@@ -2,8 +2,8 @@
  cppDE Profiler: compile-time switchable performance instrumentation
  =====================================================================
 
- Zero-cost when disabled: the compiler eliminates all profiler code
- entirely when CPPDE_PROFILE is not defined.
+ No cost when disabled: without CPPDE_PROFILE all profiler code is eliminated at
+ compile time.
 
  Two levels:
    CPPDE_PROFILE         : cumulative per-category timers (summary)
@@ -26,8 +26,8 @@
    m_prof.report();   // prints to stderr
    m_prof.fill_diagnostics(diag_struct);  // or populate R output
 
- When CPPDE_PROFILE is not defined, profiler is an empty struct,
- timer() returns a no-op, and everything compiles away.
+ When CPPDE_PROFILE is not defined, profiler is an empty struct and timer()
+ returns a no-op, which the compiler removes.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -67,7 +67,7 @@ enum class prof_cat : unsigned {
   rev_prepare,      // Jacobian + factorization for the step's transposed solve
   rev_solve,        // The transposed solve itself
   rev_interp,       // Dense output recorded for an observation inside a step
-  rev_operators,    // Reading one step's slot operators off the probe stepper
+  rev_operators,    // Slot operators of one step from the probe stepper
   rev_adjoint,      // The written step adjoint, excluding prepare and solve
   COUNT             // sentinel: number of categories
 };
@@ -144,7 +144,7 @@ public:
   // Start a scoped timer for a category
   [[nodiscard]] scoped_timer timer(prof_cat c) { return scoped_timer(*this, c); }
 
-  // Manual start/stop (for cases where RAII is awkward)
+  // Manual start/stop (where RAII does not apply)
   void start(prof_cat c) { m_manual_start[static_cast<unsigned>(c)] = clock::now(); }
   void stop(prof_cat c) {
     unsigned idx = static_cast<unsigned>(c);
@@ -210,8 +210,8 @@ private:
 class profiler {
 public:
   struct scoped_timer {
-    // Empty, so it compiles away. The user-provided destructor keeps gcc from
-    // reporting the RAII variable at every call site as set but not used.
+    // Empty, so it is optimized away. The user-provided destructor prevents the
+    // gcc warning about a set but unused variable at every call site.
     ~scoped_timer() {}
   };
 

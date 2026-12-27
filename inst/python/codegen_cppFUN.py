@@ -350,7 +350,7 @@ def _write_eval_function(buf, out_names, ctx, modelname):
     """Generate extern-C eval entry point (double instantiation of the helper).
 
     Layouts (R column-major):
-      x [n_obs, n_vars]  -> obs + n_obs * j    (as R holds it)
+      x [n_obs, n_vars]  -> obs + n_obs * j    (as in R)
       y [n_obs, n_out]   -> obs + n_obs * i    (time-first output)
     """
     n_vars = len(ctx.variables)
@@ -384,7 +384,7 @@ def _write_eval_ad_impl(buf, out_names, ctx, modelname):
     seeds dX (per-obs state sensitivities) and dP (parameter Jacobian).
 
     Layouts (R column-major):
-      x   [n_obs, n_vars]                    -> obs + n_obs * j      (as R holds it)
+      x   [n_obs, n_vars]                    -> obs + n_obs * j      (as in R)
       p   [n_params]                         -> j
       dX  [n_obs, n_vars, n_theta]           -> obs + n_obs * (j + n_vars * k)
       dP  [n_params, n_theta]                -> j + n_params * k
@@ -470,8 +470,8 @@ def _write_call_entries(buf, modelname, n_vars, n_params, n_out,
                         ad=False, ad2=False, vjp=False, vjp_fr=False):
     """Emit .Call entries beside the .C ones.
 
-    They take the inputs by reference and allocate the results once, where
-    `.C()` copies every argument in and every result out.
+    The inputs are accessed by reference and the results allocated once,
+    whereas `.C()` copies every argument and every result.
     """
     buf.write(f"""SEXP {modelname}_eval_c(SEXP xS, SEXP pS, SEXP nS) {{
   int n_obs = INTEGER(nS)[0], n_vars = {n_vars}, n_out = {n_out};

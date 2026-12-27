@@ -35,18 +35,18 @@ _HELD = cg.F_STATE | cg.F_TIME
 
 
 def hold_switches(g, roots):
-    """`roots` with every switch that reads a state or the time read from a mode.
+    """`roots` with every switch on a state or the time replaced by a mode.
 
-    A comparison <, <=, >, >= whose sides differ by an amount that reads a
-    state or the time becomes MODE leaf k, which holds where the argument g is
-    positive (or zero, for <= and >=). Heaviside(g) and sign(g) take two
-    modes, on g and on -g, so that they keep their value at g = 0. == and !=
-    stay as they are: they switch on a set of measure zero. A comparison of
-    held switches reads their modes and is no switch itself. abs(), min() and
-    max() of a state or the time become selects on held comparisons, so their
-    kink is located; a tie takes the branch the forward dual takes. floor() and
-    ceiling() of a state or the time, whose jumps no root locates, are a
-    ValueError.
+    A comparison <, <=, >, >= becomes MODE leaf k if the difference of the two
+    sides depends on a state or the time; the mode is true where the argument g
+    is positive (or zero, for <= and >=). Heaviside(g) and sign(g) use two
+    modes, on g and on -g, which preserves their value at g = 0. == and !=
+    are unchanged: they switch on a set of measure zero. A comparison of
+    held switches reads their modes and is not a switch. abs(), min() and
+    max() of a state or the time become selects on held comparisons, so that
+    the kink is located; a tie selects the same branch as the forward dual.
+    floor(), ceiling(), round() and trunc() of a state or the time, whose jumps
+    are not located as roots, raise a ValueError.
 
     Returns:
         (new roots, [(g, closed)] per mode).
@@ -898,8 +898,9 @@ class Scalar:
         return []
 
     def output_scope(self, out):
-        """Lines that bind `out` as wide as x and the parameters, then open an arena scope: the
-        temporaries of the body go with the scope, the outputs live in the caller's."""
+        """Lines that bind `out` to the width of x and the parameters, then open an arena scope:
+        the temporaries of the body are released with the scope, the outputs are allocated
+        in the scope of the caller."""
         if not (self.arena and self.level >= 1):
             return []
         return ["    cppde::ad_traits::arm_outputs(%s, %s, x, params);" % (out, out),
@@ -1135,7 +1136,7 @@ class EventCode:
     # -- stores shared with the Python backend ----------------------------
 
     def dg_dx_stores(self, g_node):
-        """out[j] = dg/dx_j for every state (zeros included)."""
+        """out[j] = dg/dx_j for every state, including zeros."""
         g = self.m.g
         xs, _, _ = _grad(self.m, g_node, cg.F_STATE)
         return [(("vec", "out", j), xs.get(j, g.ZERO), "=") for j in range(self.m.n)]
@@ -1333,8 +1334,8 @@ class EventCode:
         return out + self.switch_events()
 
     def switch_events(self):
-        """Root events of the state switches, after those of the table: no
-        reset, no limit on how often they fire, and the mode they set."""
+        """Root events of the state switches, after those of the table: without
+        reset, with unlimited triggers, and with the mode to set."""
         out = []
         for k, (gnode, closed) in enumerate(self.m.switches):
             i = "switch %d" % k
@@ -1531,8 +1532,8 @@ def rootfunc_code(model, rootfunc, scalar):
 
 def fixed_event_times(model, rows):
     """Double expressions of the fixed-event times over the flat parameter
-    vector `params`, or None (a root event, or a time reading a state, the
-    clock or a forcing)."""
+    vector `params`, or None (a root event, or an event time that depends on a
+    state, the time or a forcing)."""
     out = []
     pr = em.Printer(model.g, model.slot("cpp"), style="double")
     for r in rows:
@@ -1548,7 +1549,7 @@ def fixed_event_times(model, rows):
 
 
 def n_switches(model):
-    """Number of modes the switches of the right-hand side hold, see
+    """Number of modes of the switches of the right-hand side, see
     hold_switches."""
     return len(model.switches)
 

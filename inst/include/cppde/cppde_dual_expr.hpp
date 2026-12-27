@@ -3,8 +3,8 @@
 
  Eliminates intermediate temporaries / allocations in deep RHS expressions like
    dxdt[i] = a*b + c*d - e/f;
- by making operators return tiny CRTP proxy nodes (BinExpr, UnaryExpr, ...).
- The whole tree is materialized once on assignment into the LHS:
+ Operators return small CRTP proxy nodes (BinExpr, UnaryExpr, ...), and the
+ whole tree is materialized once on assignment into the LHS:
    1. lhs.val_ = root.val();                 // single value-pass (cached
                                              //   during ctor of each node)
    2. bind lhs.tan_ if not yet bound         // one arena alloc, or in-place
@@ -12,10 +12,10 @@
 
  Coverage:
    - dual<T>: no arena bump and no temporary dual per binary operation.
-   - Nested AD (T = dual<U>): SKIPPED. The eager_dual_active gate
-     (cppde_dual_math.hpp) keeps eager active when T itself is AD, so the
+   - Nested AD (T = dual<U>): not covered. The eager_dual_active gate
+     (cppde_dual_math.hpp) selects the eager path when T itself is AD, so the
      outer layer of dual2nd uses the recursive eager path while the inner
-     layer (T = double) routes through ETs.
+     layer (T = double) uses ETs.
 
  Aliasing safety in compound assignment:
    The pattern `*this = *this + o;` (cppde_dual_math.hpp operator+= path) binds
@@ -70,9 +70,9 @@ template<class X>
 constexpr bool is_dual_expr_v = is_dual_expr<X>::value;
 
 // Always-inline marker for ET hot methods. Deep BinExpr trees (e.g. TSIT5's
-// 7-term error-estimate axpy) bottom out as 10+ nested template calls per
-// tan(i); without this hint, gcc -O2's inlining budget can back off and emit
-// real call/return on inner nodes, which breaks up the fused loop.
+// 7-term error-estimate axpy) result in 10+ nested template calls per
+// tan(i); without this hint, the inlining budget of gcc -O2 can leave real
+// calls on inner nodes, which breaks up the fused loop.
 #if defined(__GNUC__) || defined(__clang__)
   #define CPPDE_ET_INLINE __attribute__((always_inline)) inline
 #else
@@ -87,7 +87,7 @@ template<class T> struct is_dual_nonad<dual<T>>
   : std::bool_constant<!ad_traits::is_ad<T>::value> {};
 
 // =============================================================================
-// Trait: does X trigger the ET path? (operand is an Expr or an eligible dual)
+// Trait: does X select the ET path? (operand is an Expr or an eligible dual)
 // =============================================================================
 template<class X> struct is_et_operand
   : std::bool_constant<is_dual_expr_v<X> || is_dual_nonad<X>::value> {};
@@ -139,8 +139,8 @@ struct ScalarLeaf : Expr<ScalarLeaf<T>> {
 
 // =============================================================================
 // Op tags: value() and tangent() static methods.
-// tangent() takes the cached operand vals + per-index operand tangents + the
-// node's own cached y_ where useful (Div).
+// tangent() takes the cached operand values, the per-index operand tangents and
+// the node's cached y_ where useful (Div).
 // =============================================================================
 template<class X> struct is_scalar_leaf : std::false_type {};
 template<class T> struct is_scalar_leaf<ScalarLeaf<T>> : std::true_type {};
@@ -235,9 +235,9 @@ struct UnaryExpr : Expr<UnaryExpr<X, Op>> {
 // =============================================================================
 // Unary op tags: each defines compute(x_val, y_out, fp_out).
 //
-// Math functions are reached via ADL: bring the std overloads into scope so
-// for T=double they resolve to std::, and for T=user-namespace they resolve
-// via the user's overload. Same idiom as the eager path.
+// Math functions are reached via ADL: with the std overloads in scope, T=double
+// resolves to std:: and T=user-namespace to the overload of the user. Same
+// idiom as the eager path.
 // =============================================================================
 struct NegOp {
   template<class T> static void compute(const T& xv, T& y, T& fp) {
@@ -397,8 +397,8 @@ struct expr_value_type<S, std::enable_if_t<std::is_arithmetic<S>::value>> {
 
 template<class X> using expr_value_type_t = typename expr_value_type<X>::type;
 
-// Convenience: wrap a non-Expr operand in a leaf with a TARGET T (so the
-// scalar's leaf type matches the dual's value_type when mixing).
+// Wraps a non-Expr operand in a leaf with a TARGET T, so that the scalar's leaf
+// type matches the dual's value_type in mixed operations.
 //
 // An already-Expr operand is returned by reference; it is owned by the caller
 // and outlives the node's construction.
@@ -428,9 +428,9 @@ using nested_node_t =
 // =============================================================================
 // Trait helpers for the operator overload SFINAE
 // =============================================================================
-// Both operands wrappable, AND at least one triggers the ET path,
-// AND there's a meaningful T to align scalars to (deduced from the
-// non-scalar operand's value_type).
+// Both operands wrappable, at least one selects the ET path, and a T exists
+// to which scalars are aligned (deduced from the non-scalar operand's
+// value_type).
 // =============================================================================
 template<class A, class B>
 struct et_pair_target {
@@ -454,7 +454,7 @@ struct et_pair_enabled
 // dual), (dual op Expr), (Expr op Expr), (dual op scalar), (scalar op dual),
 // (Expr op scalar), (scalar op Expr): eight cases per arithmetic op.
 // =============================================================================
-// make_leaf's result goes straight into the node constructor.
+// The result of make_leaf is passed directly to the node constructor.
 #define CPPDE_DEFINE_ET_BINOP(SYM, OPTAG)                                      \
   template<class A, class B,                                                   \
            std::enable_if_t<et_pair_enabled<A, B>::value, int> = 0>            \
@@ -491,8 +491,8 @@ CPPDE_ET_INLINE auto operator-(const A& a) {
 }
 
 // =============================================================================
-// Math functions: same shape as the binary operators, wrap the operand via
-// make_leaf and return a UnaryExpr templated on the matching Op tag.
+// Math functions: as for the binary operators, the operand is wrapped via
+// make_leaf and a UnaryExpr templated on the matching Op tag is returned.
 // =============================================================================
 #define CPPDE_DEFINE_ET_MATH_FN(NAME, OPTAG)                                  \
   template<class A,                                                           \
@@ -559,8 +559,8 @@ CPPDE_ET_INLINE auto pow(const S& s, const B& b) {
 
 // =============================================================================
 // Comparisons. A relation has no derivative, so it reads the value only.
-// Taking the CRTP base Expr<A> keeps these clear of the dual-only overloads in
-// cppde_dual_math.hpp, which stay the only match where no node is involved.
+// The CRTP base Expr<A> as argument separates these from the dual-only
+// overloads in cppde_dual_math.hpp, the only match where no node is involved.
 // =============================================================================
 #define CPPDE_DEFINE_ET_CMP(SYM)                                               \
   template<class A, class B>                                                   \
@@ -597,8 +597,8 @@ CPPDE_DEFINE_ET_CMP(!=)
 
 // =============================================================================
 // select(cond, a, b): the conditional operator as a node. The branch is fixed
-// at construction, so value and tangents are the taken branch's own. Both
-// operands are built either way, a guarded branch must be safe to evaluate.
+// at construction, so value and tangents are those of the taken branch. Both
+// operands are evaluated, so a guarded branch must be safe to evaluate.
 // =============================================================================
 template<class L, class R>
 struct SelectExpr : Expr<SelectExpr<L, R>> {
@@ -632,7 +632,7 @@ CPPDE_ET_INLINE auto select(bool cond, const A& a, const B& b) {
 
 // =============================================================================
 // Hoist the ET operators into namespace cppde so codegen-emitted
-// cppde::operator+ etc resolve them via ADL (the duals live in cppde).
+// cppde::operator+ etc resolve them via ADL (the duals are defined in cppde).
 // =============================================================================
 namespace cppde {
 using dual_expr::operator+;
@@ -640,10 +640,10 @@ using dual_expr::operator-;
 using dual_expr::operator*;
 using dual_expr::operator/;
 
-// Math functions: codegen emits cppde::exp(...) etc., so make the ET
-// overloads visible at namespace cppde (alongside the eager overloads in
+// Math functions: codegen emits cppde::exp(...) etc., so the ET overloads
+// are made visible at namespace cppde, alongside the eager overloads in
 // cppde_dual_math.hpp; SFINAE on the eager side keeps the non-AD T
-// slice unambiguous).
+// case unambiguous.
 using dual_expr::exp;
 using dual_expr::log;
 using dual_expr::sqrt;
@@ -664,7 +664,7 @@ using dual_expr::erfc;
 using dual_expr::abs;
 using dual_expr::pow;
 
-// Comparisons and select: same reason, codegen writes them infix or as
+// Comparisons and select: as above, codegen emits them infix or as
 // cppde::select(...).
 using dual_expr::operator<;
 using dual_expr::operator<=;
@@ -674,7 +674,7 @@ using dual_expr::operator==;
 using dual_expr::operator!=;
 using dual_expr::select;
 
-// value_of on a node: the tree's value, one spelling across the AD orders.
+// value_of on a node: the value of the tree, one name across the AD orders.
 template<class D>
 inline auto value_of(const dual_expr::Expr<D>& e) { return value_of(e.self().val()); }
 } // namespace cppde
@@ -711,7 +711,7 @@ inline dual<T>::dual(const dual_expr::Expr<D>& e)
 // -- compound assignment from Expr -------------------------------------------
 // Update val_ and tan_ in place; no temporary dual, no arena allocation.
 // If *this has no tangent yet (size_==0) but the rhs depends on tangents,
-// allocate once via set_depend_size; subsequent calls hit the in-place path.
+// set_depend_size allocates once; subsequent calls take the in-place path.
 
 template<class T>
 template<class D>

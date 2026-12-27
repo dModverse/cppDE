@@ -1,20 +1,20 @@
 /*
  Expression Templates for cppde::dual2nd<T>.
 
- Mirrors the structure of cppde_dual_expr.hpp (first-order ETs) lifted to
- second order. Each ET node exposes:
+ Second-order counterpart of cppde_dual_expr.hpp (first-order ETs). Each ET
+ node exposes:
    - eval_value()        -> T (innermost scalar)
    - eval_d1(i)          -> T  (gradient component i)
    - eval_d2(i, j)       -> T  (Hessian component, j <= i in callers)
    - any_depend()        -> bool
    - width()             -> unsigned, the runtime tangent width
 
- Operators on dual2nd<T> values, scalar mixes, and Expr2nd<D> trees all
- build BinExpr2 / BinScalarRight2 / BinScalarLeft2 / UnaryExpr2 / pow*
- nodes, never materializing an intermediate dual2nd. The full tree is
- materialized exactly once on assignment into a dual2nd<T> via
+ Operators on dual2nd<T> values, scalar mixes, and Expr2nd<D> trees build
+ BinExpr2 / BinScalarRight2 / BinScalarLeft2 / UnaryExpr2 / pow* nodes and
+ never materialize an intermediate dual2nd. The full tree is materialized
+ exactly once, on assignment into a dual2nd<T> via
  dual2nd::operator=(const Expr2nd<D>&) (declared in cppde_dual2nd.hpp,
- defined here below).
+ defined below).
 
  Aliasing safety for `*this = *this + o`:
  1. Leaves snapshot the scalar value at ctor and hold const-pointers /
@@ -26,14 +26,14 @@
        (c) gradient (writes outer.tan_[i].x() = d1 slots; reads source's d1
            at the SAME index, which has not yet been written this iteration)
        (d) mirror upper triangle from lower (intra-Hessian, no cross-leak)
-    Cross-iteration reads in (c) only touch source.d1 slots that have not
-    yet been overwritten because we iterate i monotonically and write at
-    index i after reading at index i.
+    Cross-iteration reads in (c) only access source.d1 slots not yet
+    overwritten, because i increases monotonically and index i is written
+    after it is read.
 
  Coverage: binary +, -, *, /; scalar mixes; unary -; transcendentals exp,
  log, sqrt, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh,
  acosh, atanh, erf, erfc; abs; pow (dual^dual, dual^scalar, scalar^dual). Comparisons
- stay in cppde_dual2nd_math.hpp (return bool, no tangent propagation).
+ are defined in cppde_dual2nd_math.hpp (return bool, no tangent propagation).
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -731,8 +731,8 @@ CPPDE_ET2_INLINE auto pow(U a, const Expr2nd<D>& b) {
 
 // ===========================================================================
 // Comparisons. A relation has no derivative, so it reads the scalar layer
-// only. The dual2nd-only overloads in cppde_dual2nd_math.hpp keep covering two
-// dual2nds or a dual2nd and a scalar.
+// only. The overloads in cppde_dual2nd_math.hpp cover two dual2nds or a
+// dual2nd and a scalar.
 // ===========================================================================
 #define CPPDE_DEFINE_ET2_CMP(SYM)                                             \
   template<class L, class R>                                                  \
@@ -774,8 +774,8 @@ CPPDE_DEFINE_ET2_CMP(!=)
 
 // ===========================================================================
 // select(cond, a, b): the conditional operator as a node. The branch is fixed
-// at construction, so scalar, gradient and Hessian are the taken branch's own.
-// Both operands are built either way, a guarded branch must be safe to evaluate.
+// at construction, so scalar, gradient and Hessian are those of the taken branch.
+// Both operands are evaluated, so a guarded branch must be safe to evaluate.
 // ===========================================================================
 template<class L, class R>
 struct Select2 : Expr2nd<Select2<L, R>> {
@@ -797,9 +797,9 @@ struct Select2 : Expr2nd<Select2<L, R>> {
   CPPDE_ET2_INLINE value_type eval_d2(unsigned i, unsigned j) const {
     return c_ ? l_.eval_d2(i, j) : r_.eval_d2(i, j);
   }
-  // Both branches count here, unlike the value and the tangents: materialize()
-  // leaves the target's tangent buffers alone when a tree does not depend, so a
-  // literal branch has to stay on the writing path and zero what was there.
+  // Both branches count here, unlike in the value and the tangents: materialize()
+  // leaves the target's tangent buffers unchanged when a tree does not depend, so
+  // a literal branch must still take the writing path to zero the previous content.
   CPPDE_ET2_INLINE bool any_depend() const {
     return l_.any_depend() || r_.any_depend();
   }
@@ -855,7 +855,7 @@ using dual2nd_expr::operator==;
 using dual2nd_expr::operator!=;
 using dual2nd_expr::select;
 
-// value_of on a node: the tree's scalar layer, same spelling as first order.
+// value_of on a node: the scalar layer of the tree, same name as for first order.
 template<class D>
 inline auto value_of(const dual2nd_expr::Expr2nd<D>& e) {
   return value_of(e.self().eval_value());
@@ -879,8 +879,8 @@ CPPDE_ET2_INLINE void materialize(dual2nd<T>& lhs, const E& e) {
   lhs.scalar() = e.eval_value();
 
   if (!e.any_depend()) {
-  // No tangents in the source: the tangent buffers of lhs are left as they are,
-  // following the eager primitives, which do not clear them either.
+  // No tangents in the source: the tangent buffers of lhs are left unchanged,
+  // as in the eager primitives.
     return;
   }
 

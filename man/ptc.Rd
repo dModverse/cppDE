@@ -20,8 +20,8 @@ ptc(
 \arguments{
 \item{fun}{A compiled \code{\link[=cppFUN]{cppFUN()}} object with forward derivatives.}
 
-\item{x}{Named numeric, values of all variables of \code{fun}. The solved
-variables start there, the others keep their values.}
+\item{x}{Named numeric, values of all variables of \code{fun}: start values
+of the solved variables, fixed values of the others.}
 
 \item{parms}{Named numeric, values of the parameters of \code{fun}.}
 
@@ -34,10 +34,10 @@ order. Default \code{solve}.}
 right-hand side: \verb{C x = total}. Default none.}
 
 \item{flow}{Logical, default \code{TRUE}: the outputs are the right-hand side of
-an ODE. \code{FALSE} for plain equations.}
+an ODE. \code{FALSE} for algebraic equations.}
 
-\item{positive}{Logical, default \code{TRUE}. Keep the solved variables positive;
-they must start positive.}
+\item{positive}{Logical, default \code{TRUE}. Restrict the solved variables to
+positive values; the start values must be positive.}
 
 \item{controls}{Named list:
 \itemize{
@@ -45,8 +45,8 @@ they must start positive.}
 measured against \code{reltol} times the turnover
 \eqn{\sum_k |\partial f_i / \partial x_k|\, |x_k|}{
   sum_k |df_i/dx_k| |x_k|} plus \code{abstol} times the largest Jacobian
-entry of the residual. Newton steps from there, while they contract, bring each
-variable to within \code{reltol * (abs(x) + abstol)} of the root.
+entry of the residual. Subsequent Newton steps, as long as they contract,
+bring each variable to within \code{reltol * (abs(x) + abstol)} of the root.
 \item \code{flowTol} (\code{1}): relative local error of a pseudo-time step.
 \item \code{maxit} (\code{400}): maximum number of iterations of one descent; a continuation
 from an unstable root starts another.
@@ -55,12 +55,12 @@ rate if \code{flow = TRUE}.
 \item \code{zmax} (\code{5}): the largest change of the logarithm of a variable per step.
 \item \code{stability} (\code{TRUE}): with \code{flow = TRUE}, a root must be stable on the
 kernel of \code{C}. From an unstable root the search continues along
-the unstable direction, first to the side the iterates came from.
+the unstable direction, first toward the side from which the iterates
+approached.
 \item \code{stabilityTol} (\code{0}): with \code{stability}, a root counts as stable while the
 real part of the leading Jacobian eigenvalue on the kernel of \code{C} is at most
-\code{stabilityTol}. A small positive value accepts a state that leaves the
-root more slowly than a time scale of interest, such as near a Hopf
-bifurcation.
+\code{stabilityTol}, or 1e-8 of the largest eigenvalue modulus if that is larger. A small positive value accepts a root whose instability is
+slower than a time scale of interest, such as near a Hopf bifurcation.
 }}
 }
 \value{
@@ -71,7 +71,7 @@ A list with the named solution \code{x} (all variables), \code{converged},
 Solves \eqn{f(x, p) = 0} for variables of a \code{\link[=cppFUN]{cppFUN()}} model, one output per
 solved variable, optionally under linear constraints \eqn{C x = total}.
 \code{flow = TRUE} follows the ODE flow to a stable steady state; \code{flow = FALSE}
-returns any regular root. The result depends only on the start, the
+returns any regular root. The result depends only on the start values, the
 parameters and the controls.
 }
 \examples{

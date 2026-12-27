@@ -145,7 +145,7 @@ def fixed_event_time_exprs(events_df, states_list, params_list, n_states,
 
     Returns:
         list of str, or None when the model has no fixed event, has a root
-        event, or an event time reads a state, the clock or a forcing.
+        event, or an event time depends on a state, the time or a forcing.
     """
     rows = cppde_model.event_rows(events_df)
     if not rows:
@@ -206,8 +206,8 @@ def generate_rootfunc_code(rootfunc, states_list, params_list, n_states,
 def decide_sparse(sparse, n_states, jac_nnz, has_jacobian=True):
     """Sparse (True) or dense (False) linear solver, for both backends.
 
-    `sparse` is None (auto) or pinned by R, which also handles a missing KLU.
-    Auto picks sparse from 8 states at a Jacobian density <= 0.4 (bounds from
+    `sparse` is None (auto) or set by R, where a missing KLU is handled as well.
+    Auto selects sparse from 8 states at a Jacobian density <= 0.4 (bounds from
     benchmarks/run-benchmarks.R --sparse-sweep); without a Jacobian, dense.
     """
     if sparse is not None:

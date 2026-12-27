@@ -72,9 +72,9 @@ struct RootEvent {
   std::function<void(const state_type&, const time_type&, state_type&)> dg_dx;
   std::function<value_t(const state_type&, const time_type&)> dg_dt;
 
-  // G_tt, the second total time derivative of g along the trajectory, by the
-  // codegen. Scalar, because it only scales the second-order correction of dt*;
-  // every root that is not terminal has one.
+  // G_tt, the second total time derivative of g along the trajectory, provided
+  // by the codegen. Scalar, since it only scales the second-order correction of
+  // dt*; set for every non-terminal root.
   std::function<double(const state_type&, const time_type&)> g_dot_dot;
 
   // A state switch of the right-hand side: the index of the mode the root sets,
@@ -83,18 +83,19 @@ struct RootEvent {
   bool closed = false;
 
   // For a state switch, the gradient in the state and the partial in t of the
-  // rate r' = dg/dt + grad g . f, by the codegen, with the modes as they are
-  // set: what the weights of a slide differentiate.
+  // rate r' = dg/dt + grad g . f, provided by the codegen and evaluated at the
+  // current modes. The weights of a slide are differentiated through them.
   std::function<void(const state_type&, const time_type&, state_type&)> rate_dx;
   std::function<value_t(const state_type&, const time_type&)> rate_dt;
 
-  // The end of a slide along switch `slide_exit`'s surface, -1 otherwise: the
-  // root where r' with that mode at `exit_on` reaches 0, and the solution leaves.
+  // The end of a slide along the surface of switch `slide_exit`, -1 otherwise:
+  // the root where r' with that mode at `exit_on` reaches 0 and the solution
+  // leaves.
   int slide_exit = -1;
   bool exit_on = false;
 };
 
-// Every mode from the comparisons at (x, t).
+// Sets every mode from the comparisons at (x, t).
 template<class Roots, class State, class Time>
 void init_switch_modes(const Roots& root, const State& x, const Time& t) {
   if (switch_mode_sink().n == 0) return;
@@ -113,9 +114,10 @@ struct TriggeredEvent {
   double curr_val;
 };
 
-// g is sampled at step ends and at output times, so a root can land exactly on
-// a sample. A strict sign change misses it, and the stored zero then blocks the
-// next interval too. A zero at the lower end was already reported there.
+// g is sampled at step ends and at output times, so a root can coincide with a
+// sample. A strict sign change does not detect it, and the stored zero then
+// blocks the next interval as well. A zero at the lower end has already been
+// reported.
 inline bool root_crossed(double g_lo, double g_hi) {
   if (g_lo == 0.0) return false;
   return g_hi == 0.0 || g_lo * g_hi < 0.0;

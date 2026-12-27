@@ -2,8 +2,8 @@
  Stability limit detection (STALD) for the BDF family, a port of cvBDFStab and
  cvSLdet in CVODE. From the scaled derivatives of degree q-1, q and q+1 over
  the last five steps it estimates the magnitude rr of the dominant
- characteristic root of the step-to-step error propagation; rr near 1 means
- the step size sits at the edge of the stability region of order q.
+ characteristic root of the step-to-step error propagation; rr near 1 means that
+ the step size is at the boundary of the stability region of order q.
 
  Copyright (C) 2026 Simon Beyer
 
@@ -24,7 +24,7 @@ namespace cppde {
 
 // The squared scaled derivative norms, ss[i][k]: i = 1 is the latest step,
 // i = 5 the oldest, k = 1, 2, 3 the degrees q-1, q, q+1. Index 0 is unused,
-// so the code reads as CVODE's.
+// which preserves the indexing of CVODE.
 struct stald_data {
   std::array<std::array<double, 4>, 6> ss{};
 
@@ -39,8 +39,8 @@ struct stald_data {
   }
 };
 
-// cvSLdet: 1 to 3 found a stable root, 4 to 6 a stability limit violation
-// (rr above 0.98), negative when the data admit no estimate.
+// cvSLdet: 1 to 3 indicate a stable root, 4 to 6 a stability limit violation
+// (rr above 0.98), negative values that the data admit no estimate.
 inline int stald_detect(const stald_data& d, int q)
 {
   constexpr double TINY = 1e-10, rrcut = 0.98, vrrtol = 1e-4, vrrt2 = 5e-4,

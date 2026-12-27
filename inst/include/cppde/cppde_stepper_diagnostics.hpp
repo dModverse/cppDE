@@ -1,7 +1,6 @@
 /*
- Stepper introspection: the current method order and the counters a solve
- reports back. Every stepper exposes the same names, so the traits below pick
- out what a given one actually provides.
+ Stepper introspection: the current method order and the counters reported by a
+ solve. The traits below detect which of the common names a stepper provides.
 
  Copyright (C) 2026 Simon Beyer
  */
@@ -17,9 +16,9 @@ namespace detail {
 // ============================================================================
 // Diagnostics helpers
 //
-// Steppers, controllers and dense-output wrappers expose the same names:
-// n_accepted(), n_rejected(), n_fevals(), n_jevals(), current_method_order().
-// The traits below pick out the ones a given stepper actually has.
+// Steppers, controllers and dense-output wrappers share the names n_accepted(),
+// n_rejected(), n_fevals(), n_jevals(), current_method_order(). The traits
+// below detect the ones a given stepper provides.
 // ============================================================================
 
 // --- Extract current method order (used per accepted step) ---

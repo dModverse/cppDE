@@ -1,5 +1,5 @@
-// Values of PCHIP forcings at given times, the interpolant the generated
-// models evaluate.
+// Values of PCHIP forcings at given times, by the interpolant of the generated
+// models.
 
 // no length(), error() ... macros: they break libc++ headers included below
 #define R_NO_REMAP

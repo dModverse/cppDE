@@ -231,8 +231,8 @@ def _target_join(shape, idx):
 class _Cone:
     """Key of one cone: the cone structure with leaves and value points as slots
     numbered by first occurrence. A sum with at least `lim`
-    terms of one structure becomes a reduction: those terms are keyed once,
-    in a cone of their own each."""
+    terms of one structure becomes a reduction: each of those terms forms a
+    separate cone, and the common key is stored once."""
 
     def __init__(self, an, reduce=True):
         self.an = an
@@ -418,13 +418,13 @@ class _Tables:
 
 
 def vector_block(g, stores, prefix):
-    """Statements computing `stores` with loops, or None if nothing loops.
+    """Statements computing `stores` with loops, or None if no loop is formed.
 
     Statements whose cones have equal structure form a class; a class of at
-    least VEC_MIN_INSTANCES runs as one loop that reads the differing leaves
-    and shared values through index tables.
-    A sum with that many terms of one structure runs as an inner loop.
-    Shared values of a class live in the array `<prefix>v<class>`.
+    least VEC_MIN_INSTANCES is emitted as one loop that reads the differing
+    leaves and shared values through index tables.
+    A sum with that many terms of one structure is emitted as an inner loop.
+    Shared values of a class are stored in the array `<prefix>v<class>`.
     """
     lim = max(0, int(VEC_MIN_INSTANCES))
     if not lim or not stores:

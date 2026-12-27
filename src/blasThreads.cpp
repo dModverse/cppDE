@@ -11,7 +11,7 @@
 #include <cppde/cppde_blas_threads.hpp>
 
 // The BLAS thread count before the call, NA without a getter; with `n` an
-// integer, every resolved BLAS is set to it. Attribute "api": the BLAS steered,
+// integer, every resolved BLAS is set to it. Attribute "api": the BLAS controlled,
 // NA when no entry point resolved.
 extern "C" SEXP cppde_blas_threads(SEXP n) {
   const int before = cppde::detail::blas_threads();

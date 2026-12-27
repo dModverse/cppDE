@@ -1,7 +1,7 @@
 /**
  * @file cppde_switch_surface.hpp
- * @brief Where a state switch stands on the switching surface, read the same way by the
- * native event engine and the generated CVODE source.
+ * @brief The position of a state switch relative to the switching surface, evaluated
+ * identically by the native event engine and the generated CVODE source.
  *
  * Copyright (C) 2026 Simon Beyer
  */
@@ -19,13 +19,13 @@
 namespace cppde {
 namespace detail {
 
-// A value is zero where it vanishes against the rounding of the terms it is
-// summed from, `terms` being the sum of their sizes.
+// A value counts as zero if it is negligible against the rounding error of the
+// terms it is summed from, `terms` being the sum of their sizes.
 inline bool negligible(double v, double terms) {
   return std::abs(v) <= 64.0 * std::numeric_limits<double>::epsilon() * terms;
 }
 
-// The sign of r', zero where it is negligible.
+// The sign of r', zero if r' is negligible.
 inline int rate_sign(double rdot, double terms) {
   if (negligible(rdot, terms)) return 0;
   return rdot > 0.0 ? 1 : -1;
@@ -33,9 +33,9 @@ inline int rate_sign(double rdot, double terms) {
 
 enum class surface_side { keep, on, off, slide };
 
-// The side a switch on the surface takes, from the signs of r' with the mode
-// off and on: the one both branches move to, a slide where both move onto the
-// surface, and the current mode where they part or one stays on it.
+// The side of a switch on the surface, from the signs of r' with the mode off
+// and on: the side both branches move to, a slide if both move onto the
+// surface, and the current mode if they diverge or one stays on the surface.
 inline surface_side surface_choice(int off, int on) {
   if (on < 0 && off > 0) return surface_side::slide;
   if (on > 0 && off > 0) return surface_side::on;
@@ -71,7 +71,7 @@ V combo_weight2(const std::vector<V>& a, std::size_t c, int d, int e) {
 }
 
 // x = A^{-1} b for a small dense A, row-major, by elimination with pivoting on
-// the values `val` reads.
+// the values extracted by `val`.
 template<class V, class Val>
 void small_solve(std::vector<V> A, std::vector<V>& b, Val val) {
   const std::size_t n = b.size();

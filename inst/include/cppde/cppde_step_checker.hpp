@@ -35,9 +35,9 @@ public:
  * @class step_size_stall
  * @brief The step size fell below the resolution of t
  *
- * Thrown by a stepper whose step size can no longer shrink. failed_step() is
- * the signed size of the last step that failed, the interval a caller searches
- * for a jump of the right-hand side in t.
+ * Thrown by a stepper whose step size cannot be reduced further. failed_step()
+ * is the signed size of the last failed step, the interval in which a caller
+ * searches for a jump of the right-hand side in t.
  */
 class step_size_stall : public no_progress_error {
 public:

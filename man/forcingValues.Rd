@@ -16,9 +16,9 @@ Numeric matrix \verb{[length(times), length(forcings)]}, the columns
 named by the forcings.
 }
 \description{
-Evaluates forcings the way a model from \code{\link[=cppODE]{cppODE()}} or \code{\link[=cvode]{cvode()}} sees them:
-the monotone cubic Hermite interpolant (PCHIP) through the points of each forcing,
-holding the value of the first and the last point outside them.
+Evaluates forcings as in a model from \code{\link[=cppODE]{cppODE()}} or \code{\link[=cvode]{cvode()}}: by the
+monotone cubic Hermite interpolant (PCHIP) through the points of each forcing,
+constant beyond the first and the last point.
 }
 \examples{
 tF <- seq(0, 5, by = 0.5)

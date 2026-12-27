@@ -1,6 +1,6 @@
 // Argument sets of the AD batch entries of cppFUN() objects aligned to the function's internal
 // order, and their results named, with no R call per set. Sets without seeds, with attached inputs,
-// or with inputs other than double matrices and named vectors take the R path of .evaluateBatch_impl().
+// or with inputs other than double matrices and named vectors use the R path of .evaluateBatch_impl().
 
 // no length(), error() ... macros: they break libc++ headers included below
 #define R_NO_REMAP
@@ -86,10 +86,10 @@ int threadsFor(int K, int requested) {
 
 }  // namespace
 
-// innames, parameters, fixed: of the function; sets: the argument sets of evaluateBatch(); n_out
-// the output count. With a list of parameters, the four are lists and a vector, one entry per set, for
-// sets of different functions. Returns list(sets, theta), the sets as the AD batch entry reads
-// them and the direction names per set, or NULL where a set needs the R path.
+// innames, parameters, fixed: of the function; sets: the argument sets of evaluateBatch(); n_out:
+// the output count. If parameters is a list, innames, parameters and fixed are lists and n_out is a
+// vector, one entry per set, for sets of different functions. Returns list(sets, theta), the sets in the
+// layout of the AD batch entry and the direction names per set, or NULL where a set requires the R path.
 extern "C" SEXP cppde_eval_prep(SEXP inn, SEXP par, SEXP fix, SEXP sets, SEXP deriv2SEXP, SEXP nOutSEXP) {
   const bool deriv2 = Rf_asLogical(deriv2SEXP) == TRUE;
   const bool perSet = TYPEOF(par) == VECSXP;
@@ -148,7 +148,7 @@ extern "C" SEXP cppde_eval_prep(SEXP inn, SEXP par, SEXP fix, SEXP sets, SEXP de
       if (!valid(pi)) return none();
     }
 
-    // the directions: the first seed that names them, the others name the same in any order
+    // the directions: names of the first named seed; the others have the same names in any order
     SEXP cands[4] = {Rf_isNull(tX) ? R_NilValue : dimnamesAt(tX, 2), Rf_isNull(tP) ? R_NilValue : dimnamesAt(tP, 1),
                      Rf_isNull(hX) ? R_NilValue : dimnamesAt(hX, 2), Rf_isNull(hP) ? R_NilValue : dimnamesAt(hP, 1)};
     SEXP theta = R_NilValue;
@@ -157,7 +157,7 @@ extern "C" SEXP cppde_eval_prep(SEXP inn, SEXP par, SEXP fix, SEXP sets, SEXP de
     for (SEXP c : cands)
       if (!Rf_isNull(c) && Rf_length(c) > 0 && c != theta && (Rf_length(c) != nt || !valid(positions(theta, c))))
         return none();
-    // a seed with directions has them named
+    // the directions of every seed must be named
     if (nt > 0 && ((!Rf_isNull(tX) && !valid(positions(theta, dimnamesAt(tX, 2)))) ||
                    (!Rf_isNull(tP) && !valid(positions(theta, dimnamesAt(tP, 1)))) ||
                    (!Rf_isNull(hX) && (!valid(positions(theta, dimnamesAt(hX, 2))) ||
@@ -299,7 +299,7 @@ extern "C" SEXP cppde_eval_wrap(SEXP raw, SEXP outnamesIn, SEXP thetas, SEXP der
       SEXP dn = PROTECT(Rf_allocVector(VECSXP, nd));
       SET_VECTOR_ELT(dn, 1, outnames);
       if (nt == 0) {
-        // the entry writes one direction where there is none; the result has zero extent
+        // without directions the entry writes one; the result has zero extent
         SEXP dims = PROTECT(Rf_allocVector(INTSXP, nd));
         INTEGER(dims)[0] = n_obs; INTEGER(dims)[1] = n_out;
         for (int q = 2; q < nd; ++q) INTEGER(dims)[q] = 0;
@@ -327,8 +327,8 @@ using EvalAd2 = void (*)(double*, double*, double*, double*, double*, double*, i
                          double*, int*, int*, int*, int*, int*);
 
 // fns: the addresses of the raw AD entries (`<model>_eval_ad`, `_eval_ad2` with deriv2), one per
-// set; sets: from cppde_eval_prep(). Each set by the function given for it, all in one parallel region;
-// the results as the AD batch entries return them, NaN where a function throws.
+// set; sets: from cppde_eval_prep(). Evaluates each set with the corresponding function in one parallel
+// region. The results have the layout of the AD batch entries, NaN where a function throws.
 extern "C" SEXP cppde_eval_many(SEXP fns, SEXP sets, SEXP deriv2SEXP, SEXP nthreadsSEXP) {
   const bool deriv2 = Rf_asLogical(deriv2SEXP) == TRUE;
   const int K = Rf_length(sets);
@@ -338,7 +338,7 @@ extern "C" SEXP cppde_eval_many(SEXP fns, SEXP sets, SEXP deriv2SEXP, SEXP nthre
   std::vector<DL_FUNC> F(K);
   std::vector<double*> X(K), P(K), DX(K), DP(K), DX2(K), DP2(K), Y(K), DY(K), D2Y(K);
   std::vector<int> NOBS(K), NVAR(K), NPAR(K), NOUT(K), NTH(K), H2X(K), H2P(K);
-  // an address that dyn.unload() has cleared returns NULL, for the caller to resolve it anew
+  // an address cleared by dyn.unload() returns NULL; the caller then resolves it again
   for (int k = 0; k < K; ++k) {
     SEXP f = VECTOR_ELT(fns, k);
     if (TYPEOF(f) != EXTPTRSXP || (F[k] = R_ExternalPtrAddrFn(f)) == nullptr) return R_NilValue;

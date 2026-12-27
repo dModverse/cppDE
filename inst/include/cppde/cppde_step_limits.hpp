@@ -17,15 +17,15 @@
 
 namespace cppde {
 
-// Interval k starts at t[k] and holds the bound h[k], up to t[k + 1]; the last
-// one reaches to the end of the run, times before t[0] take h[0].
+// Interval k starts at t[k] and has the bound h[k] up to t[k + 1]. The last
+// interval extends to the end of the run; h[0] applies to times before t[0].
 struct step_limits {
   std::vector<double> t, h;
 
   bool empty() const { return t.empty(); }
 
-  // The largest step from `t0` in direction `dir` that stays within the bound
-  // of every interval it reaches into.
+  // The largest step from `t0` in direction `dir` that satisfies the bound of
+  // every interval it overlaps.
   double cap(double t0, double dir) const
   {
     if (t.empty()) return std::numeric_limits<double>::infinity();
@@ -37,15 +37,15 @@ struct step_limits {
     };
     std::size_t k = at(t0);
     double c = h[k];
-    // Later intervals the step would reach into, forward runs only.
+    // Later intervals overlapped by the step, forward runs only.
     if (dir > 0)
       for (std::size_t j = k + 1; j < n && t[j] < t0 + c; ++j) c = std::min(c, h[j]);
     return c;
   }
 };
 
-// Where the dense loop looks for the bounds, per thread and per solve. Null
-// means no bound. A pointer, so the sink costs nothing unset.
+// Source of the bounds for the dense loop, per thread and per solve. Null means
+// no bound. A pointer, so an unset sink has no cost.
 inline const step_limits*& step_limit_sink() {
   thread_local const step_limits* p = nullptr;
   return p;

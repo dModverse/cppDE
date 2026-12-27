@@ -78,7 +78,7 @@ namespace ndf_constants {
 // --- Newton / error-test / step-size parameters ---
 static constexpr double CORTES  = 0.1;      // Newton convergence rate threshold (tq4 = CORTES/tq[2])
 static constexpr double DGMAX   = 0.3;      // |gamrat-1| threshold for forcing LU refactorization
-static constexpr double THRESH  = 1.5;      // min eta to bother changing h (eta < THRESH keeps eta = 1)
+static constexpr double THRESH  = 1.5;      // min eta for a change of h (eta < THRESH keeps eta = 1)
 static constexpr double ADDON   = 1e-6;     // small constant in eta denominator to avoid division by zero
   // --- Step-size safety factors (classical CVODE BIAS style) ---
   // eta = 1 / ((BIAS * d)^(1/L) + ADDON). The exponent makes the effective
@@ -196,9 +196,9 @@ void adams_set_coefficients(
   TimeType hsum = h;
   for (int j = 1; j < q; ++j) {
 
-    // Inside-the-loop tq[1] computation.  At this point m[] holds
-    // the product over (1 + x/xi_1)..(1 + x/xi_{q-2}), i.e. degree
-    // q-2, which is what cvAltSum(q-2, m, 2) expects.
+    // tq[1] is computed inside the loop: at this point m[] is the product
+    // (1 + x/xi_1)..(1 + x/xi_{q-2}) of degree q-2, the argument of
+    // cvAltSum(q-2, m, 2).
     if ((j == q - 1) && (qwait == 1)) {
       double sum = adams_detail::alt_sum(q - 2, m, 2);
       tq[1] = static_cast<double>(q) * sum / static_cast<double>(m[q - 2]);
@@ -211,7 +211,7 @@ void adams_set_coefficients(
       m[i] = m[i] + m[i - 1] * xi_inv;
     }
 
-    // Increment hsum AT END of iteration with tau[j], matching CVODE.
+    // Increment hsum by tau[j] at the end of the iteration, as in CVODE.
     hsum += tau[j];
   }
 
@@ -240,8 +240,8 @@ void adams_set_coefficients(
   tq[2] = M1 * M0_inv / xi;
   tq[5] = xi / static_cast<double>(l[q]);
 
-  // tq[3] needs one more multiplication of m by (1 + xi_inv*x), but
-  // only when qwait == 1.  After this update m has degree q (was q-1).
+  // tq[3] requires one more multiplication of m by (1 + xi_inv*x), only when
+  // qwait == 1. Afterwards m has degree q instead of q-1.
   if (qwait == 1) {
     for (int i = q; i >= 1; --i) {
       m[i] = m[i] + m[i - 1] * TimeType(xi_inv);
@@ -250,14 +250,13 @@ void adams_set_coefficients(
     const double L_d = static_cast<double>(q + 1);
     tq[3] = M2 * M0_inv / L_d;
   }
-  // else: tq[3] left untouched; controller only reads it when qwait == 1.
+  // else: tq[3] unchanged; the controller reads it only when qwait == 1.
 
   tq[4] = 0.1 / tq[2];   // CORTES / tq[2]
 
-  // Sign note: CVODE does NOT take absolute values here.  Adams tq
-  // values are structurally positive for q >= 2 when m[] is built
-  // correctly.  The BDF/NDF path does call std::abs on tq[2] / tq[5]
-  // because alpha0 can be negative in the FLC formulation.
+  // Sign: as in CVODE, no absolute values are taken here. The Adams tq values
+  // are structurally positive for q >= 2. The BDF/NDF path applies std::abs to
+  // tq[2] and tq[5], because alpha0 can be negative in the FLC formulation.
 }
 
   // ============================================================================
@@ -296,9 +295,9 @@ constexpr int method_max_order(multistep_method m) {
 
 // ============================================================================
 //  The Nordsieck carry across a step boundary, apart from the slots: the order,
-//  the step-size history and the counters that decide how the coefficients are
-//  built. Values only and free of the scalar type, so the backward walk reads
-//  it as the forward run left it.
+//  the step-size history and the counters that determine the coefficients.
+//  Values only and independent of the scalar type, so the backward sweep
+//  restores the state of the forward run.
 // ============================================================================
 
 template<int MaxOrder>
@@ -309,14 +308,14 @@ struct multistep_carry {
 };
 
 // ============================================================================
-//  What the controller does to the Nordsieck history outside do_step: the
-//  rescale, the order change, the correction it saves for an order increase,
-//  and the order-1 restart.
+//  The controller operations on the Nordsieck history outside do_step: the
+//  rescale, the order change, the correction saved for an order increase, and
+//  the order-1 restart.
 //
-//  Between two accepted steps that is the previous step's tail plus every
-//  attempt this one threw away, and a thrown-away attempt is not free: it
-//  rescales the history the next attempt reads. All of it is control decision,
-//  so the backward walk repeats the record instead of deriving it again.
+//  Between two accepted steps the record contains the tail of the previous step
+//  and every rejected attempt, since a rejected attempt rescales the history
+//  the next attempt starts from. All entries are control decisions; the
+//  backward sweep repeats the record and does not recompute them.
 // ============================================================================
 
 enum class history_op : unsigned char {
@@ -325,7 +324,7 @@ enum class history_op : unsigned char {
   save_acor,    // zn[qmax] <- acor, which an order increase reads
   hscale,       // value is the new step scale
   reload_zn1,   // zn[1] <- h * f(zn[0], tn), the order-1 restart
-  complete      // the accepted step's own Nordsieck update, as a cut mark
+  complete      // the accepted step's Nordsieck update, marks a cut
 };
 
 struct history_entry { history_op op; double value; };
@@ -367,10 +366,9 @@ public:
 
   static constexpr bool is_sparse = is_sparse_tag<JacobianPattern>::value;
 
-  // Maximum order this instantiation supports.  For pure NDF / pure BDF
-  // this is 5.  For variants that may run Adams it is 12.  The Nordsieck
-  // history array is sized accordingly so that pure NDF / pure BDF users
-  // incur no memory cost for the Adams machinery.
+  // Maximum order of this instantiation: 5 for NDF/BDF, 12 for Adams. The
+  // Nordsieck history array is sized accordingly, so NDF/BDF has no memory cost
+  // for the Adams coefficients.
   static constexpr int max_order   = multistep_detail::method_max_order(Method);
   static constexpr int L_MAX       = max_order + 1;
 
@@ -406,13 +404,13 @@ public:
     m_l.fill(time_type(0));
     m_tq.fill(0.0);
     m_tau.fill(time_type(0));
-    // The iteration matrix is a decision of the solver, like the step size, so
-    // derivatives pass it without the derivative of W.
+    // The iteration matrix is a control decision, like the step size: tangents
+    // are propagated without the derivative of W.
     m_lu.set_frozen(true);
   }
 
-  // The slabs embed pointers into their own storage_ inside the duals of the
-  // slab-bound vectors, so a copy would leave two objects sharing one set of
+  // The slabs store pointers into their storage_ inside the duals of the
+  // slab-bound vectors, so a copy would leave two objects with the same
   // addresses. Moving is safe, a vector move preserves data().
   multistepper(const multistepper&)            = delete;
   multistepper& operator=(const multistepper&) = delete;
@@ -433,9 +431,9 @@ public:
     if constexpr (detail::is_dynamic_dual<value_type>::value) {
       if (n_sens == 0) return;
 
-      // The nordsieck_block needs all K facade vectors to be the same
-      // length; defer to a later prepare_sensitivities call while any slot
-      // is still empty.
+      // The nordsieck_block requires all K facade vectors to have the same
+      // length; priming is deferred to a later prepare_sensitivities call while
+      // any slot is empty.
       bool zn_ready = true;
       const std::size_t n_zn = m_zn[0].m_v.size();
       for (int j = 0; j <= max_order + 1; ++j) {
@@ -497,9 +495,9 @@ public:
     m_use_ndf_kappa = v;
   }
 
-  // With the tangents out of the error test, the corrector test and the order
-  // choice, every control decision reads value arithmetic only, so the step
-  // sequence is the one a scalar run takes whatever the tangent count is.
+  // Without the tangents in the error test, the corrector test and the order
+  // selection, every control decision depends on values only, so the step
+  // sequence equals that of a scalar run for any tangent count.
   void set_sens_err_con(bool v) { m_sens_err_con = v; }
   bool sens_err_con() const { return m_sens_err_con; }
 
@@ -518,8 +516,8 @@ public:
   };
 
   // ====================================================================
-  //  q_max_current: the order an increase may reach, the method's own (12
-  //  Adams, 5 BDF/NDF) or the lower cap of set_max_order().
+  //  q_max_current: the highest order an increase may reach, the maximum of the
+  //  method (12 Adams, 5 BDF/NDF) or the lower cap of set_max_order().
   // ====================================================================
 
   int q_max_current() const
@@ -528,14 +526,14 @@ public:
                                                            : max_order;
   }
 
-  // 0 or anything above the method's own order leaves the method's own.
+  // 0 or a value above the maximum order of the method selects that maximum.
   void set_max_order(int q) { m_maxord_user = q; }
 
   // Stability limit detection, BDF family only; a no-op on Adams.
   void set_stald(bool v) { m_stald = v && Method != multistep_method::adams; }
 
-  // After complete_step, before any order change: the scaled derivatives of
-  // degree q-1, q and q+1 that stald_detect() reads, as cvBDFStab saves them.
+  // Called after complete_step and before any order change: stores the scaled
+  // derivatives of degree q-1, q and q+1 for stald_detect(), as cvBDFStab does.
   void stald_record()
   {
     if (!m_stald || m_q < 3) return;
@@ -576,8 +574,8 @@ public:
   }
 
   // ====================================================================
-  //  step_newton: one BDF/NDF or Adams-Moulton step, the corrector solved by
-  //  Newton's method in ndf_newton_solve(), as CVODES solves both.
+  //  step_newton: one BDF/NDF or Adams-Moulton step. The corrector is solved by
+  //  Newton's method in ndf_newton_solve(), as in CVODES.
   // ====================================================================
 
   template<class System, class TimeArg>
@@ -666,7 +664,7 @@ public:
     // ================================================================
   // Classical BDF and Adams use gamma = h / m_l[1], NDF uses
   // h / ((1 - kappa_q) * m_l[1]) so that W = I - gamma*J matches Shampine's
-  // formulation. The factor is absorbed into rl1; kappa_q = 0 gives back BDF.
+  // formulation. The factor is absorbed into rl1; kappa_q = 0 yields BDF.
     double kappa_q = 0.0;
     if constexpr (Method == multistep_method::adams) {
       adams_set_coefficients(m_q, m_qwait, m_h, m_tau, m_l, m_tq);
@@ -692,7 +690,7 @@ public:
         || (m_nst >= m_nstlp + ndf_constants::MSBP)
         || (std::abs(m_gamrat - 1.0) > ndf_constants::DGMAX);
 
-        // --- Track which trigger fired (diagnostics) ---
+        // --- Record the active trigger (diagnostics) ---
         if (callSetup) {
           ++m_n_setup_total;
           if (force_setup)                                       ++m_n_setup_force;
@@ -702,9 +700,9 @@ public:
           else if (std::abs(m_gamrat - 1.0) > ndf_constants::DGMAX) ++m_n_setup_dgmax;
         }
 
-  // The trace line is emitted at the end of step_newton, so the setup reason
-  // is stashed here to be rendered there. m_gamrat is reset to 1 in the setup
-  // block below, hence the pre-setup value is the one worth recording.
+  // The setup reason is stored here for the trace line emitted at the end of
+  // step_newton. The setup block below resets m_gamrat to 1, so the value
+  // before the setup is recorded.
 #ifdef CPPDE_STEP_TRACE
 m_trace_setup_fired  = callSetup;
 m_trace_gamrat_pre   = static_cast<double>(m_gamrat);
@@ -720,7 +718,7 @@ m_trace_setup_reason =
 bool jcur = false;
 convfail_t nls_convfail = convfail;
 
-// Exhausting the retry loop reads as failure.
+// An exhausted retry loop counts as failure.
 m_newton_converged = false;
 
 for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
@@ -770,17 +768,18 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     m_crate = 1.0;
     m_nstlp = m_nst;
   }
-  // No else: with callSetup false the stale W factorized at gammap is reused.
-  // The Newton residual uses the current gamma, so convergence holds as long as
-  // gamrat stays within DGMAX, which is what triggers callSetup above.
+  // With callSetup false the stale W factorized at gammap is reused. The Newton
+  // residual uses the current gamma, so the iteration converges as long as
+  // gamrat stays within DGMAX, the threshold that triggers callSetup above.
 
-  // The scale the iteration applies to each solve, as ndf_newton_solve sets it.
+  // The scale applied to each solve of the iteration, as set by
+  // ndf_newton_solve.
   m_iter_scale = 1.0;
   if (std::abs(m_gamrat - 1.0) > 1e-14)
     m_iter_scale = m_gamrat * (Method != multistep_method::adams
                                  ? 2.0 / (1.0 + m_gamrat) : 1.0);
 
-  // Newton iteration: pass ewt for CVODE-style pre-prediction weights
+  // Newton iteration: ewt holds the pre-prediction weights, as in CVODE
   auto result = ndf_newton_solve(
     m_lu,
     deriv_func,
@@ -821,10 +820,9 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
 
   if (!jcur) {
     callSetup = true;
-    // CVODE classification: if gamrat is close to 1, drift cannot
-    // explain the failure => J itself must be stale. If gamrat is
-    // far from 1, the drift is the likely cause => keep J, only
-    // refactorize W at the current gamma.
+    // CVODE classification: with gamrat close to 1, drift cannot explain the
+    // failure, so J is stale. With gamrat far from 1, drift is the likely
+    // cause: J is reused and only W is refactorized at the current gamma.
     if (std::abs(m_gamrat - 1.0) < 0.2) {
       nls_convfail = convfail_t::fail_bad_j;
     } else {
@@ -861,28 +859,28 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   }
 
   // ====================================================================
-  //  set_step_snapshot: fires once per attempt, after the Nordsieck rescale and
-  //  before the prediction, which is where the Nordsieck carry a step reads is final.
+  //  set_step_snapshot: called once per attempt, after the Nordsieck rescale and
+  //  before the prediction, when the Nordsieck carry of the step is final.
   //
-  //  The reverse checkpoint cannot be taken after the step: the history is
-  //  mutated in place, and an attempt the controller throws away rescales it
-  //  again before the accepted one runs. The last snapshot before an acceptance
-  //  is the accepted attempt's own. Unset costs one branch per attempt.
+  //  The reverse checkpoint cannot be taken after the step: the history is modified
+  //  in place, and a rejected attempt rescales it again before the accepted one runs.
+  //  The last snapshot before an acceptance is that of the accepted attempt. Unset,
+  //  the cost is one branch per attempt.
   //
-  //  It is handed the step's time and the size it settled on, which is m_h and
-  //  not the size the controller offered.
+  //  The arguments are the time of the step and the size actually used, m_h, which
+  //  can differ from the size proposed by the controller.
   // ====================================================================
 
   using step_snapshot = std::function<void(double t, double h)>;
   void set_step_snapshot(step_snapshot f) { m_snapshot = std::move(f); }
 
-  // Where the operations above get written. Unset, which is every run that is
-  // not being differentiated backwards, costs one null test per operation.
+  // Destination of the operations above. Unset, as in every run without a
+  // reverse sweep, the cost is one null test per operation.
   void set_history_log(history_log* log) { m_hlog = log; }
 
-  // The corrector of the attempt that ran last, recorded while a history log is
-  // set: the iterates f was evaluated at, the scale of each solve, and the
-  // iteration matrix (1/gamma_p) I - J(x_jac, t_jac). A new matrix bumps
+  // The corrector of the last attempt, recorded while a history log is set: the
+  // iterates at which f was evaluated, the scale of each solve, and the
+  // iteration matrix (1/gamma_p) I - J(x_jac, t_jac). A new matrix increments
   // matrix_generation().
   const iterate_log<value_type>& iterates() const { return m_iter_log; }
   double iter_scale() const { return m_iter_scale; }
@@ -894,10 +892,10 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   // ====================================================================
   //  The Nordsieck carry across a step boundary, for the reverse checkpoint.
   //
-  //  Everything a step reads that an earlier step wrote, apart from the
-  //  Nordsieck slots themselves: the order, the step-size history and the
-  //  counters that decide how the coefficients are built. Values only, so the
-  //  backward walk reads it as the forward run left it.
+  //  Everything a step reads from earlier steps apart from the Nordsieck slots:
+  //  the order, the step-size history and the counters that determine the
+  //  coefficients. Values only, so the backward sweep restores the state of the
+  //  forward run.
   // ====================================================================
 
   using carry = multistep_carry<max_order>;
@@ -931,10 +929,10 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   state_type& zn_mut(int j) { return m_zn[j].m_v; }
 
   // ====================================================================
-  //  replay_outputs: what the corrector's solution makes of the step. acor is
-  //  the correction the tail maps back into the history, and the error estimate
-  //  is that same vector. A probe stepper drives this with a unit slot to read
-  //  the tail's operators off.
+  //  replay_outputs: the outputs of the step from the corrector solution. acor
+  //  is the correction the tail adds to the history and equals the error
+  //  estimate. A probe stepper calls this with a unit slot to obtain the
+  //  operators of the tail.
   // ====================================================================
   void replay_outputs(const state_type& y, state_type& x_out, state_type& xerr)
   {
@@ -948,13 +946,12 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   }
 
   // ====================================================================
-  //  replay_predict: everything a step does to the Nordsieck history before
-  //  the corrector, and the coefficients that follow from it. Returns rl1,
-  //  with m_h and m_gamma set.
+  //  replay_predict: all operations of a step on the Nordsieck history before
+  //  the corrector, and the resulting coefficients. Returns rl1 and sets m_h
+  //  and m_gamma.
   //
-  //  A written step adjoint needs this transform without a system to evaluate:
-  //  applied to a unit slot it gives one column of the matrix the adjoint
-  //  transposes.
+  //  The written step adjoint requires this transform without a system: applied
+  //  to a unit slot it yields one column of the matrix the adjoint transposes.
   // ====================================================================
   time_type replay_predict(size_t n, time_type dt_s)
   {
@@ -971,8 +968,8 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
 
     ndfPredict(n);
 
-    // Both families solve the same equation with different coefficients, so the
-    // residual is one formula: gamma = h * rl1 in either case.
+    // Both families solve the same equation with different coefficients; the
+    // residual is one formula with gamma = h * rl1.
     time_type rl1;
     if constexpr (Method == multistep_method::adams) {
       adams_set_coefficients(m_q, m_qwait, m_h, m_tau, m_l, m_tq);
@@ -986,8 +983,8 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     return rl1;
   }
 
-  // The step's own gamma, valid after replay_predict. The residual's derivative in
-  // y is gamma * W, so the transposed solve is scaled by it.
+  // gamma of the step, valid after replay_predict. The derivative of the residual
+  // in y is gamma * W, so the transposed solve is scaled by it.
   time_type gamma() const { return m_gamma; }
 
   // ====================================================================
@@ -1003,11 +1000,10 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   //  This ensures consistency between error test and order selection.
   // ====================================================================
 
-  // WRMS norm using pre-prediction ewt, with AD support.
-  // Returns max(state_wrms, max_j sens_wrms[j]): every sensitivity
-  // vector is judged on a separate per-vector WRMS, and the controller
-  // sees the worst.  Matches CVODES `cvSensUpdateNorm` (CV_STAGGERED).
-  // Without sens_err_con the state alone, as in the error test.
+  // WRMS norm with the pre-prediction ewt, AD-aware:
+  // max(state_wrms, max_j sens_wrms[j]), a separate WRMS per sensitivity
+  // vector, as in CVODES `cvSensUpdateNorm` (CV_STAGGERED). Without
+  // sens_err_con the state alone, as in the error test.
   double wrms_norm_ewt(const std::vector<value_type>& v) const
   {
     using ndf_detail::scalar_value;
@@ -1019,7 +1015,7 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     if constexpr (ad_lu::is_ad<value_type>::value) {
       nd = const_cast<value_type&>(v[0]).size();
     }
-    // ewt stays interleaved at nd tangents per state, whatever the norm reads.
+    // ewt stays interleaved at nd tangents per state for either norm.
     const unsigned nw = m_sens_err_con ? nd : 0u;
     std::vector<double>& sens_sumsq = cppde::detail::tls_scratch_f64<2>();
     sens_sumsq.assign(nw, 0.0);
@@ -1120,8 +1116,8 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
 
   void complete_step()
   {
-    // A cut, not an operation: it separates the operations that belong to the
-    // step just accepted from those the previous one left behind.
+    // A cut mark: it separates the operations of the step just accepted from
+    // those left by the previous one.
     log_history(history_op::complete, 0.0);
     auto _tp = m_prof.timer(prof_cat::nordsieck);
     const size_t n = m_zn[0].m_v.size();
@@ -1145,10 +1141,10 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
       const int qp1 = m_q + 1;
 
       if constexpr (detail::is_dual2nd<value_type>::value) {
-        // dual2nd: vec_axpy_with_slab covers scalar and first-order
-        // layers per element, so no separate value-layer loop runs here.
-        // The Hessian layer is lifted out of the per-slot calls into one
-        // rank-one update, as the first-order tangent block already is.
+        // dual2nd: vec_axpy_with_slab covers scalar and first-order layers per
+        // element, so no separate value-layer loop runs here. The Hessian layer
+        // is excluded from the per-slot calls and updated by one rank-one
+        // update, like the first-order tangent block.
         const bool block_hess =
           m_zn_block.primed() && m_zn_block.hess_slot_stride() > 0
           && m_acor_slab.hess_size() == m_zn_block.hess_slot_stride();
@@ -1233,8 +1229,8 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     }
 
     m_qwait--;
-    // The method's own maximum rather than the cap: the saved correction is
-    // read only by an order increase, and the replay builds no cap.
+    // The maximum order of the method and not the cap: the saved correction is
+    // read only by an order increase, and the replay sets no cap.
     if (m_qwait == 1 && m_q != max_order) {
       for (size_t i = 0; i < n; ++i)
         m_zn[max_order].m_v[i] = m_acor.m_v[i];
@@ -1317,9 +1313,9 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     m_initialized = true;
     m_lu.invalidate();
 
-    // Filling zn above can drop a static-width dual's depend_ flag, and
-    // with it the slab row it reports through size()/d().  Re-binding
-    // restores the rows and leaves the tangent values untouched.
+    // Filling zn above can clear the depend_ flag of a static-width dual and
+    // with it the slab row reported through size()/d(). Re-binding restores the
+    // rows and leaves the tangent values unchanged.
     if (m_n_sens != 0) prepare_sensitivities(m_n_sens);
   }
 
@@ -1360,21 +1356,21 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     if (dense_resized && m_n_sens != 0)
       prepare_sensitivities(m_n_sens);
 
-    // Value layer: per-element dual = dual copy. Only the first (q+1)
-    // slots are alive; the rest are left untouched.
+    // Value layer: per-element dual = dual copy. Only the first (q+1) slots are
+    // in use; the rest are left unchanged.
     for (int j = 0; j <= m_q; ++j) {
       auto& dst = m_zn_dense[j].m_v;
       const auto& src = m_zn[j].m_v;
       for (size_t i = 0; i < n; ++i) dst[i] = src[i];
     }
 
-  // Tangent layer: with both blocks primed and matching in shape, one memcpy of
-  // the leading (q+1) slots replaces the per-slot copies. The slots beyond q+1
-  // keep stale tangents, which eval_dense_into never reads.
+  // Tangent layer: with both blocks primed and of equal shape, one memcpy of the
+  // leading (q+1) slots replaces the per-slot copies. The slots beyond q+1 keep
+  // stale tangents, which eval_dense_into never reads.
   //
-  // For dual2nd the loop above has already covered the inline value and gradient
-  // slots. The hess sub-block is a flat array and can be copied, but the outer
-  // block must not be: that would clobber the binding pointers.
+  // For dual2nd the loop above has already copied the inline value and gradient
+  // slots. The hess sub-block is a flat array and can be copied; the outer block
+  // must not be, since that would overwrite the binding pointers.
     if constexpr (detail::is_dual2nd<value_type>::value) {
       // dual2nd: memcpy hess sub-block (flat doubles). Outer block (with
       // the inline gradient .val_ slots) was already copied per-element
@@ -1426,8 +1422,8 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   }
   time_type h() const { return m_h; }
   time_type hscale() const { return m_hscale; }
-  // m_h moves with m_hscale, so reload_zn1_from_f seeds zn[1] with the
-  // step size about to be taken.
+  // m_h is set together with m_hscale, so reload_zn1_from_f seeds zn[1] with
+  // the size of the next step.
   template<class TimeArg> void set_hscale(TimeArg hs) {
     m_hscale = static_cast<time_type>(ndf_detail::scalar_value(hs));
     m_h      = m_hscale;
@@ -1444,9 +1440,9 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     m_atol = atol; m_rtol = rtol;
   }
 
-  // How many corrector iterations a step may spend. The default is the solver's
-  // own budget; a caller that needs the equation solved rather than the
-  // iteration stopped, such as a reverse-mode reference, raises it.
+  // Maximum number of corrector iterations per step. The default is the budget
+  // of the solver; a caller that requires the equation solved beyond the
+  // convergence test, such as a reverse-mode reference, raises it.
   void set_max_corrector_iters(int n) {
     m_max_newton_iter = n;
   }
@@ -1490,8 +1486,8 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   //  of cppde_step_trace.hpp, which the generated entry point marshals into an
   //  R list; nothing is written to a file here.
   //
-  //  dsm is the post-step error norm the controller will test, stored before
-  //  the test, so a row with dsm > 1 is a step the controller then rejects.
+  //  dsm is the post-step error norm, stored before the error test of the
+  //  controller; a row with dsm > 1 is a step that the controller rejects.
   // ====================================================================
   void trace_step(double t_end) const {
 #ifdef CPPDE_STEP_TRACE
@@ -1501,9 +1497,9 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
     const double tq2_d    = m_tq[2];
     const double dsm_est  = m_acnrm * (tq2_d != 0.0 ? tq2_d : 1.0);
 
-  // acnrm_state: the WRMS over the value slots only, which is what the CVODES
-  // public API exposes as acnrm. Equal to m_acnrm without sensitivities, and
-  // to the non-sensitivity slice of m_acnrm with them.
+  // acnrm_state: the WRMS over the value slots only, exposed as acnrm by the
+  // CVODES public API. Equal to m_acnrm without sensitivities, and to the state
+  // part of m_acnrm with them.
     double acnrm_state_sq = 0.0;
     const size_t n_state = m_acor.m_v.size();
     for (size_t i = 0; i < n_state; ++i) {
@@ -1528,10 +1524,9 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
 
     const char* setup_reason = m_trace_setup_fired ? m_trace_setup_reason : "";
 
-    // m_gamrat is reset to 1.0 by the setup block before trace_step runs.
-    // Report the pre-setup value stashed in m_trace_gamrat_pre so the trace
-    // reflects the value that actually triggered (or did not trigger) the
-    // DGMAX setup path.
+    // m_gamrat is reset to 1.0 by the setup block before trace_step runs. The
+    // value before the setup, m_trace_gamrat_pre, is reported, since it
+    // determines the DGMAX trigger.
     const double gamrat_out = m_trace_setup_fired ? m_trace_gamrat_pre : m_gamrat;
 
     ndf_detail::TraceBuffer* _tbp = ndf_detail::trace_sink();
@@ -1598,9 +1593,9 @@ for (int nls_attempt = 0; nls_attempt < 2; ++nls_attempt) {
   //      x(t) = sum_{j=0}^{q_dense} zn_dense[j] * s^j,   s = (t - t_n) / h
   //
   //  by Horner from the top slot down. With primed slabs and a plain inner type
-  //  the Horner runs on a slab-bound scratch, so the tangent half is one tight
+  //  the Horner scheme runs on a slab-bound scratch, so the tangent part is one
   //  loop over the contiguous block instead of n element-wise materializations.
-  //  Without a slab it collapses to the same per-element Horner.
+  //  Without a slab it reduces to the per-element scheme.
   // ====================================================================
 
   template<class TimeArg, class StateOut>
@@ -1700,8 +1695,9 @@ private:
   //  ndfPredict is the Nordsieck Pascal shift, Z := Z * P with P the unit-Pascal
   //  lower triangle P[i,j] = C(i,j); ndfRestore is the inverse, with the signs
   //  alternating. With a primed tangent block and a plain inner type the whole
-  //  tangent matrix goes through one triangular product, while the value layer
-  //  stays per-element because the .x() fields are not contiguous across slots.
+  //  tangent matrix is transformed by one triangular product, while the value
+  //  layer stays per-element because the .x() fields are not contiguous across
+  //  slots.
   // ====================================================================
 
 private:
@@ -1753,9 +1749,9 @@ private:
       // covers scalar and first-order layers per element.
       const double sign = restore ? -1.0 : 1.0;
 
-      // The Hessian layer is one contiguous [hess_slot_stride x (q+1)]
-      // block, shifted by one triangular product with the Pascal matrix, as
-      // the first-order tangent block already is.
+      // The Hessian layer is one contiguous [hess_slot_stride x (q+1)] block,
+      // shifted by one triangular product with the Pascal matrix, like the
+      // first-order tangent block.
       const bool block_hess =
         m_zn_block.primed() && m_zn_block.hess_slot_stride() > 0;
 
@@ -1855,10 +1851,10 @@ public:
   //  m_h from the history m_tau[1..q-1]. At constant h these are the classical
   //  BDF_q coefficients with m_l[1] = gamma_k.
   //
-  //  m_l is not touched by the NDF kappa. complete_step maps the correction back
-  //  into the history as zn[j] += m_l[j] * acor, so scaling m_l[1] here would
-  //  corrupt the h*y' slot. The kappa enters in do_step through gamma, and
-  //  ndfSetTq rescales the per-step error constant.
+  //  m_l excludes the NDF kappa. complete_step adds the correction to the
+  //  history as zn[j] += m_l[j] * acor, so scaling m_l[1] here would corrupt the
+  //  h*y' slot. The kappa enters in do_step through gamma, and ndfSetTq rescales
+  //  the per-step error constant.
   // ====================================================================
 
   void ndfSet()
@@ -1913,9 +1909,9 @@ public:
     m_tq[5] = std::abs(A2 * xistar_inv / (static_cast<double>(m_l[m_q]) * xi_inv));
 
   // Newton convergence tolerance from the BDF error constant, before the NDF
-  // scaling, so the residual stays small against the truncation error. The
-  // scaled tq[2] would loosen it by up to 1.76 at q = 4 and let residual drift
-  // in the Nordsieck array block step-size growth.
+  // scaling, so the residual stays small relative to the truncation error. The
+  // scaled tq[2] would loosen it by up to 1.76 at q = 4, and the accumulated
+  // residual in the Nordsieck array would prevent step-size growth.
     m_tq[4] = ndf_constants::CORTES / m_tq[2];
 
     // NDF: scale current-order error constant by (1 + kappa * gamma_k * (k+1))
@@ -2014,15 +2010,15 @@ public:
   //  adamsIncreaseOrder / adamsDecreaseOrder (cvAdjustAdams port)
   //
   //  Adams adjusts the Nordsieck history differently from BDF. On an increase
-  //  the new high slot is zeroed, Adams having no saved derivative estimate to
-  //  consume. On a decrease each zn[j] is corrected by a multiple of zn[q] taken
-  //  from q * int_0^x u*(u+xi_1)*...*(u+xi_{q-2}) du. The BDF routine in that
-  //  place corrupts the history and the corrector fails on the next step.
+  //  the new high slot is zeroed, since Adams has no saved derivative estimate.
+  //  On a decrease each zn[j] is corrected by a multiple of zn[q] taken from
+  //  q * int_0^x u*(u+xi_1)*...*(u+xi_{q-2}) du. The BDF routine would corrupt
+  //  the history here, and the corrector would fail on the next step.
   // ====================================================================
 
   void adamsIncreaseOrder()
   {
-    // Called BEFORE m_q / m_L are updated, so m_L == old q + 1 == new q.
+    // Called before m_q / m_L are updated, so m_L == old q + 1 == new q.
     // cvAdjustAdams: N_VConst(ZERO, zn[L]).
     const size_t n = m_zn[0].m_v.size();
     for (size_t i = 0; i < n; ++i)
@@ -2031,10 +2027,10 @@ public:
 
   void adamsDecreaseOrder()
   {
-    // Literal port of cvAdjustAdams (deltaq = -1).  Uses m_l[] as
-    // scratch for the polynomial coefficients: this is safe because
-    // set_order_for_next_step runs between complete_step and the next
-    // do_step, and do_step rebuilds m_l via adams_set_coefficients().
+    // Literal port of cvAdjustAdams (deltaq = -1). m_l[] serves as scratch for
+    // the polynomial coefficients: set_order_for_next_step runs between
+    // complete_step and the next do_step, which rebuilds m_l via
+    // adams_set_coefficients().
     if (m_q == 2) return;   // matches cvAdjustOrder q==2 early-out
 
     const int qmax_local = max_order;
@@ -2080,7 +2076,7 @@ public:
     if (resized) m_lu.invalidate();
     // After any resize, re-prime the sensitivity slabs so each slab-bound
     // dual.tan_ points into the (possibly reallocated) vector's element row.
-    // No-op when value_type isn't a dynamic dual or n_sens hasn't been set.
+    // No-op when value_type is not a dynamic dual or n_sens is not set.
     if (resized && m_n_sens != 0)
       prepare_sensitivities(m_n_sens);
   }
@@ -2100,16 +2096,16 @@ public:
 
   wrapped_state_type m_acor, m_y, m_tempv;
   wrapped_deriv_type m_ftemp;
-  // Scratch used by eval_dense_into() for slab-aware Horner evaluation. The
-  // user's StateOut x is arena-backed (per-element tangent buffers), so we
-  // run the Horner on the slab-bound scratch first and copy out at the end.
+  // Scratch of eval_dense_into() for the slab-aware Horner scheme. The output
+  // state x is arena-backed (per-element tangent buffers), so the scheme runs
+  // on the slab-bound scratch and the result is copied out at the end.
   wrapped_state_type m_dense_x_scratch;
   std::vector<double> m_ewt;  // CVODE-style error weights from pre-prediction zn[0]
 
   // SoA tangent storage for the heap-dual path, empty stubs otherwise. The
-  // Nordsieck history and the dense-output snapshots each live in one contiguous
+  // Nordsieck history and the dense-output snapshots each occupy one contiguous
   // [K x n_states x n_sens] block, so the Pascal product and the rank-one update
-  // reach all K slots in one call while the per-slot views keep working. Sized
+  // cover all K slots in one call while the per-slot views remain valid. Sized
   // once per solve.
   detail::nordsieck_block<value_type, max_order + 2> m_zn_block;
   detail::nordsieck_block<value_type, max_order + 1> m_zn_dense_block;
@@ -2156,8 +2152,8 @@ public:
   std::array<int, max_order + 1> m_steps_at_order = {};
 
   bool m_use_ndf_kappa = true;   // NDF kappa coefficients (runtime, default: NDF)
-  bool m_sens_err_con = true;    // tangents count in the error and corrector tests
-  int  m_maxord_user = 0;        // order cap, 0 for the method's own
+  bool m_sens_err_con = true;    // include the tangents in the error and corrector tests
+  int  m_maxord_user = 0;        // order cap, 0 for the maximum of the method
   bool m_stald = false;          // stability limit detection
   cppde::stald_data m_ssdat;
 

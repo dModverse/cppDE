@@ -5,7 +5,7 @@ csl: ieee.csl
 link-citations: true
 ---
 
-Coefficients and sources of the four methods of
+This appendix lists the coefficients and sources of the four methods of
 [Stepping and error control](methods-stepping.html), selected by `method`
 and `useNDF` of [`cppODE()`](../reference/cppODE.html). Symbols follow the
 [notation table](methods-overview.html#notation).
@@ -26,7 +26,7 @@ $$
   \qquad
   H_q \;=\; \sum_{m=1}^{q} \tfrac{1}{m}, \tag{1}
 $$
-with $\nabla$ the backward-difference operator; $\kappa_q = 0$ gives
+with $\nabla$ the backward-difference operator; $\kappa_q = 0$ yields
 BDF$q$. `useNDF` (default `TRUE`) selects NDF or BDF at compile time.
 
 | $q$ | $\kappa_q$ | step-size gain over BDF$q$ | stability angle |
@@ -37,7 +37,7 @@ BDF$q$. `useNDF` (default `TRUE`) selects NDF or BDF at compile time.
 | 4 | -0.0415 | $+12\,\%$ | $66^\circ$ |
 | 5 | 0.0000 | $0\,\%$ | $51^\circ$ ($=$ BDF5) |
 
-Table: NDF coefficients $\kappa_q$ of cppDE, empirical step-size gain over BDF$q$ at matched local error, and stability angle. NDF5 is BDF5, since the BDF5 angle of $51^\circ$ leaves no room for reduction.
+Table: NDF coefficients $\kappa_q$ of cppDE, empirical step-size gain over BDF$q$ at matched local error, and stability angle. NDF5 is BDF5, since the BDF5 angle of $51^\circ$ does not permit a reduction.
 
 ## Adams-Moulton coefficients {#adams-coeffs}
 
@@ -47,8 +47,8 @@ $\ell$-vector formulation of CVODE; implemented in
 
 The coefficients depend on the past step sizes and are recomputed every
 step. With $\xi_j = (t_{n+1} - t_{n+1-j})/h_n$, the correction vector
-$(\ell_0, \dots, \ell_q)$ of the Nordsieck array holds the coefficients of
-the polynomial $\Lambda(u) = \sum_{j=0}^{q} \ell_j u^j$ with
+$(\ell_0, \dots, \ell_q)$ of the Nordsieck array contains the coefficients
+of the polynomial $\Lambda(u) = \sum_{j=0}^{q} \ell_j u^j$ with
 $$
   \Lambda(-1) \;=\; 0,
   \qquad
@@ -64,11 +64,9 @@ $q \in \{1, \dots, 12\}$; $q_{\max} = 12$ is the CVODE default.
 ## Rosenbrock4 coefficients {#ros-coeffs}
 
 *Source.* Hairer and Wanner [@hairer2010solving, §IV.7], the default
-coefficients of the `rosenbrock4` stepper of
-Boost.Numeric.Odeint except the sign of $d_4$, which is that of
-`rodas.f`; implemented in
-`default_rosenbrock_coefficients` in
-`cppde_rosenbrock4.hpp`.
+coefficients of the `rosenbrock4` stepper of Boost.Numeric.Odeint except for
+the sign of $d_4$, which follows `rodas.f`; implemented in
+`default_rosenbrock_coefficients` in `cppde_rosenbrock4.hpp`.
 
 With $W = (\gamma h_n)^{-1} I - J(x_n, t_n)$, the stage equations are
 $$
@@ -100,7 +98,7 @@ Table: Rosenbrock4 diagonal coefficient $\gamma$, time-partial coefficients $d_i
 | $\alpha_{4,j}$ | 3.3148251871 | 2.8961240160 | 0.9986419140 |  |
 | $\alpha_{5,j}$ | 1.2212245092 | 6.0191344813 | 12.5370833293 | -0.6878860361 |
 
-Table: Rosenbrock4 stage couplings $\alpha_{ij}$: row $i$ the stage formed, column $j$ an earlier stage.
+Table: Rosenbrock4 stage couplings $\alpha_{ij}$: row $i$ denotes the computed stage, column $j$ an earlier stage.
 
 |  | $j=1$ | $j=2$ | $j=3$ | $j=4$ |
 |:--|--:|--:|--:|--:|
@@ -111,8 +109,8 @@ Table: Rosenbrock4 stage couplings $\alpha_{ij}$: row $i$ the stage formed, colu
 
 Table: Rosenbrock4 stage couplings $\gamma_{ij}$ of the term $(1/h_n)\sum_{j<i}\gamma_{ij}\,k_j$, indexed as $\alpha_{ij}$.
 
-The sixth stage, at the embedded order-$3$ solution $X_6$, is the error
-estimate $e_{n+1}$, which the step solution adds to $X_6$:
+The sixth stage, evaluated at the embedded order-$3$ solution $X_6$, is the
+error estimate $e_{n+1}$, which is added to $X_6$ to form the step solution:
 $$
   X_6 \;=\; x_n + \sum_{i=1}^{5} \alpha_{6,i}\, k_i,
   \qquad
@@ -169,8 +167,8 @@ Table: Tsitouras 5(4) nodes $c_i$ and coefficients $a_{i1}$ to $a_{i3}$.
 
 Table: Tsitouras 5(4) coefficients $a_{i4}$ to $a_{i6}$, nonzero from row $5$ on. Row $7$ of both tables is $b_j$ (FSAL).
 
-$k_7 = f(x_{n+1},\, t_n + h_n)$ is $k_1$ of step $n+1$. With $b_7 = 0$
-and $\hat b_7 \neq 0$, it enters the order-$4$ estimate only. The
+$k_7 = f(x_{n+1},\, t_n + h_n)$ coincides with $k_1$ of step $n+1$. With
+$b_7 = 0$ and $\hat b_7 \neq 0$, it enters the order-$4$ estimate only. The
 controller uses
 $$
   e_{n+1} \;=\; h_n \sum_{i=1}^{7} (\hat b_i - b_i)\, k_i.

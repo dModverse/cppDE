@@ -10,18 +10,18 @@ evaluateMany(funs, sets, cores = 1L, deriv2 = FALSE)
 \item{funs}{List of the \code{evaluateBatch} entries of \code{\link[=cppFUN]{cppFUN()}} objects
 built with forward derivatives, one per set.}
 
-\item{sets}{List of argument sets, as \code{evaluateBatch} takes them.}
+\item{sets}{List of argument sets in the format of \code{evaluateBatch}.}
 
 \item{cores}{Number of threads over the sets. Default \code{1}.}
 
-\item{deriv2}{Logical. Second derivatives as well. Default \code{FALSE}.}
+\item{deriv2}{Logical. Compute second derivatives as well. Default \code{FALSE}.}
 }
 \value{
-A list with one element per set, as \code{evaluateBatch} returns them.
+A list with one element per set, in the format of \code{evaluateBatch}.
 }
 \description{
-Evaluates argument sets, one per \code{\link[=cppFUN]{cppFUN()}} object, all sets in
-one call from R and one parallel region.
+Evaluates one argument set per \code{\link[=cppFUN]{cppFUN()}} object, all sets in a single
+call from R and a single parallel region.
 }
 \examples{
 \donttest{
